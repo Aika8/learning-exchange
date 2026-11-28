@@ -877,6 +877,13 @@ Build and CI
   for nothing the server knows); a new shared `src/balances.ts` (outside the task's paths, see
   `docs/backlog/tech-debt/2026-11-28-LE-031-1.md`). «решено без Айки — отменяется так: inline the helpers back into
   `src/app/deposits.tsx` / `src/app/fx.tsx` and delete `src/deposits.ts`, `src/fx.ts` and their tests».
+- LE-032: the bonds and funds screens compute no finance — YTM, modified duration, the coupon schedule, TER, the
+  10-year TER cost (`tenYearCostBps`), NAV, premium and both returns all come from the server (engine M2b/M2c). Chosen:
+  move what the screens do decide (status badge colour, trade button only for ACTIVE, the `?id=` bond, «paid / left»,
+  premium colour and caption, holdings order and bar width, fund − basket gap with its colour and caption) into
+  `src/bonds.ts` / `src/funds.ts`; the gap is the one subtraction, display only, commented as such. No TER-over-a-period
+  or index-vs-active formula was added on the client (it would duplicate the server and change the screen). решено без
+  Айки — отменяется так: add a server field and show it, in a new task.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
