@@ -884,6 +884,14 @@ Build and CI
   `src/bonds.ts` / `src/funds.ts`; the gap is the one subtraction, display only, commented as such. No TER-over-a-period
   or index-vs-active formula was added on the client (it would duplicate the server and change the screen). решено без
   Айки — отменяется так: add a server field and show it, in a new task.
+- LE-033: the task names grouping events by simulation day and a «next event», but `src/app/calendar.tsx` shows the
+  server's list as it comes (no grouping, no highlighted next event; the next rate decision's day count already lives
+  in `m2b.bankDaysUntil`), and `company.tsx` has no quarter-label logic of its own (the label is the i18n key
+  `company.season`). Chosen, as in LE-030: move what the screens do compute — an entry's unit, its previous /
+  consensus / actual caption, key, status and the bank-card colours into `src/calendar.ts`; surprise and past-report
+  colour, newest-first reports, chart dividend marks, dividend status, insider side, dash for a missing amount and
+  the localised name into `src/company.ts`. The screens show the same values. Not taken: adding day grouping or a
+  next-event highlight (changes the screens). решено без Айки — отменяется так: add them in a new task.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
