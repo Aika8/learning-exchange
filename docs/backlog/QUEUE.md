@@ -5881,3 +5881,17 @@ Why: `clients/mobile/src/app/home.tsx:20`, `plan.tsx:44`, `instrument.tsx:30` �
 Move `availableOf` from `src/fx.ts` to a new `src/balances.ts` (import-free, like `src/finance.ts`), add a variant
 that returns the whole balance row if home/plan/instrument need more than `available`, and call it from every screen
 instead of `me.balances.find(...)`. Do not change what the screens show.
+
+### AUTO-20261127-16 — Market data: close the session of a client the hub drops, so it reconnects
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubDropClosesTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*' --tests 'app.WebSocketTest'`
+- expect: green; the new test (a fake session whose `sendMessage` throws `SessionLimitExceededException` after subscribing; after one trade and `tick()`, its `close(…)` was called, e.g. with `CloseStatus.SESSION_NOT_RELIABLE`) failed before the fix; existing tests unchanged
+- source: issue#157#1
+- added: 2026-11-27
+- priority: bug
+
+Why: `backend/app/src/main/java/app/ws/MarketDataHub.java:283` — `write` only does `clients.remove(...)` on a send failure and never closes the session. After `ConcurrentWebSocketSessionDecorator` hits its buffer/time limit (`SessionLimitExceededException`, caught here since AUTO-20261128-1) the socket stays open, so the browser/app never gets `onclose`, never reconnects, and silently stops receiving trades and books (intent 02 invariant 2). Found by AUTO-20261128-1, reviewer, 2026-11-28.
+
+In `write`, after removing the client, close its session with `CloseStatus.SESSION_NOT_RELIABLE` inside its own `try/catch` (ignore any failure of the close). Do not change what is sent or the throttle. Test in package `app.ws` with `Proxy` fakes like `MarketDataHubTickFailureTest`, recording calls to `close`.
