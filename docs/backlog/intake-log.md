@@ -43,3 +43,13 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261127-13 ← docs/backlog/proposals/2026-11-27-user.md#7 «Mobile: the currency account is not counted in «шт.»»
 - accepted: AUTO-20261127-14 ← docs/backlog/proposals/2026-11-27-user.md#8 «Mobile: the trade-journal example is not trader jargon»
 - not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-27-LE-410-1.md#1 «Make WebSocketTest's trade message arrive reliably (the flake is back)»: not size S
+
+## 2026-11-28
+- accepted: AUTO-20261128-1 ← docs/backlog/proposals/2026-11-28-analyst.md#1 «Market data: a failing book snapshot or one broken client does not drop the tick's trades for everyone»
+- accepted: AUTO-20261128-2 ← docs/backlog/proposals/2026-11-28-analyst.md#2 «WebSocket: a Cyrillic name's token opens its own account channel, encoded or not»
+- accepted: AUTO-20261128-3 ← docs/backlog/proposals/2026-11-28-analyst.md#3 «ArchUnit: the application core and the bots never read the wall clock or unseeded randomness»
+- accepted: AUTO-20261128-4 ← docs/backlog/proposals/2026-11-28-analyst.md#4 «Web: the generated API types of both clients match api/openapi.yaml»
+- accepted: AUTO-20261128-5 ← docs/backlog/proposals/2026-11-28-analyst.md#5 «Web: ru and en have the same placeholders and complete plural forms»
+- accepted: AUTO-20261128-6 ← docs/backlog/proposals/2026-11-28-analyst.md#6 «Mobile: an asset's decimals live in one place and agree with the server»
+- accepted: AUTO-20261128-7 ← docs/backlog/proposals/2026-11-28-analyst.md#7 «Web: an asset's decimals agree with the server»
+- accepted: AUTO-20261128-8 ← docs/backlog/proposals/2026-11-28-analyst.md#8 «Health: the event count stays right when the journal is read again after appends»
