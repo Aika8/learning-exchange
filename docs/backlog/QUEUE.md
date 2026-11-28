@@ -5866,3 +5866,18 @@ Why: `backend/app/src/main/java/app/journal/CountingJournal.java:30-35` *sets* t
 
 `@SpringBootTest` with `exchange.journal=memory` like `HealthContractTest` (read it first; do not change it). Inject
 the `CountingJournal` bean to compare. Test only.
+
+### AUTO-20261127-15 — Give the mobile screens one balance lookup
+- status: todo
+- size: S
+- paths: `clients/mobile/src/balances.ts`, `clients/mobile/src/fx.ts`, `clients/mobile/src/app/deposits.tsx`, `clients/mobile/src/app/fx.tsx`, `clients/mobile/src/app/home.tsx`, `clients/mobile/src/app/plan.tsx`, `clients/mobile/src/app/instrument.tsx`, `clients/mobile/test/balances.test.mjs`
+- verify: `cd clients/mobile && npm test`
+- expect: green; `grep -rn "balances.find" clients/mobile/src/app` prints nothing
+- source: docs/backlog/tech-debt/2026-11-28-LE-031-1.md#1
+- added: 2026-11-27
+
+Why: `clients/mobile/src/app/home.tsx:20`, `plan.tsx:44`, `instrument.tsx:30` — each screen finds a balance by asset inline; LE-031 put `availableOf` in `src/fx.ts` (its paths allowed nothing shared), so the deposits screen imports a balance helper from the FX module; found by LE-031, executor, 2026-11-28
+
+Move `availableOf` from `src/fx.ts` to a new `src/balances.ts` (import-free, like `src/finance.ts`), add a variant
+that returns the whole balance row if home/plan/instrument need more than `available`, and call it from every screen
+instead of `me.balances.find(...)`. Do not change what the screens show.
