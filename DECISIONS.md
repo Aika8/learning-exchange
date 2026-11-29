@@ -898,6 +898,13 @@ Build and CI
   colour, newest-first reports, chart dividend marks, dividend status, insider side, dash for a missing amount and
   the localised name into `src/company.ts`. The screens show the same values. Not taken: adding day grouping or a
   next-event highlight (changes the screens). решено без Айки — отменяется так: add them in a new task.
+- LE-040: "every key exists in talk.csv" read together with ADR-0028 — a talk marked `"speak": "fr"` takes its
+  words from `i18n/amber.csv` (French plus a ru and en gloss), every other talk from `i18n/talk.csv` (ru and en); a
+  cast name is checked in the catalogue of the talks that show that person. "Emotions that have portraits" is the six
+  of sheets 06–23 (`EMOTIONS` in `check_data.py`), for line emotions and panel moods alike: a one-face hero has the
+  same picture for each (see the sheet-36 bullet above), so no per-face narrowing. The old line-emotion check moved
+  into `talk_problems`. Not taken: requiring every key in talk.csv (Amber keys would all fail). «решено без Айки —
+  отменяется так: change `talk_problems` in `game3d/tools/check_data.py`.»
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
