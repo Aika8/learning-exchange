@@ -5906,3 +5906,16 @@ In `write`, after removing the client, close its session with `CloseStatus.SESSI
 - added: 2026-11-28
 
 Why: `MarketDataHub.java:275` calls `json.writeValueAsString(payload)` inside `try { … } catch (IOException | RuntimeException e)`, which drops and (since AUTO-20261127-16) closes the client. A Jackson exception is a RuntimeException, so one DTO that fails to serialize would close every subscriber of that channel, again on each resubscribe (a reconnect loop), and the cause would be logged only at debug level. Serialize once before the try, so that only send failures drop a client. Found by the AUTO-20261127-16 deep reviewer, 2026-11-29.
+
+### AUTO-20261128-10 — Place the English canvases S05–S08 on the design canvas
+- status: todo
+- size: S
+- paths: `docs/design/canvas/canvas.json`, `clients/mobile/test/canvas-en.test.mjs`
+- verify: `cd clients/mobile && node --test test/canvas-en.test.mjs`
+- expect: green, with a new check that every `*.en.dc.html` has a board in `canvas.json`
+- source: issue#165#1
+- added: 2026-11-28
+
+Why: `docs/design/canvas/canvas.json` — boards list only `S05-Orders.dc.html` … `S08-Statement.dc.html`; the English copies added by LE-035 (PR #164) have no board, so they are not visible on the canvas next to their Russian originals; found by LE-035, reviewer, 2026-11-29
+
+Add a board for each `S0[5-8]-*.en.dc.html` in `canvas.json` (same `w`/`h` as the Russian board, placed next to it without overlapping other boards, title like `5 · Orders and stops (EN)`), and extend `canvas-en.test.mjs` with a check that every `*.en.dc.html` has an entry in `boards`. Do not change the Russian files or other boards' content.

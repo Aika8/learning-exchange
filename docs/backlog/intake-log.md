@@ -57,3 +57,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - not taken (not a small checkable task): issue#155#1 «Mobile: one helper for "is the locale Russian"»: description empty or longer than ~1500 tokens
 - accepted: AUTO-20261127-16 ← issue#157#1 «Market data: close the session of a client the hub drops, so it reconnects»
 - accepted: AUTO-20261128-9 ← issue#163#1 «MarketDataHub.write: serialize outside the send-failure catch»
+- accepted: AUTO-20261128-10 ← issue#165#1 «Place the English canvases S05–S08 on the design canvas»
