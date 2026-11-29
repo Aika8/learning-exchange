@@ -5964,3 +5964,17 @@ Why: `game/scripts/book_model.gd:19-21` — `from_snapshot` calls `int(lp)` for 
 In `from_snapshot`, use `last_price = int(lp)` only when `lp` is an int or float, otherwise -1; use `ts = int(v)` only when
 `ts` is an int or float, otherwise 0; `push_warning` on a present but non-numeric value. Add a new GUT test file; do not
 change existing tests.
+
+### AUTO-20261128-14 — Guard the 2D order form's notional and fee against int64 overflow
+- status: todo
+- size: S
+- paths: `game/scripts/order_draft.gd`, `game/scripts/money.gd`, `game/tests/unit/test_order_draft_overflow.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test (draft with qty 999999999999999999 at price 99999999.99) failed before the fix
+- source: issue#179#1
+- added: 2026-11-28
+- priority: bug
+
+Why: `game/scripts/order_draft.gd` `notional()` / `_spend()` and `game/scripts/money.gd:42` multiply in int64 without a check; `Money.parse` accepts up to 18 digits, so price × qty wraps (probe: 3477988010393345025) and `game/scripts/ladder.gd:311-313` shows a fee preview from the wrapped number; the balance check can also pass or fail wrongly. Found by LE-042, reviewer, 2026-11-29
+
+Make the draft invalid (a reason such as "qty" or a new "too_large") when price × qty (and × fee_bps) would exceed int64, the way the engine rejects such an order with INVALID_ORDER; then `notional()` returns -1 and no preview is shown. Add a test that fails before the fix.
