@@ -9,6 +9,31 @@ var price_text: String = ""
 var qty_text: String = ""
 var price_scale: int = 2
 var qty_scale: int = 0
+## What the order may spend, in minor units of the asset it reserves (base for SELL, quote for BUY); -1 = unknown, no check.
+var available: int = -1
+var fee_bps: int = 0  ## added to a limit buy's notional, like the engine's reserve
+
+
+## Empty string when the draft can be sent, else why not: "qty", "price" or "balance".
+func invalid_reason() -> String:
+	if qty() <= 0:
+		return "qty"
+	if type == "LIMIT" and price_minor() <= 0:
+		return "price"
+	if available >= 0 and _spend() > available:
+		return "balance"
+	return ""
+
+
+## What the engine reserves for this draft (Exchange.place): qty for a sell, notional + fee for a limit buy,
+## -1 when it is unknown before matching (market buy).
+func _spend() -> int:
+	if side == "SELL":
+		return qty()
+	if type == "LIMIT":
+		var n := price_minor() * qty()
+		return n + Money.fee(n, fee_bps)
+	return -1
 
 
 func price_minor() -> int:
@@ -20,9 +45,7 @@ func qty() -> int:
 
 
 func is_valid() -> bool:
-	if qty() <= 0:
-		return false
-	return type == "MARKET" or price_minor() > 0
+	return invalid_reason().is_empty()
 
 
 ## Empty dictionary when invalid.
