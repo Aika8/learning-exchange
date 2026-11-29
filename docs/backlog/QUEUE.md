@@ -5933,3 +5933,18 @@ Add a board for each `S0[5-8]-*.en.dc.html` in `canvas.json` (same `w`/`h` as th
 Why: `game/scripts/ladder.gd:340` reads `t["aggressorSide"]` without checking it, and `MarketStream.valid_trades` (LE-041) checks only price and qty. A trade frame without the key passes validation and raises a script error when the tape is drawn. Found by the LE-041 reviewer (dim=task), 2026-11-29.
 
 In `valid_trades`, also require `aggressorSide` to be the string `BUY` or `SELL` (Trade in api/openapi.yaml). Otherwise drop the trade with `push_warning`. Add a new GUT test file; do not change existing tests.
+
+### AUTO-20261128-12 — Drop malformed book levels instead of erroring in the 2D game
+- status: todo
+- size: S
+- paths: `game/scripts/book_model.gd`, `game/tests/unit/test_book_model_edges.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test (a level without `qty`, a level with a string price) failed before the fix
+- source: docs/backlog/tech-debt/2026-11-29-LE-041-1.md#1
+- added: 2026-11-28
+- priority: bug
+
+Why: `game/scripts/book_model.gd:28` — `_levels` reads `l["price"]`, `l["qty"]`, `l["orders"]` without checking they exist or are numbers, so a malformed level raises a script error instead of being skipped; LE-041 hardened `market_stream.gd` but could not touch `book_model.gd` (outside its paths); found by LE-041, executor, 2026-11-29
+
+In `_levels`, skip (and `push_warning`) a level that is not a Dictionary with numeric `price`, `qty` and `orders`;
+keep the int conversion. Add a new GUT test file; do not change existing tests.
