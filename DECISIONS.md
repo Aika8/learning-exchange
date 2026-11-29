@@ -898,6 +898,12 @@ Build and CI
   colour, newest-first reports, chart dividend marks, dividend status, insider side, dash for a missing amount and
   the localised name into `src/company.ts`. The screens show the same values. Not taken: adding day grouping or a
   next-event highlight (changes the screens). решено без Айки — отменяется так: add them in a new task.
+- AUTO-20261128-11: the task extends `MarketStream.valid_trades`, which lives only in the unmerged LE-041 PR (#170,
+  review passed). Chosen: build this branch on top of LE-041 (merge `origin/claude/le-041`) so the side check sits in
+  the one validation rule, not a second copy on `main`. Not taken: a separate check in `dispatch` or `ladder.gd`
+  (two rules for one trade), or parking until #170 merges. A trade whose `aggressorSide` is missing or not exactly
+  `BUY`/`SELL` (lower case too) is dropped with `push_warning`; the other trades of the message pass. Решено без
+  Айки — отменяется так: drop the `aggressorSide` check in `valid_trades` and the file `test_trade_side_edges.gd`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
