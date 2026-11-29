@@ -64,3 +64,8 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261128-14 ← issue#179#1 «Guard the 2D order form's notional and fee against int64 overflow»
 - not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-29-LE-042-1.md#1 «Show why the 2D order form cannot send: wire the balance into OrderDraft»: kind 'feature' is not bug, debt or proposal
 - not taken (not a small checkable task): issue#182#1 «SessionFacts: no test pins that unfilled plans stay out of expectancy on a mixed day»: description empty or longer than ~1500 tokens
+
+## 2026-11-29
+- accepted: AUTO-20261129-1 ← docs/backlog/proposals/2026-11-29-analyst.md#1 «2D game: the market stream opens again after the server closes it»
+- accepted: AUTO-20261129-2 ← docs/backlog/proposals/2026-11-29-analyst.md#2 «2D game: a trade whose price or quantity is not a whole number is dropped, not truncated»
+- accepted: AUTO-20261129-3 ← docs/backlog/proposals/2026-11-29-analyst.md#3 «Market data: a client the hub drops is logged at WARN with its cause»

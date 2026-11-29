@@ -5978,3 +5978,61 @@ change existing tests.
 Why: `game/scripts/order_draft.gd` `notional()` / `_spend()` and `game/scripts/money.gd:42` multiply in int64 without a check; `Money.parse` accepts up to 18 digits, so price × qty wraps (probe: 3477988010393345025) and `game/scripts/ladder.gd:311-313` shows a fee preview from the wrapped number; the balance check can also pass or fail wrongly. Found by LE-042, reviewer, 2026-11-29
 
 Make the draft invalid (a reason such as "qty" or a new "too_large") when price × qty (and × fee_bps) would exceed int64, the way the engine rejects such an order with INVALID_ORDER; then `notional()` returns -1 and no preview is shown. Add a test that fails before the fix.
+
+### AUTO-20261129-1 — 2D game: the market stream opens again after the server closes it
+- status: todo
+- size: S
+- paths: `game/scripts/market_stream.gd`, `game/tests/unit/test_stream_reopen.gd`
+- verify: `make test-game`
+- expect: green; the new test shows that a stream closed by the server (not by `close()`) is opened again with the same token and channels after about a second, re-sends every subscribe, and that one closed by `close()` stays closed
+- source: docs/backlog/proposals/2026-11-29-analyst.md#1
+- added: 2026-11-29
+- priority: bug
+
+Why: since AUTO-20261127-16 the hub closes a client it drops «so it reconnects» (`backend/app/src/main/java/app/ws/MarketDataHub.java:281-286`), and web and mobile do reconnect (`clients/web/src/api/socket.ts:50-51`, same in `clients/mobile/src/api/socket.ts`). The 2D game does not: on `STATE_CLOSED` `game/scripts/market_stream.gd:49-50` sets `_ws = null` and nothing ever calls `open` again (`game/scripts/ladder.gd:75` opens once). A dropped game shows «offline» until the scene is reloaded, so intent 02 invariant 2 («a trade is visible to every client within one market-data tick») fails for it for good.
+
+Read `game/scripts/market_stream.gd` and the two `socket.ts` files first. In `market_stream.gd` remember the last
+token and channels given to `open`, and a flag «closed on purpose» that `close()` sets and `open()` clears. When
+`_process` sees `STATE_CLOSED` and the flag is not set, keep the token and channels and schedule a new `open` about
+1 s later (a plain countdown in `_process` using `_delta`, no Timer node, so a test can drive it by calling
+`_process(0.5)` twice); `open` already clears `_sent`, so every channel is subscribed again. Keep the decision in a
+small static function (for example `static func should_reopen(closed_on_purpose: bool) -> bool`) and a method that
+advances the countdown, so the GUT test can check them without a server: closed by the server → reopened after
+1 s with the same channels; closed by `close()` → never reopened; `connection_changed(false)` is still emitted once.
+Do not change `ladder.gd` or any other file. Add one bullet to `DECISIONS.md` (1 s fixed delay, same as web/mobile;
+no backoff).
+
+### AUTO-20261129-2 — 2D game: a trade whose price or quantity is not a whole number is dropped, not truncated
+- status: todo
+- size: S
+- paths: `game/scripts/market_stream.gd`, `game/tests/unit/test_trade_whole_numbers.gd`
+- verify: `make test-game`
+- expect: green; the new test shows a trade with price `10150.5` or qty `1.5` is dropped with a warning (it was kept as `10150` / `1` before), `10150.0` and `10150` both pass as int `10150`, and the other trades of the same message still pass
+- source: docs/backlog/proposals/2026-11-29-analyst.md#2
+- added: 2026-11-29
+- priority: bug
+
+Why: `game/scripts/market_stream.gd:122-123` turns `price` and `qty` into `int(...)`, which truncates. Prices are integer minor units (CLAUDE.md «Money and prices are integer minor units»; `Trade` in `api/openapi.yaml` has integer `price`/`qty`), so a fractional value is a broken frame. Today `0.5` becomes `0` and is dropped by the `<= 0` rule, but `10150.7` becomes `10150` and is drawn on the tape at the wrong price — the same kind of frame LE-041 and AUTO-20261128-11 drop.
+
+In `valid_trades`, before the `int(...)`, drop the trade with `push_warning` when `price` or `qty` is a float whose
+value is not whole (`v is float and v != floor(v)`). A whole float (JSON gives `10150.0`) stays allowed. Do not
+touch the `aggressorSide` rule or other fields. The new GUT file follows `game/tests/unit/test_trade_side_edges.gd`
+(same helpers, `MarketStream.valid_trades` called directly). Note the rule in the doc comment of `valid_trades`.
+
+### AUTO-20261129-3 — Market data: a client the hub drops is logged at WARN with its cause
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubDropLogTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*'`
+- expect: green; the new test (Spring Boot's `OutputCaptureExtension`) shows one `WARN` line naming the session id and the exception class when a send fails, and no WARN when every send works
+- source: docs/backlog/proposals/2026-11-29-analyst.md#3
+- added: 2026-11-29
+
+Why: the `WebSocketTest` flake (`backend/app/src/test/java/app/WebSocketTest.java:110`, tech debt `docs/backlog/tech-debt/2026-11-27-LE-410-1.md`) parked six PRs on 2026-11-28 (`docs/backlog/summaries/2026-11-28.md`), and its note suspects the trade message «is lost … for this subscriber». A dropped client is exactly that, but `MarketDataHub.java:279` logs the drop at `debug`, so the CI log of a failing run cannot say whether it happened. A WARN line turns the next CI failure into evidence; it changes no behaviour.
+
+Change only the log call in `write` (`log.debug("dropping client …")`) to `log.warn` with the session id and
+`e.toString()`; do not log the payload. If AUTO-20261128-9 has already moved serialization out of that `try`,
+keep its shape and change only the log level. The new test builds the hub like
+`backend/app/src/test/java/app/ws/MarketDataHubDropClosesTest.java` (Proxy core and Proxy session whose
+`sendMessage` throws after subscribing) and asserts on the captured output. Do not touch `WebSocketTest` or any
+existing test. One bullet in `DECISIONS.md`: why WARN (a drop is rare and is the first thing to look for in the flake).
