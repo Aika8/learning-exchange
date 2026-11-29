@@ -884,6 +884,12 @@ Build and CI
   `src/bonds.ts` / `src/funds.ts`; the gap is the one subtraction, display only, commented as such. No TER-over-a-period
   or index-vs-active formula was added on the client (it would duplicate the server and change the screen). решено без
   Айки — отменяется так: add a server field and show it, in a new task.
+- AUTO-20261127-16: the task assumes `write` already catches `SessionLimitExceededException` (AUTO-20261128-1,
+  PR #156), which is still open. Chosen: make the same catch change here, word for word as in #156
+  (`IOException | RuntimeException`), so whichever lands second merges without a real conflict, then close the dropped
+  session with `CloseStatus.SESSION_NOT_RELIABLE`, ignoring a failing close. Not taken: stacking on #156's branch (its
+  test file is outside this task's paths). решено без Айки — отменяется так: revert the catch line to
+  `IOException | IllegalStateException` and drop the inner `close` block.
 - LE-033: the task names grouping events by simulation day and a «next event», but `src/app/calendar.tsx` shows the
   server's list as it comes (no grouping, no highlighted next event; the next rate decision's day count already lives
   in `m2b.bankDaysUntil`), and `company.tsx` has no quarter-label logic of its own (the label is the i18n key
