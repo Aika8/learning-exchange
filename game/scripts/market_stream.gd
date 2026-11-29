@@ -105,7 +105,8 @@ func dispatch(m: Dictionary) -> void:
 
 
 ## Trades from a `market.*.trades` message (Trade in api/openapi.yaml), numbers as int (JSON gives floats; exact
-## below 2^53). A trade without a positive price and quantity is impossible from the engine: logged and dropped.
+## below 2^53). A trade without a positive price and quantity, or without aggressorSide BUY/SELL (the tape reads it),
+## is impossible from the engine: logged and dropped.
 static func valid_trades(raw: Variant) -> Array:
 	var out: Array = []
 	if not (raw is Array):
@@ -114,6 +115,9 @@ static func valid_trades(raw: Variant) -> Array:
 	for t: Variant in raw:
 		if not (t is Dictionary) or not _is_number(t.get("price")) or not _is_number(t.get("qty")):
 			push_warning("stream: malformed trade dropped: %s" % str(t))
+			continue
+		if t.get("aggressorSide") not in ["BUY", "SELL"]:
+			push_warning("stream: trade without aggressorSide BUY/SELL dropped: %s" % str(t))
 			continue
 		var price := int(t["price"])
 		var qty := int(t["qty"])
