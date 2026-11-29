@@ -922,6 +922,12 @@ Build and CI
   file next to the game folder with a small line reader (no YAML dependency), not the BFF. Not taken: a local copy of
   the glossary in `game3d/` (a second source to drift). Решено без Айки — отменяется так: удалить
   `game3d/tests/unit/test_lessons_glossary.gd`.
+- LE-047: an ADR's status kind is the first word of its `- Status:` line (Accepted / Proposed / Superseded); the
+  rest (milestone, "amended by", "part superseded by 0018") is free text, so 0006 counts as Accepted and 0033 as
+  Superseded. Only the `## ADRs (all)` paragraph of `docs/STATUS.md` is checked; the older `## ADRs` section below
+  the `---` is history and left as it was. The README row of 0013 said Proposed while the file says Accepted (M4):
+  the row follows the file. Решено без Айки — отменяется так: delete `scripts/docs/check_adr_index.py` and revert
+  the two lines.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
