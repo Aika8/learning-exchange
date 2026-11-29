@@ -904,6 +904,11 @@ Build and CI
   (two rules for one trade), or parking until #170 merges. A trade whose `aggressorSide` is missing or not exactly
   `BUY`/`SELL` (lower case too) is dropped with `push_warning`; the other trades of the message pass. Решено без
   Айки — отменяется так: drop the `aggressorSide` check in `valid_trades` and the file `test_trade_side_edges.gd`.
+- LE-043: the day log has no "cancel" event, so "a day with only cancelled orders" is read as plans and Anchors that
+  never got a FILL (they stay in `voyages` but not in `traded()`, and count nothing in R). "Fold in two halves and
+  continue" uses `from_events(first half)`, then `apply` on the rest and `_finish()` again (it recomputes from the
+  folded state, so a second call is safe); no change to `session_facts.gd`. Решено без Айки — отменяется так: rewrite
+  the two tests in `test_session_facts_edges.gd` once a cancel event or a public `finish()` exists.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
