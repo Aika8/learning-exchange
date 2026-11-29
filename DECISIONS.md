@@ -904,6 +904,13 @@ Build and CI
   (two rules for one trade), or parking until #170 merges. A trade whose `aggressorSide` is missing or not exactly
   `BUY`/`SELL` (lower case too) is dropped with `push_warning`; the other trades of the message pass. Решено без
   Айки — отменяется так: drop the `aggressorSide` check in `valid_trades` and the file `test_trade_side_edges.gd`.
+- LE-042: the 2D client has no level-update message (the stream sends whole `BookSnapshot`s) and the order draft
+  knew no balance. Smallest reading: `BookModel.apply_level(side, price, qty)` — qty ≤ 0 removes the level, otherwise
+  sets it, sides stay sorted; `OrderDraft.available` (minor units of the reserved asset, -1 = unknown, no check) and
+  `fee_bps`, with `invalid_reason()` → "" / "qty" / "price" / "balance". The balance check mirrors the engine's reserve
+  (`Exchange.place`): qty for a sell, notional + fee for a limit buy, none for a market buy (cost unknown before
+  matching). The Ladder does not set `available` yet, so nothing changes on screen. Решено без Айки — отменяется так:
+  delete `apply_level`, `available`, `fee_bps`, `invalid_reason` and `test_book_edges.gd`, restore the old `is_valid`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
