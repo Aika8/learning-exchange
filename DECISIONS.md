@@ -911,6 +911,11 @@ Build and CI
   (`Exchange.place`): qty for a sell, notional + fee for a limit buy, none for a market buy (cost unknown before
   matching). The Ladder does not set `available` yet, so nothing changes on screen. Решено без Айки — отменяется так:
   delete `apply_level`, `available`, `fee_bps`, `invalid_reason` and `test_book_edges.gd`, restore the old `is_valid`.
+- LE-043: the day log has no "cancel" event, so "a day with only cancelled orders" is read as plans and Anchors that
+  never got a FILL (they stay in `voyages` but not in `traded()`, and count nothing in R). "Fold in two halves and
+  continue" uses `from_events(first half)`, then `apply` on the rest and `_finish()` again (it recomputes from the
+  folded state, so a second call is safe); no change to `session_facts.gd`. Решено без Айки — отменяется так: rewrite
+  the two tests in `test_session_facts_edges.gd` once a cancel event or a public `finish()` exists.
 - LE-045: `CaptainGlossary` names no term ids of its own (it only keeps what lessons unlock), so «every term
   referenced by CaptainGlossary» is read as: the lesson terms, loaded from `docs/lore/glossary.yaml` into a
   `CaptainGlossary`, all show up in its rows with real, lore and definition in ru and en. The test reads the YAML
