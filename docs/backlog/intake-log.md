@@ -56,3 +56,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261127-15 ← docs/backlog/tech-debt/2026-11-28-LE-031-1.md#1 «Give the mobile screens one balance lookup»
 - not taken (not a small checkable task): issue#155#1 «Mobile: one helper for "is the locale Russian"»: description empty or longer than ~1500 tokens
 - accepted: AUTO-20261127-16 ← issue#157#1 «Market data: close the session of a client the hub drops, so it reconnects»
+- accepted: AUTO-20261128-9 ← issue#163#1 «MarketDataHub.write: serialize outside the send-failure catch»

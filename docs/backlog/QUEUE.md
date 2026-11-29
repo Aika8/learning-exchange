@@ -5895,3 +5895,14 @@ instead of `me.balances.find(...)`. Do not change what the screens show.
 Why: `backend/app/src/main/java/app/ws/MarketDataHub.java:283` — `write` only does `clients.remove(...)` on a send failure and never closes the session. After `ConcurrentWebSocketSessionDecorator` hits its buffer/time limit (`SessionLimitExceededException`, caught here since AUTO-20261128-1) the socket stays open, so the browser/app never gets `onclose`, never reconnects, and silently stops receiving trades and books (intent 02 invariant 2). Found by AUTO-20261128-1, reviewer, 2026-11-28.
 
 In `write`, after removing the client, close its session with `CloseStatus.SESSION_NOT_RELIABLE` inside its own `try/catch` (ignore any failure of the close). Do not change what is sent or the throttle. Test in package `app.ws` with `Proxy` fakes like `MarketDataHubTickFailureTest`, recording calls to `close`.
+
+### AUTO-20261128-9 — MarketDataHub.write: serialize outside the send-failure catch
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*' --tests 'app.WebSocketTest'`
+- expect: green; a new test with a payload whose serialization throws shows that the session is not closed or dropped (the failure is logged or propagates as a tick failure), and the test failed before the fix; existing tests unchanged
+- source: issue#163#1
+- added: 2026-11-28
+
+Why: `MarketDataHub.java:275` calls `json.writeValueAsString(payload)` inside `try { … } catch (IOException | RuntimeException e)`, which drops and (since AUTO-20261127-16) closes the client. A Jackson exception is a RuntimeException, so one DTO that fails to serialize would close every subscriber of that channel, again on each resubscribe (a reconnect loop), and the cause would be logged only at debug level. Serialize once before the try, so that only send failures drop a client. Found by the AUTO-20261127-16 deep reviewer, 2026-11-29.
