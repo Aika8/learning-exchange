@@ -5948,3 +5948,19 @@ Why: `game/scripts/book_model.gd:28` — `_levels` reads `l["price"]`, `l["qty"]
 
 In `_levels`, skip (and `push_warning`) a level that is not a Dictionary with numeric `price`, `qty` and `orders`;
 keep the int conversion. Add a new GUT test file; do not change existing tests.
+
+### AUTO-20261128-13 — Treat a null or non-numeric `ts` / `lastPrice` in a 2D book snapshot as absent instead of erroring
+- status: todo
+- size: S
+- paths: `game/scripts/book_model.gd`, `game/tests/unit/test_book_snapshot_fields.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test (a snapshot with `"ts": null`, one with `"lastPrice": {}`, one with `"lastPrice": "x"`) failed before the fix
+- source: issue#176#1
+- added: 2026-11-28
+- priority: bug
+
+Why: `game/scripts/book_model.gd:19-21` — `from_snapshot` calls `int(lp)` for any non-null `lastPrice` and `int(data.get("ts", 0))` for `ts` without checking they are numbers, so a malformed snapshot raises "Nonexistent 'int' constructor" instead of falling back; AUTO-20261128-12 hardened only the levels; found by AUTO-20261128-12, reviewer, 2026-11-29
+
+In `from_snapshot`, use `last_price = int(lp)` only when `lp` is an int or float, otherwise -1; use `ts = int(v)` only when
+`ts` is an int or float, otherwise 0; `push_warning` on a present but non-numeric value. Add a new GUT test file; do not
+change existing tests.

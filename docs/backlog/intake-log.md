@@ -60,3 +60,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261128-10 ← issue#165#1 «Place the English canvases S05–S08 on the design canvas»
 - accepted: AUTO-20261128-11 ← issue#171#1 «Drop trades without an aggressor side before the 2D tape draws them»
 - accepted: AUTO-20261128-12 ← docs/backlog/tech-debt/2026-11-29-LE-041-1.md#1 «Drop malformed book levels instead of erroring in the 2D game»
+- accepted: AUTO-20261128-13 ← issue#176#1 «Treat a null or non-numeric `ts` / `lastPrice` in a 2D book snapshot as absent instead of erroring»
