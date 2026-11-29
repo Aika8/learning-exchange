@@ -13,13 +13,17 @@ var qty_scale: int = 0
 var available: int = -1
 var fee_bps: int = 0  ## added to a limit buy's notional, like the engine's reserve
 
+const INT64_MAX := 9223372036854775807
 
-## Empty string when the draft can be sent, else why not: "qty", "price" or "balance".
+
+## Empty string when the draft can be sent, else why not: "qty", "price", "too_large" or "balance".
 func invalid_reason() -> String:
 	if qty() <= 0:
 		return "qty"
 	if type == "LIMIT" and price_minor() <= 0:
 		return "price"
+	if type == "LIMIT" and not _fits_int64():
+		return "too_large"
 	if available >= 0 and _spend() > available:
 		return "balance"
 	return ""
@@ -34,6 +38,21 @@ func _spend() -> int:
 		var n := price_minor() * qty()
 		return n + Money.fee(n, fee_bps)
 	return -1
+
+
+## The engine rejects a limit order whose price × qty, notional × fee_bps or notional + fee leaves int64
+## (Math.multiplyExact / addExact → INVALID_ORDER); the form must not compute those numbers wrapped.
+func _fits_int64() -> bool:
+	var p := price_minor()
+	var q := qty()
+	@warning_ignore("integer_division")
+	if p > INT64_MAX / q:
+		return false
+	var n := p * q
+	@warning_ignore("integer_division")
+	if fee_bps > 0 and n > INT64_MAX / fee_bps:
+		return false
+	return n <= INT64_MAX - Money.fee(n, fee_bps)
 
 
 func price_minor() -> int:

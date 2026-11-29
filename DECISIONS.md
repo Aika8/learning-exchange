@@ -916,6 +916,12 @@ Build and CI
   continue" uses `from_events(first half)`, then `apply` on the rest and `_finish()` again (it recomputes from the
   folded state, so a second call is safe); no change to `session_facts.gd`. Решено без Айки — отменяется так: rewrite
   the two tests in `test_session_facts_edges.gd` once a cancel event or a public `finish()` exists.
+- AUTO-20261128-14: which reason the 2D order form gives when price × qty, notional × fee_bps or notional + fee
+  would leave int64 — chosen: a new reason `"too_large"` (the engine answers INVALID_ORDER, not a qty or price error),
+  for sells too (the engine's trade notional uses `Math.multiplyExact` as well). Not taken: reusing `"qty"` (it would
+  blame the wrong field). `Money.fee` is now split as `n / 10000 × bps + n % 10000 × bps / 10000`: the same
+  rounded-down number, without wrapping near the limit. Решено без Айки — отменяется так: return `"qty"` instead of
+  `"too_large"` in `OrderDraft.invalid_reason()`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
