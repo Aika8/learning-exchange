@@ -5919,3 +5919,17 @@ Why: `MarketDataHub.java:275` calls `json.writeValueAsString(payload)` inside `t
 Why: `docs/design/canvas/canvas.json` — boards list only `S05-Orders.dc.html` … `S08-Statement.dc.html`; the English copies added by LE-035 (PR #164) have no board, so they are not visible on the canvas next to their Russian originals; found by LE-035, reviewer, 2026-11-29
 
 Add a board for each `S0[5-8]-*.en.dc.html` in `canvas.json` (same `w`/`h` as the Russian board, placed next to it without overlapping other boards, title like `5 · Orders and stops (EN)`), and extend `canvas-en.test.mjs` with a check that every `*.en.dc.html` has an entry in `boards`. Do not change the Russian files or other boards' content.
+
+### AUTO-20261128-11 — Drop trades without an aggressor side before the 2D tape draws them
+- status: todo
+- size: S
+- paths: `game/scripts/market_stream.gd`, `game/tests/unit/test_trade_side_edges.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test (a trade without `aggressorSide`, or with a value other than BUY/SELL, is dropped with a warning) failed before the fix
+- source: issue#171#1
+- added: 2026-11-28
+- priority: bug
+
+Why: `game/scripts/ladder.gd:340` reads `t["aggressorSide"]` without checking it, and `MarketStream.valid_trades` (LE-041) checks only price and qty. A trade frame without the key passes validation and raises a script error when the tape is drawn. Found by the LE-041 reviewer (dim=task), 2026-11-29.
+
+In `valid_trades`, also require `aggressorSide` to be the string `BUY` or `SELL` (Trade in api/openapi.yaml). Otherwise drop the trade with `push_warning`. Add a new GUT test file; do not change existing tests.
