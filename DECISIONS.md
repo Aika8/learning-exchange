@@ -911,6 +911,12 @@ Build and CI
   (`Exchange.place`): qty for a sell, notional + fee for a limit buy, none for a market buy (cost unknown before
   matching). The Ladder does not set `available` yet, so nothing changes on screen. Решено без Айки — отменяется так:
   delete `apply_level`, `available`, `fee_bps`, `invalid_reason` and `test_book_edges.gd`, restore the old `is_valid`.
+- LE-045: `CaptainGlossary` names no term ids of its own (it only keeps what lessons unlock), so «every term
+  referenced by CaptainGlossary» is read as: the lesson terms, loaded from `docs/lore/glossary.yaml` into a
+  `CaptainGlossary`, all show up in its rows with real, lore and definition in ru and en. The test reads the YAML
+  file next to the game folder with a small line reader (no YAML dependency), not the BFF. Not taken: a local copy of
+  the glossary in `game3d/` (a second source to drift). Решено без Айки — отменяется так: удалить
+  `game3d/tests/unit/test_lessons_glossary.gd`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
