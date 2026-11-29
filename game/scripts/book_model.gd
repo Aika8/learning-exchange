@@ -15,10 +15,18 @@ static func from_snapshot(data: Dictionary) -> BookModel:
 	m.instrument = str(data.get("instrument", ""))
 	m.bids = _levels(data.get("bids", []))
 	m.asks = _levels(data.get("asks", []))
-	var lp: Variant = data.get("lastPrice")
-	m.last_price = int(lp) if lp != null else -1
-	m.ts = int(data.get("ts", 0))
+	m.last_price = _number(data.get("lastPrice"), -1, "lastPrice")
+	m.ts = _number(data.get("ts"), 0, "ts")
 	return m
+
+
+## A JSON number as int; null/absent gives the fallback, any other type too (with a warning) instead of an error.
+static func _number(v: Variant, fallback: int, field: String) -> int:
+	if v is int or v is float:
+		return int(v)
+	if v != null:
+		push_warning("BookModel: %s is not a number (%s), treated as absent" % [field, type_string(typeof(v))])
+	return fallback
 
 
 static func _levels(raw: Variant) -> Array[Dictionary]:
