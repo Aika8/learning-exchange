@@ -25,9 +25,22 @@ static func _levels(raw: Variant) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if raw is Array:
 		for l: Variant in raw:
-			if l is Dictionary:
+			if _is_level(l):
 				out.append({"price": int(l["price"]), "qty": int(l["qty"]), "orders": int(l["orders"])})
+			else:
+				push_warning("book: malformed level dropped: %s" % str(l))
 	return out
+
+
+## A level is a Dictionary whose `price`, `qty` and `orders` are all numbers (int or JSON float).
+static func _is_level(l: Variant) -> bool:
+	if not l is Dictionary:
+		return false
+	for key: String in ["price", "qty", "orders"]:
+		var v: Variant = l.get(key)
+		if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+			return false
+	return true
 
 
 func best_bid() -> int:
