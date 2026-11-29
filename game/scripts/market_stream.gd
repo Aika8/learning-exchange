@@ -65,7 +65,7 @@ func is_live() -> bool:
 static func parse_message(text: String) -> Dictionary:
 	var json := JSON.new()
 	var msg: Variant = json.data if json.parse(text) == OK else null
-	if not (msg is Dictionary) or not msg.has("channel"):
+	if not (msg is Dictionary) or not (msg.get("channel") is String):
 		return {"kind": "unknown", "data": null}
 	var ch: String = msg["channel"]
 	if msg.has("error"):
@@ -82,13 +82,53 @@ static func parse_message(text: String) -> Dictionary:
 	return {"kind": kind, "data": msg.get("data")}
 
 
+## A message whose data has the wrong shape is logged and dropped: a bad frame must not stop the stream.
 func dispatch(m: Dictionary) -> void:
-	match m["kind"]:
+	var data: Variant = m.get("data")
+	match m.get("kind"):
 		"book":
-			book_received.emit(BookModel.from_snapshot(m["data"]))
+			if data is Dictionary:
+				book_received.emit(BookModel.from_snapshot(data))
+			else:
+				push_warning("stream: book without a snapshot dropped")
 		"trades":
-			trades_received.emit(m["data"])
+			var trades := valid_trades(data)
+			if not trades.is_empty():
+				trades_received.emit(trades)
 		"account":
-			account_changed.emit(m["data"].get("reasons", []))
+			if data is Dictionary and data.get("reasons") is Array:
+				account_changed.emit(data["reasons"])
+			else:
+				push_warning("stream: account message without reasons dropped")
 		"error":
-			push_warning("stream error: %s" % str(m["data"]))
+			push_warning("stream error: %s" % str(data))
+
+
+## Trades from a `market.*.trades` message (Trade in api/openapi.yaml), numbers as int (JSON gives floats; exact
+## below 2^53). A trade without a positive price and quantity is impossible from the engine: logged and dropped.
+static func valid_trades(raw: Variant) -> Array:
+	var out: Array = []
+	if not (raw is Array):
+		push_warning("stream: trades message without a list dropped")
+		return out
+	for t: Variant in raw:
+		if not (t is Dictionary) or not _is_number(t.get("price")) or not _is_number(t.get("qty")):
+			push_warning("stream: malformed trade dropped: %s" % str(t))
+			continue
+		var price := int(t["price"])
+		var qty := int(t["qty"])
+		if price <= 0 or qty <= 0:
+			push_warning("stream: trade with price %d, qty %d dropped" % [price, qty])
+			continue
+		var trade: Dictionary = t.duplicate()
+		trade["price"] = price
+		trade["qty"] = qty
+		for k: String in ["tradeId", "ts"]:
+			if _is_number(trade.get(k)):
+				trade[k] = int(trade[k])
+		out.append(trade)
+	return out
+
+
+static func _is_number(v: Variant) -> bool:
+	return v is int or v is float
