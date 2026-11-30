@@ -65,6 +65,25 @@ func asks_top_down(depth: int) -> Array[Dictionary]:
 	return shown
 
 
+## Applies one level change: quantity 0 (or less) removes the level, anything else sets it, keeping the side sorted
+## (bids highest first, asks lowest first). side is "BUY" for bids, "SELL" for asks.
+func apply_level(side: String, price: int, qty: int, orders: int = 1) -> void:
+	var levels := bids if side == "BUY" else asks
+	for i in levels.size():
+		if levels[i]["price"] == price:
+			if qty <= 0:
+				levels.remove_at(i)
+			else:
+				levels[i] = {"price": price, "qty": qty, "orders": orders}
+			return
+	if qty <= 0:
+		return
+	var at := 0
+	while at < levels.size() and (levels[at]["price"] > price if side == "BUY" else levels[at]["price"] < price):
+		at += 1
+	levels.insert(at, {"price": price, "qty": qty, "orders": orders})
+
+
 ## Largest quantity among shown levels, for depth bars.
 func max_qty(depth: int) -> int:
 	var m := 1

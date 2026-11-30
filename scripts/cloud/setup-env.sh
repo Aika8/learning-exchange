@@ -138,6 +138,30 @@ cat > "$HOME/.gradle/gradle.properties" <<'EOF'
 org.gradle.java.installations.paths=/opt/jdk-25
 org.gradle.java.installations.auto-download=false
 EOF
+# Maven Central through the cloud agent proxy (repo.maven.apache.org / repo1.maven.org) answers 404/200 at random
+# for the same POM, so Gradle cannot resolve its classpath and the run parks (e.g. WR-059, 2026-11-30). Google's
+# Maven Central mirror answers 200 every time; put it first for every cloud Gradle build via an init script (outside
+# the repo build files, so local and CI builds are untouched).
+mkdir -p "$HOME/.gradle/init.d"
+cat > "$HOME/.gradle/init.d/cloud-maven-mirror.gradle" <<'GRADLE'
+// Cloud-only mirror: the agent proxy to Maven Central 404s intermittently; Google's mirror is reliable.
+// Added first so Gradle uses it; the project's own mavenCentral() stays as a fallback.
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+gradle.settingsEvaluated { settings ->
+    settings.pluginManagement.repositories {
+        maven { url mirror }
+        gradlePluginPortal()
+    }
+}
+allprojects {
+    buildscript.repositories {
+        maven { url mirror }
+    }
+    repositories {
+        maven { url mirror }
+    }
+}
+GRADLE
 echo "setup-env: done $(date -u +%FT%TZ)"
 } >> "$LOG" 2>&1
 
