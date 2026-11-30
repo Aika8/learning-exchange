@@ -5449,7 +5449,7 @@ Set exactly: `tabs.fx` en «Currency»; `size.long` ru «Покупка (лон�
 these values. Do not touch the web client or any component. Log in `DECISIONS.md` as "copy draft, Aika reviews".
 
 ### AUTO-20261126-10 — Session review and its mistakes come from one sequencer call
-- status: todo
+- status: dropped
 - size: S
 - paths: `backend/app/src/main/java/app/review/**`, `backend/app/src/test/java/app/review/SessionMistakesConsistencyTest.java`
 - verify: `./gradlew :backend:app:test --tests 'app.review.*'`
@@ -5739,3 +5739,300 @@ Why: the first thing in the ticket's «Дневник сделки» is the fiel
 
 Change only `journal.whyPlaceholder`: ru «например, хочу проверить, как исполняется лимитная заявка», en «e.g. I want to
 see how a limit order gets filled». It names a learning reason, not a market signal, so it cannot read as advice.
+
+### AUTO-20261128-1 — Market data: a failing book snapshot or one broken client does not drop the tick's trades for everyone
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubTickFailureTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*' --tests 'app.WebSocketTest'`
+- expect: green; the new test (the core's `book(…)` throws for one instrument, and one subscriber's `sendMessage` throws an unchecked exception; after `onEvents(<one TradeExecuted>)` and one `tick()`, a second subscriber of `market.<instrument>.trades` still receives that trade and the owner's `account.<id>` nudge) failed before the fix; `BookThrottleTest` and `WebSocketTest` stay green unchanged
+- source: docs/backlog/proposals/2026-11-28-analyst.md#1
+- added: 2026-11-28
+- priority: bug
+
+Why: intent 02 invariant 2 («A trade is visible to every client within one market-data tick»). `backend/app/src/main/java/app/ws/MarketDataHub.java:149-216` — `tick()` first drains the whole inbox, then builds book snapshots (`market.book(instrument, 20)` at `:210`), and only after that broadcasts trades (`:216`) and nudges (`:217`). Any `RuntimeException` on the way (a book snapshot, JSON writing, or `ConcurrentWebSocketSessionDecorator`'s `SessionLimitExceededException`, which `write` at `:276` does not catch) is logged by `tickSafely` (`:141-145`) and the drained trades and nudges of that tick are gone for every client, never resent. The WebSocket flake of `docs/backlog/tech-debt/2026-11-27-LE-410-1.md` («the trade message is lost or never published») is this shape, though it is not proven to be this cause. Решено без Айки: how to keep a tick's trades; options (a) broadcast trades and nudges before the books, and catch per instrument / per client so one failure skips only itself, (b) put the drained events back into the inbox on failure (they would repeat to clients that already got them), (c) leave it; chosen (a): smallest, no message is sent twice; undo by reverting the commit in `MarketDataHub.java`.
+
+Read `MarketDataHub.java` and `WebSocketTest.java` first. In `tick()`: send trades and account nudges before the book section;
+wrap each instrument's book snapshot in its own `try/catch (RuntimeException)` that logs (warn) and goes on; in `write`
+catch `RuntimeException` as well as `IOException` and drop only that client (as today). Do not change the order or
+content of messages otherwise, the throttle, or the tick period. The new test lives in package `app.ws` (so it can call
+the package-private `tick()` and `stop()`; call `stop()` first so the scheduled tick does not race the manual one), builds
+the hub with a `java.lang.reflect.Proxy` of `TradingService` (`instruments()` → one instrument, `trades(…)` → empty,
+`book(…)` throws, `clock()` as needed) and two fake `WebSocketSession`s (Proxies: the first throws `SessionLimitExceededException` from `sendMessage`
+once it is subscribed, the second records every payload), subscribes both through
+`handleTextMessage`, then feeds one `Event.TradeExecuted` through `onEvents`. Do not change existing tests.
+
+### AUTO-20261128-2 — WebSocket: a Cyrillic name's token opens its own account channel, encoded or not
+- status: todo
+- size: S
+- paths: `backend/app/src/test/java/app/WebSocketNonAsciiTokenTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.WebSocketNonAsciiTokenTest' --tests 'app.DevAuthNonAsciiNameTest'`
+- expect: green; the new test logs in as «Асель», connects to `/ws?token=` twice (once with `URLEncoder.encode(token)`, as the clients' `encodeURIComponent` does, once with the raw ASCII token), subscribes to `account.acc-асель` and gets a snapshot, not an `UNAUTHORIZED` error; a subscribe to `account.acc-aika` on the same connection gets `UNAUTHORIZED`
+- source: docs/backlog/proposals/2026-11-28-analyst.md#2
+- added: 2026-11-28
+
+Why: AUTO-20261127-7 (`backend/app/src/main/java/app/web/DevAuth.java:27,41`) made the token percent-encoded and relies on the hub decoding `?token=` once more (`backend/app/src/main/java/app/ws/MarketDataHub.java:87`) before `DevAuth` decodes it again; its PR says «WebSocket hub, clients and contract unchanged», but `DevAuthNonAsciiNameTest` only covers REST, and `WebSocketTest.java:40` connects with ASCII tokens only. Nothing would notice if either decode went away (the account channel of every Cyrillic name would answer `UNAUTHORIZED` and the mobile nudges would stop).
+
+A `@SpringBootTest(webEnvironment = RANDOM_PORT)` like `WebSocketTest` (copy its connect and read helpers, do not
+change it). Log in through `POST /api/v1/auth/dev-login`, build both URIs, and read until the subscribe answer arrives
+(timeout 5 s). Test only; no production change is expected — if the test is red, say so in the PR and park.
+
+### AUTO-20261128-3 — ArchUnit: the application core and the bots never read the wall clock or unseeded randomness
+- status: todo
+- size: S
+- paths: `backend/app/src/test/java/app/arch/CoreDeterminismTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.arch.CoreDeterminismTest' --tests 'app.arch.EngineDeterminismTest'`
+- expect: green; the rules cover packages `application..` and `bots..`: no call of `now` on `java.time` types, no `Clock.system*`, `System.currentTimeMillis/nanoTime`, `new Random()` without a seed, `Math.random`, `ThreadLocalRandom`, `SecureRandom`, `UUID.randomUUID`; temporarily adding `System.currentTimeMillis()` to `application.ExchangeService` makes it red (check by hand, do not commit)
+- source: docs/backlog/proposals/2026-11-28-analyst.md#3
+- added: 2026-11-28
+
+Why: intent 02 invariant 4 («Replaying the journal from the start produces exactly the same state») and DECISIONS.md LE-401 («never the wall clock») need more than the engine to be deterministic: `application` builds the commands and read models that are replayed, the bots decide what to send from the sim clock. `backend/app/src/test/java/app/arch/EngineDeterminismTest.java:29-46` and the queued AUTO-20261127-2 check `engine..` only. Today `grep -rn "Instant.now\|currentTimeMillis\|nanoTime\|new Random()\|Math.random\|UUID.randomUUID" backend/application/src/main backend/bots/src/main` finds nothing, so the rule is green from the start.
+
+Copy the style of `EngineDeterminismTest` (`callMethodWhere(target(owner(assignableTo(…))).and(target(name(…))))`).
+If a class in those packages legitimately needs one of these (none today), it is a finding for the PR description, not
+an exclusion. New file only.
+
+### AUTO-20261128-4 — Web: the generated API types of both clients match api/openapi.yaml
+- status: todo
+- size: S
+- paths: `clients/web/src/api/schema.test.ts`
+- verify: `cd clients/web && npm test`
+- expect: green; the new test generates the types from `api/openapi.yaml` with `openapi-typescript` (already a devDependency, 7.13.0) and finds them equal to `clients/web/src/api/schema.d.ts` and `clients/mobile/src/api/schema.d.ts`; temporarily adding a property to a schema in `api/openapi.yaml` without `make gen-api` makes it red (check by hand, do not commit)
+- source: docs/backlog/proposals/2026-11-28-analyst.md#4
+- added: 2026-11-28
+
+Why: CLAUDE.md «Contract changes go to `api/*.yaml` first; clients are generated, never hand-edit generated code», but nothing checks it: `make test` (`Makefile:6`) and CI never run `gen-api` (`Makefile:95-97`) or compare its output. A contract edit that forgets `make gen-api`, or a hand edit of `schema.d.ts`, passes every gate. Checked today: `npx openapi-typescript ../../api/openapi.yaml` output equals both files byte for byte, so the test is green from the start.
+
+Use the library API (`openapiTS(new URL('../../../../api/openapi.yaml', import.meta.url))` and `astToString`), compare
+to the two files read with Vite's `?raw` import (the web client has no Node typings, so `node:fs` breaks `tsc -b`; see
+DECISIONS.md LE-099). The CLI output starts with a banner comment the API does not print: compare after stripping the
+leading comment block, or prepend the same banner — whichever makes today's files equal. Do not touch `package.json`
+or any config file.
+
+### AUTO-20261128-5 — Web: ru and en have the same placeholders and complete plural forms
+- status: todo
+- size: S
+- paths: `clients/web/src/i18n/placeholders.test.ts`
+- verify: `cd clients/web && npm test`
+- expect: green; for every key the set of `{{name}}` placeholders in `src/i18n/ru.json` equals the one in `en.json`, and wherever a key has a plural suffix ru has `_one/_few/_many/_other` and en `_one/_other`; renaming a placeholder in one locale by hand makes it red (do not commit)
+- source: docs/backlog/proposals/2026-11-28-analyst.md#5
+- added: 2026-11-28
+
+Why: LE-028 added exactly this check for mobile only (`clients/mobile/test/i18n-placeholders.test.mjs`); the web catalogue check `clients/web/src/i18n/keys.test.ts:13-21` compares keys and empty values, not placeholders, though web has 37 `{{…}}` values in each locale. A placeholder renamed in one language shows a raw `{{amount}}` to that language's users. Checked today: no web key differs, so it is green from the start.
+
+Mirror the mobile test's logic in vitest, importing the JSON like `keys.test.ts` does. New file only.
+
+### AUTO-20261128-6 — Mobile: an asset's decimals live in one place and agree with the server
+- status: todo
+- size: S
+- paths: `clients/mobile/src/app/home.tsx`, `clients/mobile/test/asset-scale.test.mjs`
+- verify: `cd clients/mobile && npm test`
+- expect: green; `home.tsx` has no `SCALE` table of its own and uses `scaleOf` from `src/statement.ts`; the new test reads `backend/app/src/main/java/app/web/Dto.java`, parses its `SCALE = Map.of(…)` and checks that `scaleOf(asset)` equals the server's number for every asset there, and that every asset in the mobile `SCALE` is in the server map
+- source: docs/backlog/proposals/2026-11-28-analyst.md#6
+- added: 2026-11-28
+
+Why: LE-030 moved the statement's `SCALE` into `clients/mobile/src/statement.ts:9`, but `clients/mobile/src/app/home.tsx:12` keeps a second copy, and both are hand copies of `backend/app/src/main/java/app/web/Dto.java:26` (which also has `FORGE`, `HBND`, `GBND`). If the server changes one scale, the home balance and the statement disagree with the server by a factor of 10ⁿ — a money display bug no test sees. Решено без Айки: where the one table lives; options (a) keep it in `statement.ts` (LE-030 put it there; its existing test already pins `scaleOf`), (b) a new `src/assets.ts` (would also touch `statement.ts` and its frozen test's import), (c) read `qtyScale`/`priceScale` from `/instruments` (bigger, needs a query on home); chosen (a); undo by restoring the `SCALE` line in `home.tsx`.
+
+Read `home.tsx` and `statement.ts`. Replace `SCALE[asset] ?? 0` in `home.tsx` with `scaleOf(asset)`; nothing else on
+the screen changes. The test reads `Dto.java` with `node:fs` relative to the test file and parses
+`"NAME", <int>` pairs from the `SCALE = Map.of(` line. Do not change `statement.ts` or the existing tests.
+
+### AUTO-20261128-7 — Web: an asset's decimals agree with the server
+- status: todo
+- size: S
+- paths: `clients/web/src/components/Balances.tsx`, `clients/web/src/components/assetScale.ts`, `clients/web/src/components/assetScale.test.ts`
+- verify: `cd clients/web && npm test`
+- expect: green; `Balances.tsx` uses `scaleOf` from the new `assetScale.ts`; the test reads `backend/app/src/main/java/app/web/Dto.java` through Vite's `?raw` import, parses its `SCALE = Map.of(…)` and checks `scaleOf` against every asset there
+- source: docs/backlog/proposals/2026-11-28-analyst.md#7
+- added: 2026-11-28
+
+Why: `clients/web/src/components/Balances.tsx:5` is a third hand copy of `backend/app/src/main/java/app/web/Dto.java:26` (see the mobile proposal above); nothing ties them together, so a changed scale shows balances off by 10ⁿ on the web.
+
+`assetScale.ts`: `export const SCALE` (the same three assets as today) and `export function scaleOf(asset)` (unknown → 0).
+Leave `Savings.tsx` (SPARK only, a constant 2) as it is. `?raw` of a file outside `clients/web` may need the path
+`../../../../backend/…` from `src/components`; if Vite refuses a file outside the root, compare against a copy of the
+numbers in the test and say so in the PR. Do not touch any config file.
+
+### AUTO-20261128-8 — Health: the event count stays right when the journal is read again after appends
+- status: todo
+- size: S
+- paths: `backend/app/src/test/java/app/HealthCountAfterReviewTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.HealthCountAfterReviewTest' --tests 'app.HealthContractTest'`
+- expect: green; the new test (in-memory journal) logs in, places an order, calls `GET /api/v1/session-review`, places another order, and after each step `GET /api/v1/health` `journalEvents` equals the size of the journal bean's `readAll()`
+- source: docs/backlog/proposals/2026-11-28-analyst.md#8
+- added: 2026-11-28
+
+Why: `backend/app/src/main/java/app/journal/CountingJournal.java:30-35` *sets* the count on every `readAll()`, and since LE-058 `backend/app/src/main/java/app/review/SessionMistakes.java:29` calls `journal.readAll()` on every session review — so the count is no longer "replay at start plus appends" as the class comment (`:13`) says, but whatever the last full read saw. Correct today; nothing pins it, and a change of `readAll` to `addAndGet` (it reads like an increment) would double-count after the first review. `HealthContractTest` checks only the shape and the count after start.
+
+`@SpringBootTest` with `exchange.journal=memory` like `HealthContractTest` (read it first; do not change it). Inject
+the `CountingJournal` bean to compare. Test only.
+
+### AUTO-20261127-15 — Give the mobile screens one balance lookup
+- status: todo
+- size: S
+- paths: `clients/mobile/src/balances.ts`, `clients/mobile/src/fx.ts`, `clients/mobile/src/app/deposits.tsx`, `clients/mobile/src/app/fx.tsx`, `clients/mobile/src/app/home.tsx`, `clients/mobile/src/app/plan.tsx`, `clients/mobile/src/app/instrument.tsx`, `clients/mobile/test/balances.test.mjs`
+- verify: `cd clients/mobile && npm test`
+- expect: green; `grep -rn "balances.find" clients/mobile/src/app` prints nothing
+- source: docs/backlog/tech-debt/2026-11-28-LE-031-1.md#1
+- added: 2026-11-27
+
+Why: `clients/mobile/src/app/home.tsx:20`, `plan.tsx:44`, `instrument.tsx:30` — each screen finds a balance by asset inline; LE-031 put `availableOf` in `src/fx.ts` (its paths allowed nothing shared), so the deposits screen imports a balance helper from the FX module; found by LE-031, executor, 2026-11-28
+
+Move `availableOf` from `src/fx.ts` to a new `src/balances.ts` (import-free, like `src/finance.ts`), add a variant
+that returns the whole balance row if home/plan/instrument need more than `available`, and call it from every screen
+instead of `me.balances.find(...)`. Do not change what the screens show.
+
+### AUTO-20261127-16 — Market data: close the session of a client the hub drops, so it reconnects
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubDropClosesTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*' --tests 'app.WebSocketTest'`
+- expect: green; the new test (a fake session whose `sendMessage` throws `SessionLimitExceededException` after subscribing; after one trade and `tick()`, its `close(…)` was called, e.g. with `CloseStatus.SESSION_NOT_RELIABLE`) failed before the fix; existing tests unchanged
+- source: issue#157#1
+- added: 2026-11-27
+- priority: bug
+
+Why: `backend/app/src/main/java/app/ws/MarketDataHub.java:283` — `write` only does `clients.remove(...)` on a send failure and never closes the session. After `ConcurrentWebSocketSessionDecorator` hits its buffer/time limit (`SessionLimitExceededException`, caught here since AUTO-20261128-1) the socket stays open, so the browser/app never gets `onclose`, never reconnects, and silently stops receiving trades and books (intent 02 invariant 2). Found by AUTO-20261128-1, reviewer, 2026-11-28.
+
+In `write`, after removing the client, close its session with `CloseStatus.SESSION_NOT_RELIABLE` inside its own `try/catch` (ignore any failure of the close). Do not change what is sent or the throttle. Test in package `app.ws` with `Proxy` fakes like `MarketDataHubTickFailureTest`, recording calls to `close`.
+
+### AUTO-20261128-9 — MarketDataHub.write: serialize outside the send-failure catch
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*' --tests 'app.WebSocketTest'`
+- expect: green; a new test with a payload whose serialization throws shows that the session is not closed or dropped (the failure is logged or propagates as a tick failure), and the test failed before the fix; existing tests unchanged
+- source: issue#163#1
+- added: 2026-11-28
+
+Why: `MarketDataHub.java:275` calls `json.writeValueAsString(payload)` inside `try { … } catch (IOException | RuntimeException e)`, which drops and (since AUTO-20261127-16) closes the client. A Jackson exception is a RuntimeException, so one DTO that fails to serialize would close every subscriber of that channel, again on each resubscribe (a reconnect loop), and the cause would be logged only at debug level. Serialize once before the try, so that only send failures drop a client. Found by the AUTO-20261127-16 deep reviewer, 2026-11-29.
+
+### AUTO-20261128-10 — Place the English canvases S05–S08 on the design canvas
+- status: todo
+- size: S
+- paths: `docs/design/canvas/canvas.json`, `clients/mobile/test/canvas-en.test.mjs`
+- verify: `cd clients/mobile && node --test test/canvas-en.test.mjs`
+- expect: green, with a new check that every `*.en.dc.html` has a board in `canvas.json`
+- source: issue#165#1
+- added: 2026-11-28
+
+Why: `docs/design/canvas/canvas.json` — boards list only `S05-Orders.dc.html` … `S08-Statement.dc.html`; the English copies added by LE-035 (PR #164) have no board, so they are not visible on the canvas next to their Russian originals; found by LE-035, reviewer, 2026-11-29
+
+Add a board for each `S0[5-8]-*.en.dc.html` in `canvas.json` (same `w`/`h` as the Russian board, placed next to it without overlapping other boards, title like `5 · Orders and stops (EN)`), and extend `canvas-en.test.mjs` with a check that every `*.en.dc.html` has an entry in `boards`. Do not change the Russian files or other boards' content.
+
+### AUTO-20261128-11 — Drop trades without an aggressor side before the 2D tape draws them
+- status: todo
+- size: S
+- paths: `game/scripts/market_stream.gd`, `game/tests/unit/test_trade_side_edges.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test (a trade without `aggressorSide`, or with a value other than BUY/SELL, is dropped with a warning) failed before the fix
+- source: issue#171#1
+- added: 2026-11-28
+- priority: bug
+
+Why: `game/scripts/ladder.gd:340` reads `t["aggressorSide"]` without checking it, and `MarketStream.valid_trades` (LE-041) checks only price and qty. A trade frame without the key passes validation and raises a script error when the tape is drawn. Found by the LE-041 reviewer (dim=task), 2026-11-29.
+
+In `valid_trades`, also require `aggressorSide` to be the string `BUY` or `SELL` (Trade in api/openapi.yaml). Otherwise drop the trade with `push_warning`. Add a new GUT test file; do not change existing tests.
+
+### AUTO-20261128-12 — Drop malformed book levels instead of erroring in the 2D game
+- status: todo
+- size: S
+- paths: `game/scripts/book_model.gd`, `game/tests/unit/test_book_model_edges.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test (a level without `qty`, a level with a string price) failed before the fix
+- source: docs/backlog/tech-debt/2026-11-29-LE-041-1.md#1
+- added: 2026-11-28
+- priority: bug
+
+Why: `game/scripts/book_model.gd:28` — `_levels` reads `l["price"]`, `l["qty"]`, `l["orders"]` without checking they exist or are numbers, so a malformed level raises a script error instead of being skipped; LE-041 hardened `market_stream.gd` but could not touch `book_model.gd` (outside its paths); found by LE-041, executor, 2026-11-29
+
+In `_levels`, skip (and `push_warning`) a level that is not a Dictionary with numeric `price`, `qty` and `orders`;
+keep the int conversion. Add a new GUT test file; do not change existing tests.
+
+### AUTO-20261128-13 — Treat a null or non-numeric `ts` / `lastPrice` in a 2D book snapshot as absent instead of erroring
+- status: todo
+- size: S
+- paths: `game/scripts/book_model.gd`, `game/tests/unit/test_book_snapshot_fields.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test (a snapshot with `"ts": null`, one with `"lastPrice": {}`, one with `"lastPrice": "x"`) failed before the fix
+- source: issue#176#1
+- added: 2026-11-28
+- priority: bug
+
+Why: `game/scripts/book_model.gd:19-21` — `from_snapshot` calls `int(lp)` for any non-null `lastPrice` and `int(data.get("ts", 0))` for `ts` without checking they are numbers, so a malformed snapshot raises "Nonexistent 'int' constructor" instead of falling back; AUTO-20261128-12 hardened only the levels; found by AUTO-20261128-12, reviewer, 2026-11-29
+
+In `from_snapshot`, use `last_price = int(lp)` only when `lp` is an int or float, otherwise -1; use `ts = int(v)` only when
+`ts` is an int or float, otherwise 0; `push_warning` on a present but non-numeric value. Add a new GUT test file; do not
+change existing tests.
+
+### AUTO-20261128-14 — Guard the 2D order form's notional and fee against int64 overflow
+- status: todo
+- size: S
+- paths: `game/scripts/order_draft.gd`, `game/scripts/money.gd`, `game/tests/unit/test_order_draft_overflow.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test (draft with qty 999999999999999999 at price 99999999.99) failed before the fix
+- source: issue#179#1
+- added: 2026-11-28
+- priority: bug
+
+Why: `game/scripts/order_draft.gd` `notional()` / `_spend()` and `game/scripts/money.gd:42` multiply in int64 without a check; `Money.parse` accepts up to 18 digits, so price × qty wraps (probe: 3477988010393345025) and `game/scripts/ladder.gd:311-313` shows a fee preview from the wrapped number; the balance check can also pass or fail wrongly. Found by LE-042, reviewer, 2026-11-29
+
+Make the draft invalid (a reason such as "qty" or a new "too_large") when price × qty (and × fee_bps) would exceed int64, the way the engine rejects such an order with INVALID_ORDER; then `notional()` returns -1 and no preview is shown. Add a test that fails before the fix.
+
+### AUTO-20261129-1 — 2D game: the market stream opens again after the server closes it
+- status: todo
+- size: S
+- paths: `game/scripts/market_stream.gd`, `game/tests/unit/test_stream_reopen.gd`
+- verify: `make test-game`
+- expect: green; the new test shows that a stream closed by the server (not by `close()`) is opened again with the same token and channels after about a second, re-sends every subscribe, and that one closed by `close()` stays closed
+- source: docs/backlog/proposals/2026-11-29-analyst.md#1
+- added: 2026-11-29
+- priority: bug
+
+Why: since AUTO-20261127-16 the hub closes a client it drops «so it reconnects» (`backend/app/src/main/java/app/ws/MarketDataHub.java:281-286`), and web and mobile do reconnect (`clients/web/src/api/socket.ts:50-51`, same in `clients/mobile/src/api/socket.ts`). The 2D game does not: on `STATE_CLOSED` `game/scripts/market_stream.gd:49-50` sets `_ws = null` and nothing ever calls `open` again (`game/scripts/ladder.gd:75` opens once). A dropped game shows «offline» until the scene is reloaded, so intent 02 invariant 2 («a trade is visible to every client within one market-data tick») fails for it for good.
+
+Read `game/scripts/market_stream.gd` and the two `socket.ts` files first. In `market_stream.gd` remember the last
+token and channels given to `open`, and a flag «closed on purpose» that `close()` sets and `open()` clears. When
+`_process` sees `STATE_CLOSED` and the flag is not set, keep the token and channels and schedule a new `open` about
+1 s later (a plain countdown in `_process` using `_delta`, no Timer node, so a test can drive it by calling
+`_process(0.5)` twice); `open` already clears `_sent`, so every channel is subscribed again. Keep the decision in a
+small static function (for example `static func should_reopen(closed_on_purpose: bool) -> bool`) and a method that
+advances the countdown, so the GUT test can check them without a server: closed by the server → reopened after
+1 s with the same channels; closed by `close()` → never reopened; `connection_changed(false)` is still emitted once.
+Do not change `ladder.gd` or any other file. Add one bullet to `DECISIONS.md` (1 s fixed delay, same as web/mobile;
+no backoff).
+
+### AUTO-20261129-2 — 2D game: a trade whose price or quantity is not a whole number is dropped, not truncated
+- status: todo
+- size: S
+- paths: `game/scripts/market_stream.gd`, `game/tests/unit/test_trade_whole_numbers.gd`
+- verify: `make test-game`
+- expect: green; the new test shows a trade with price `10150.5` or qty `1.5` is dropped with a warning (it was kept as `10150` / `1` before), `10150.0` and `10150` both pass as int `10150`, and the other trades of the same message still pass
+- source: docs/backlog/proposals/2026-11-29-analyst.md#2
+- added: 2026-11-29
+- priority: bug
+
+Why: `game/scripts/market_stream.gd:122-123` turns `price` and `qty` into `int(...)`, which truncates. Prices are integer minor units (CLAUDE.md «Money and prices are integer minor units»; `Trade` in `api/openapi.yaml` has integer `price`/`qty`), so a fractional value is a broken frame. Today `0.5` becomes `0` and is dropped by the `<= 0` rule, but `10150.7` becomes `10150` and is drawn on the tape at the wrong price — the same kind of frame LE-041 and AUTO-20261128-11 drop.
+
+In `valid_trades`, before the `int(...)`, drop the trade with `push_warning` when `price` or `qty` is a float whose
+value is not whole (`v is float and v != floor(v)`). A whole float (JSON gives `10150.0`) stays allowed. Do not
+touch the `aggressorSide` rule or other fields. The new GUT file follows `game/tests/unit/test_trade_side_edges.gd`
+(same helpers, `MarketStream.valid_trades` called directly). Note the rule in the doc comment of `valid_trades`.
+
+### AUTO-20261129-3 — Market data: a client the hub drops is logged at WARN with its cause
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubDropLogTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*'`
+- expect: green; the new test (Spring Boot's `OutputCaptureExtension`) shows one `WARN` line naming the session id and the exception class when a send fails, and no WARN when every send works
+- source: docs/backlog/proposals/2026-11-29-analyst.md#3
+- added: 2026-11-29
+
+Why: the `WebSocketTest` flake (`backend/app/src/test/java/app/WebSocketTest.java:110`, tech debt `docs/backlog/tech-debt/2026-11-27-LE-410-1.md`) parked six PRs on 2026-11-28 (`docs/backlog/summaries/2026-11-28.md`), and its note suspects the trade message «is lost … for this subscriber». A dropped client is exactly that, but `MarketDataHub.java:279` logs the drop at `debug`, so the CI log of a failing run cannot say whether it happened. A WARN line turns the next CI failure into evidence; it changes no behaviour.
+
+Change only the log call in `write` (`log.debug("dropping client …")`) to `log.warn` with the session id and
+`e.toString()`; do not log the payload. If AUTO-20261128-9 has already moved serialization out of that `try`,
+keep its shape and change only the log level. The new test builds the hub like
+`backend/app/src/test/java/app/ws/MarketDataHubDropClosesTest.java` (Proxy core and Proxy session whose
+`sendMessage` throws after subscribing) and asserts on the captured output. Do not touch `WebSocketTest` or any
+existing test. One bullet in `DECISIONS.md`: why WARN (a drop is rare and is the first thing to look for in the flake).

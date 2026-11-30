@@ -839,6 +839,12 @@ Build and CI
   too. Read as: that case is tested, and so are two cases that do fail before the fix — an entry 2 bank days after a
   loss with `day-millis=60000` is not revenge, an entry 0.9 bank day after a loss with `day-millis=600000` (9 sim
   minutes) is. «решено без Айки — отменяется так: delete the two extra tests in `SessionMistakesWindowTest.java`.»
+- LE-092: three existing asserts that pinned the wrong Russian plural were edited on Aika's exception of 2026-11-26
+  (`TemplateAndFallbackTest.java:43` «3 заявок» → «3 заявки», `M4ContractTest.java:34` «1 заявок» → «1 заявка») and
+  its extension of 2026-11-27, option A (`TemplateWordsExplainedTest.java:47` «3 заявок» → «3 заявки»). Nothing else in
+  those files changed. `RuPlural.of(n, one, few, many)` is used only for «заявка» in the summary; other counts
+  («рейсов 2») and English («N orders») stay as they were. `RuPlural` takes the absolute value of `n` (a negative count
+  is never passed today). «решено без Айки — отменяется так: drop the `Math.abs` in `RuPlural.of`.»
 - LE-409: Mara's balloon `TALK_MARA_FIRST_6` with «(a moon is a month of expenses)» came to 166 characters, over the
   150-character balloon limit (`comic_script.gd` MAX_CHARS). Chosen: keep every idea and shorten the English wording —
   «distance to the stop» → «stop distance», «the crates on the pier» → «pier crates» (148 characters); the Russian
@@ -862,6 +868,72 @@ Build and CI
   the threshold file holds 44, the true score rounded down, so a re-run with one flaky kill still passes. No
   `application.assistant.Claude*` class exists, so nothing is excluded. «решено без Айки — отменяется так: добавить
   файл `backend/quality-gates/mutation-application/<имя>.txt` с 45».
+- LE-030: the task names day grouping, fee sums and filters, but `src/app/statement.tsx` has none of them — the server
+  sends the totals and the only filter is the «All / Today» period. Chosen: move what the screen does compute (period
+  start, query params, newest-40 lines, sign / colour token / spread caption / title key of a row) into
+  `src/statement.ts`; no grouping or client-side sums were added, so the screen shows the same values. «A negative
+  balance» is tested as a negative realised profit total (the statement has no balance field). Not taken: inventing
+  day grouping (changes the screen). решено без Айки — отменяется так: add the missing helpers in a new task.
+- LE-031: the task names "term left" and "early-close preview" for deposits, but `SavingsDeposit` in `api/openapi.yaml`
+  has no term (a deposit is open until closed, closing pays the balance) and the screen shows neither — so the helpers
+  cover what the screen computes: open/closed lists, interest to date, rule-of-72 years as text, bank-day length.
+  No new values on screen (the task forbids layout changes). The balance lookup `availableOf` lives in `src/fx.ts`
+  and the deposits screen imports it from there (one copy); the FX screen now takes `newIdempotencyKey()` from
+  `src/m2b.ts` instead of its own `Date.now()`+random key. Options not taken: inventing a term field (contract change
+  for nothing the server knows); a new shared `src/balances.ts` (outside the task's paths, see
+  `docs/backlog/tech-debt/2026-11-28-LE-031-1.md`). «решено без Айки — отменяется так: inline the helpers back into
+  `src/app/deposits.tsx` / `src/app/fx.tsx` and delete `src/deposits.ts`, `src/fx.ts` and their tests».
+- LE-032: the bonds and funds screens compute no finance — YTM, modified duration, the coupon schedule, TER, the
+  10-year TER cost (`tenYearCostBps`), NAV, premium and both returns all come from the server (engine M2b/M2c). Chosen:
+  move what the screens do decide (status badge colour, trade button only for ACTIVE, the `?id=` bond, «paid / left»,
+  premium colour and caption, holdings order and bar width, fund − basket gap with its colour and caption) into
+  `src/bonds.ts` / `src/funds.ts`; the gap is the one subtraction, display only, commented as such. No TER-over-a-period
+  or index-vs-active formula was added on the client (it would duplicate the server and change the screen). решено без
+  Айки — отменяется так: add a server field and show it, in a new task.
+- AUTO-20261127-16: the task assumes `write` already catches `SessionLimitExceededException` (AUTO-20261128-1,
+  PR #156), which is still open. Chosen: make the same catch change here, word for word as in #156
+  (`IOException | RuntimeException`), so whichever lands second merges without a real conflict, then close the dropped
+  session with `CloseStatus.SESSION_NOT_RELIABLE`, ignoring a failing close. Not taken: stacking on #156's branch (its
+  test file is outside this task's paths). решено без Айки — отменяется так: revert the catch line to
+  `IOException | IllegalStateException` and drop the inner `close` block.
+- LE-033: the task names grouping events by simulation day and a «next event», but `src/app/calendar.tsx` shows the
+  server's list as it comes (no grouping, no highlighted next event; the next rate decision's day count already lives
+  in `m2b.bankDaysUntil`), and `company.tsx` has no quarter-label logic of its own (the label is the i18n key
+  `company.season`). Chosen, as in LE-030: move what the screens do compute — an entry's unit, its previous /
+  consensus / actual caption, key, status and the bank-card colours into `src/calendar.ts`; surprise and past-report
+  colour, newest-first reports, chart dividend marks, dividend status, insider side, dash for a missing amount and
+  the localised name into `src/company.ts`. The screens show the same values. Not taken: adding day grouping or a
+  next-event highlight (changes the screens). решено без Айки — отменяется так: add them in a new task.
+- AUTO-20261128-11: the task extends `MarketStream.valid_trades`, which lives only in the unmerged LE-041 PR (#170,
+  review passed). Chosen: build this branch on top of LE-041 (merge `origin/claude/le-041`) so the side check sits in
+  the one validation rule, not a second copy on `main`. Not taken: a separate check in `dispatch` or `ladder.gd`
+  (two rules for one trade), or parking until #170 merges. A trade whose `aggressorSide` is missing or not exactly
+  `BUY`/`SELL` (lower case too) is dropped with `push_warning`; the other trades of the message pass. Решено без
+  Айки — отменяется так: drop the `aggressorSide` check in `valid_trades` and the file `test_trade_side_edges.gd`.
+- LE-042: the 2D client has no level-update message (the stream sends whole `BookSnapshot`s) and the order draft
+  knew no balance. Smallest reading: `BookModel.apply_level(side, price, qty)` — qty ≤ 0 removes the level, otherwise
+  sets it, sides stay sorted; `OrderDraft.available` (minor units of the reserved asset, -1 = unknown, no check) and
+  `fee_bps`, with `invalid_reason()` → "" / "qty" / "price" / "balance". The balance check mirrors the engine's reserve
+  (`Exchange.place`): qty for a sell, notional + fee for a limit buy, none for a market buy (cost unknown before
+  matching). The Ladder does not set `available` yet, so nothing changes on screen. Решено без Айки — отменяется так:
+  delete `apply_level`, `available`, `fee_bps`, `invalid_reason` and `test_book_edges.gd`, restore the old `is_valid`.
+- LE-043: the day log has no "cancel" event, so "a day with only cancelled orders" is read as plans and Anchors that
+  never got a FILL (they stay in `voyages` but not in `traded()`, and count nothing in R). "Fold in two halves and
+  continue" uses `from_events(first half)`, then `apply` on the rest and `_finish()` again (it recomputes from the
+  folded state, so a second call is safe); no change to `session_facts.gd`. Решено без Айки — отменяется так: rewrite
+  the two tests in `test_session_facts_edges.gd` once a cancel event or a public `finish()` exists.
+- AUTO-20261128-14: which reason the 2D order form gives when price × qty, notional × fee_bps or notional + fee
+  would leave int64 — chosen: a new reason `"too_large"` (the engine answers INVALID_ORDER, not a qty or price error),
+  for sells too (the engine's trade notional uses `Math.multiplyExact` as well). Not taken: reusing `"qty"` (it would
+  blame the wrong field). `Money.fee` is now split as `n / 10000 × bps + n % 10000 × bps / 10000`: the same
+  rounded-down number, without wrapping near the limit. Решено без Айки — отменяется так: return `"qty"` instead of
+  `"too_large"` in `OrderDraft.invalid_reason()`.
+- LE-045: `CaptainGlossary` names no term ids of its own (it only keeps what lessons unlock), so «every term
+  referenced by CaptainGlossary» is read as: the lesson terms, loaded from `docs/lore/glossary.yaml` into a
+  `CaptainGlossary`, all show up in its rows with real, lore and definition in ru and en. The test reads the YAML
+  file next to the game folder with a small line reader (no YAML dependency), not the BFF. Not taken: a local copy of
+  the glossary in `game3d/` (a second source to drift). Решено без Айки — отменяется так: удалить
+  `game3d/tests/unit/test_lessons_glossary.gd`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
