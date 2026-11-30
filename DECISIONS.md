@@ -957,6 +957,14 @@ Build and CI
   file next to the game folder with a small line reader (no YAML dependency), not the BFF. Not taken: a local copy of
   the glossary in `game3d/` (a second source to drift). Решено без Айки — отменяется так: удалить
   `game3d/tests/unit/test_lessons_glossary.gd`.
+- LE-034: the task names win rate, R multiples, sorting and progress, but `src/app/review.tsx` shows the server's
+  `SessionReview` as it comes (orders, wins, result, expectancy and the average R per group are server fields; no win
+  rate is shown) and `src/app/achievements.tsx` lists the server's achievements in the server's order. Chosen, as in
+  LE-030: move what the screens do decide — the sign colour of a result / R, the dash for a missing R (formatting
+  stays `formatR` in `src/finance.ts`), a group's label key and testID into `src/review.ts`; the star, its colour, the
+  dimming of a locked row and the date-or-«progress/target» caption into `src/achievements.ts`. The screens show the
+  same values. Not taken: a client-side win rate or sorting (changes the screens). решено без Айки — отменяется так:
+  add them in a new task, or inline the helpers back and delete the two files and their tests.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
