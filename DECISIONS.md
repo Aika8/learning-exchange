@@ -980,7 +980,8 @@ Build and CI
   add them in a new task, or inline the helpers back and delete the two files and their tests.
 - AUTO-20261129-6 (a failed book snapshot is retried): the task's `paths` name the test file
   `MarketDataHubTickFailureTest.java`, but that file already exists and existing tests are never changed. The test
-  went into a new file `app/ws/MarketDataHubBookRetryTest.java` instead (same fakes, same package). The fix itself is
+  went into a new file `app/ws/MarketDataHubBookRetryTest.java` instead (same fakes, same package); the merge gate refuses it as outside `paths`, so the PR is parked until the
+  task's `paths` name the new file. The fix itself is
   one line: the catch in `MarketDataHub.tick()` marks the book dirty again, so the next allowed tick retries it.
   решено без Айки — отменяется так: move the test method into `MarketDataHubTickFailureTest` in a task with an
   `edits-tests` exception, and delete the new file.
