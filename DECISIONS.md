@@ -978,6 +978,12 @@ Build and CI
   dimming of a locked row and the date-or-«progress/target» caption into `src/achievements.ts`. The screens show the
   same values. Not taken: a client-side win rate or sorting (changes the screens). решено без Айки — отменяется так:
   add them in a new task, or inline the helpers back and delete the two files and their tests.
+- AUTO-20261129-6 (a failed book snapshot is retried): the task's `paths` name the test file
+  `MarketDataHubTickFailureTest.java`, but that file already exists and existing tests are never changed. The test
+  went into a new file `app/ws/MarketDataHubBookRetryTest.java` instead (same fakes, same package). The fix itself is
+  one line: the catch in `MarketDataHub.tick()` marks the book dirty again, so the next allowed tick retries it.
+  решено без Айки — отменяется так: move the test method into `MarketDataHubTickFailureTest` in a task with an
+  `edits-tests` exception, and delete the new file.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
