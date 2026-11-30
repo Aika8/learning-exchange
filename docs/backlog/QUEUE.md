@@ -6066,3 +6066,17 @@ Turn the loop over islands into one test function per island (or a parameterised
 `_probe`, `scan_routes`, `fuzz(…, 6000)` and `_assert_clean` exactly as they are — the coverage must not shrink.
 Then a failure names its island, and CI can shard the file (see docs/ci/proposed/ci.yml). This changes an existing
 test, which the merge gate refuses for agents, so it needs Aika's go-ahead.
+
+### AUTO-20261129-6 — Market data: a book snapshot that failed is retried on the next tick, not lost until the next change
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubTickFailureTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*' --tests 'app.WebSocketTest'`
+- expect: green. A new test fails before the fix: `book(…)` throws once and then succeeds. After `onEvents(<one TradeExecuted>)`, the first `tick()` and then, more than `BOOK_MIN_MILLIS` later, a second `tick()` with no new events, the subscriber of `market.<instrument>.book` receives the snapshot. `BookThrottleTest` and `WebSocketTest` stay green unchanged.
+- source: issue#216#1
+- added: 2026-11-29
+- priority: bug
+
+Why: `backend/app/src/main/java/app/ws/MarketDataHub.java:211-221`: `books.due(nowMs)` (`BookThrottle.java:35-45`) removes the instrument from `pending` before the snapshot is built. When `market.book(…)` or `BookDto.of` throws, the catch only logs "skipping it this tick" and nothing marks the book dirty again. Clients then show a stale book until the next event touches that instrument, which breaks the throttle's promise that "the last state always reaches the client". Found by AUTO-20261128-1, reviewer (dim=deep), 2026-11-30.
+
+In the `catch (RuntimeException)` around the book snapshot in `MarketDataHub.tick()`, call `books.dirty(instrument)` so the next allowed tick tries again. Keep the warn log. Do not change the throttle period or the order of messages. Add the test described in `expect` in package `app.ws` (fake `TradingService` and `WebSocketSession` through `java.lang.reflect.Proxy`, as in `MarketDataHubTickFailureTest`; call `stop()` first). Because the throttle reads `System.currentTimeMillis()`, wait just over `BOOK_MIN_MILLIS` between the two ticks.
