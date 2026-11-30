@@ -6324,3 +6324,20 @@ Change only the text, keep every `%s` / `%%`: `PLAN_ATR` ru «Средний д�
 `HALL_ANCHOR_DONE` ru «Якорь брошен: стоп-лосс на %s (стоп-лимит: при срабатывании продаёт не дешевле лимита).» / en
 «Anchor dropped: stop-loss at %s (a stop-limit: when it fires it sells no lower than the limit).». Write the test in
 the style of `game3d/tools/test_moon_word.py`. No scene, shader or art changes.
+
+### AUTO-20261129-7 — Make WebSocketTest wait for the trade instead of a fixed 3 s window
+- status: todo
+- size: S
+- paths: `backend/app/src/test/java/app/support/**`, `backend/app/src/main/**`, `backend/app/src/test/java/app/WebSocketTradeWaitTest.java`
+- verify: `for i in $(seq 20); do ./gradlew -q :backend:app:test --tests 'app.WebSocket*' --rerun || echo FAIL; done | grep -c FAIL || true`
+- expect: 0
+- source: docs/backlog/tech-debt/2026-11-29-LE-044-1.md#1
+- added: 2026-11-29
+- priority: bug
+
+Why: `app.WebSocketTest.subscriberGetsSnapshotThenTradeAndBookUpdates()` failed in CI twice on 2026-11-29 on PRs that do not touch the backend (#178 job 141393725849 and claude/auto-20261128-12 run 46272461558), both `AssertionFailedError at WebSocketTest.java:110` (`sawTrade`). `docs/backlog/reports/flake-census.md` already saw it once: the trade message does not arrive within the test's 3 s window under load. The ci job of every PR goes red at random; found by LE-044, executor, 2026-11-29
+
+Find out why the trade can take more than 3 s on a CI runner (the throttle, the sequencer, the bot load or just the
+window). If production code is at fault, fix it there with a new test that fails before the fix. If it is only the
+window, add a new test or a support helper that waits for the expected message with a longer bounded timeout. Existing
+tests may not be edited (merge gate), so a test-only fix lands as a new test plus a tech-debt note to retire the old one.
