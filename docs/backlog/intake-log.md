@@ -87,3 +87,10 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261130-5 ← docs/backlog/proposals/2026-11-30-analyst.md#5 «Web: English has no Cyrillic and Russian is not left in English, like mobile»
 - accepted: AUTO-20261130-6 ← docs/backlog/proposals/2026-11-30-analyst.md#6 «DECISIONS: LE-092 names all five existing tests it edited»
 - accepted: AUTO-20261130-7 ← docs/backlog/proposals/2026-11-30-analyst.md#7 «"Pattern:" comments of six classes link their ADR»
+- accepted: AUTO-20261130-8 ← docs/backlog/proposals/2026-11-30-user.md#1 «Web stop form: warn before a stop that fires at once or sells more than I hold»
+- accepted: AUTO-20261130-9 ← docs/backlog/proposals/2026-11-30-user.md#2 «Mobile stop ticket: the same warnings before a stop that fires at once or sells more than I hold»
+- accepted: AUTO-20261130-10 ← docs/backlog/proposals/2026-11-30-user.md#3 «Web and mobile: «placed» does not show a state that is already stale»
+- accepted: AUTO-20261130-11 ← docs/backlog/proposals/2026-11-30-user.md#4 «Web margin: leverage starts at ×1, not at the maximum»
+- accepted: AUTO-20261130-12 ← docs/backlog/proposals/2026-11-30-user.md#5 «Web margin: the preview of a short says the bank lends the coins, not SPARK»
+- accepted: AUTO-20261130-13 ← docs/backlog/proposals/2026-11-30-user.md#6 «Web and mobile: «not open» and «not yours» do not say «заявка» about a deposit or a position»
+- accepted: AUTO-20261130-14 ← docs/backlog/proposals/2026-11-30-user.md#7 «Game: the trade plan says what ATR is, and the Anchor says what its limit is»
