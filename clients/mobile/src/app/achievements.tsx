@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { Schemas } from '../api/client';
 import { useAchievements } from '../hooks';
+import { rowOpacity, star, status } from '../achievements';
 import { useColors } from '../theme/theme';
 import { Body, Caption, Card, Screen, Title } from '../components/ui';
 import { TabBar } from '../components/TabBar';
@@ -30,14 +31,16 @@ const AchievementRow = memo(function AchievementRow({ a }: { a: Schemas['Achieve
   const c = useColors();
   const { t } = useTranslation();
   const f = useFmt();
+  const s = star(a);
+  const st = status(a);
   return (
-    <View testID={`achievement-${a.id}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', opacity: a.unlocked ? 1 : 0.55 }}>
-      <Body color={a.unlocked ? c.positive : c.textSecondary}>{a.unlocked ? '★' : '☆'}</Body>
+    <View testID={`achievement-${a.id}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', opacity: rowOpacity(a) }}>
+      <Body color={c[s.tone]}>{s.glyph}</Body>
       <View style={{ flex: 1 }}>
         <Body bold>{t(`achievements.${a.id}.title`)}</Body>
         <Caption>{t(`achievements.${a.id}.desc`)}</Caption>
       </View>
-      <Caption>{a.unlocked && a.at != null ? f.date(a.at) : `${a.progress}/${a.target}`}</Caption>
+      <Caption>{st.kind === 'date' ? f.date(st.at) : st.text}</Caption>
     </View>
   );
 });
