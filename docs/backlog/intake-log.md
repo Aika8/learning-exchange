@@ -69,3 +69,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261129-1 ← docs/backlog/proposals/2026-11-29-analyst.md#1 «2D game: the market stream opens again after the server closes it»
 - accepted: AUTO-20261129-2 ← docs/backlog/proposals/2026-11-29-analyst.md#2 «2D game: a trade whose price or quantity is not a whole number is dropped, not truncated»
 - accepted: AUTO-20261129-3 ← docs/backlog/proposals/2026-11-29-analyst.md#3 «Market data: a client the hub drops is logged at WARN with its cause»
+- not taken (not a small checkable task): issue#188#1 «Run the ADR index check in make test / CI»: path Makefile is protected, visual, or build/test/contract configuration; path .github/workflows/ is protected, visual, or build/test/contract configuration; description empty or longer than ~1500 tokens
