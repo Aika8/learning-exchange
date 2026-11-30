@@ -202,19 +202,25 @@ public class MarketDataHub extends TextWebSocketHandler implements MarketListene
         if (clients.isEmpty()) {
             return;
         }
+        // Trades and nudges go first: they were drained from the inbox and are never resent, so a failing book
+        // snapshot below must not take them down with it (intent 02, invariant 2).
+        trades.forEach((instrument, list) -> broadcast("market." + instrument + ".trades", list));
+        accountReasons.forEach((account, reasons) -> broadcast("account." + account, Map.of("reasons", List.copyOf(reasons))));
         long nowMs = System.currentTimeMillis();
         dirtyBooks.forEach(books::dirty);
         for (String instrument : books.due(nowMs)) {
             String channel = "market." + instrument + ".book";
             if (anyone(channel)) {
-                Dto.BookDto snapshot = Dto.BookDto.of(market.book(instrument, 20));
-                if (books.shouldSend(instrument, List.of(snapshot.bids(), snapshot.asks(), String.valueOf(snapshot.lastPrice())), nowMs)) {
-                    broadcast(channel, snapshot);
+                try {
+                    Dto.BookDto snapshot = Dto.BookDto.of(market.book(instrument, 20));
+                    if (books.shouldSend(instrument, List.of(snapshot.bids(), snapshot.asks(), String.valueOf(snapshot.lastPrice())), nowMs)) {
+                        broadcast(channel, snapshot);
+                    }
+                } catch (RuntimeException failed) {
+                    log.warn("book snapshot of {} failed; skipping it this tick", instrument, failed);
                 }
             }
         }
-        trades.forEach((instrument, list) -> broadcast("market." + instrument + ".trades", list));
-        accountReasons.forEach((account, reasons) -> broadcast("account." + account, Map.of("reasons", List.copyOf(reasons))));
         long now = System.currentTimeMillis();
         if (clockChanged || now - lastClockPush >= 1_000) {
             lastClockPush = now;
