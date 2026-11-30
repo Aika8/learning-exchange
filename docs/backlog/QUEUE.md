@@ -5449,7 +5449,7 @@ Set exactly: `tabs.fx` en «Currency»; `size.long` ru «Покупка (лон�
 these values. Do not touch the web client or any component. Log in `DECISIONS.md` as "copy draft, Aika reviews".
 
 ### AUTO-20261126-10 — Session review and its mistakes come from one sequencer call
-- status: todo
+- status: dropped
 - size: S
 - paths: `backend/app/src/main/java/app/review/**`, `backend/app/src/test/java/app/review/SessionMistakesConsistencyTest.java`
 - verify: `./gradlew :backend:app:test --tests 'app.review.*'`
@@ -5881,3 +5881,172 @@ Why: `clients/mobile/src/app/home.tsx:20`, `plan.tsx:44`, `instrument.tsx:30` �
 Move `availableOf` from `src/fx.ts` to a new `src/balances.ts` (import-free, like `src/finance.ts`), add a variant
 that returns the whole balance row if home/plan/instrument need more than `available`, and call it from every screen
 instead of `me.balances.find(...)`. Do not change what the screens show.
+
+### AUTO-20261127-16 — Market data: close the session of a client the hub drops, so it reconnects
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubDropClosesTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*' --tests 'app.WebSocketTest'`
+- expect: green; the new test (a fake session whose `sendMessage` throws `SessionLimitExceededException` after subscribing; after one trade and `tick()`, its `close(…)` was called, e.g. with `CloseStatus.SESSION_NOT_RELIABLE`) failed before the fix; existing tests unchanged
+- source: issue#157#1
+- added: 2026-11-27
+- priority: bug
+
+Why: `backend/app/src/main/java/app/ws/MarketDataHub.java:283` — `write` only does `clients.remove(...)` on a send failure and never closes the session. After `ConcurrentWebSocketSessionDecorator` hits its buffer/time limit (`SessionLimitExceededException`, caught here since AUTO-20261128-1) the socket stays open, so the browser/app never gets `onclose`, never reconnects, and silently stops receiving trades and books (intent 02 invariant 2). Found by AUTO-20261128-1, reviewer, 2026-11-28.
+
+In `write`, after removing the client, close its session with `CloseStatus.SESSION_NOT_RELIABLE` inside its own `try/catch` (ignore any failure of the close). Do not change what is sent or the throttle. Test in package `app.ws` with `Proxy` fakes like `MarketDataHubTickFailureTest`, recording calls to `close`.
+
+### AUTO-20261128-9 — MarketDataHub.write: serialize outside the send-failure catch
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*' --tests 'app.WebSocketTest'`
+- expect: green; a new test with a payload whose serialization throws shows that the session is not closed or dropped (the failure is logged or propagates as a tick failure), and the test failed before the fix; existing tests unchanged
+- source: issue#163#1
+- added: 2026-11-28
+
+Why: `MarketDataHub.java:275` calls `json.writeValueAsString(payload)` inside `try { … } catch (IOException | RuntimeException e)`, which drops and (since AUTO-20261127-16) closes the client. A Jackson exception is a RuntimeException, so one DTO that fails to serialize would close every subscriber of that channel, again on each resubscribe (a reconnect loop), and the cause would be logged only at debug level. Serialize once before the try, so that only send failures drop a client. Found by the AUTO-20261127-16 deep reviewer, 2026-11-29.
+
+### AUTO-20261128-10 — Place the English canvases S05–S08 on the design canvas
+- status: todo
+- size: S
+- paths: `docs/design/canvas/canvas.json`, `clients/mobile/test/canvas-en.test.mjs`
+- verify: `cd clients/mobile && node --test test/canvas-en.test.mjs`
+- expect: green, with a new check that every `*.en.dc.html` has a board in `canvas.json`
+- source: issue#165#1
+- added: 2026-11-28
+
+Why: `docs/design/canvas/canvas.json` — boards list only `S05-Orders.dc.html` … `S08-Statement.dc.html`; the English copies added by LE-035 (PR #164) have no board, so they are not visible on the canvas next to their Russian originals; found by LE-035, reviewer, 2026-11-29
+
+Add a board for each `S0[5-8]-*.en.dc.html` in `canvas.json` (same `w`/`h` as the Russian board, placed next to it without overlapping other boards, title like `5 · Orders and stops (EN)`), and extend `canvas-en.test.mjs` with a check that every `*.en.dc.html` has an entry in `boards`. Do not change the Russian files or other boards' content.
+
+### AUTO-20261128-11 — Drop trades without an aggressor side before the 2D tape draws them
+- status: todo
+- size: S
+- paths: `game/scripts/market_stream.gd`, `game/tests/unit/test_trade_side_edges.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test (a trade without `aggressorSide`, or with a value other than BUY/SELL, is dropped with a warning) failed before the fix
+- source: issue#171#1
+- added: 2026-11-28
+- priority: bug
+
+Why: `game/scripts/ladder.gd:340` reads `t["aggressorSide"]` without checking it, and `MarketStream.valid_trades` (LE-041) checks only price and qty. A trade frame without the key passes validation and raises a script error when the tape is drawn. Found by the LE-041 reviewer (dim=task), 2026-11-29.
+
+In `valid_trades`, also require `aggressorSide` to be the string `BUY` or `SELL` (Trade in api/openapi.yaml). Otherwise drop the trade with `push_warning`. Add a new GUT test file; do not change existing tests.
+
+### AUTO-20261128-12 — Drop malformed book levels instead of erroring in the 2D game
+- status: todo
+- size: S
+- paths: `game/scripts/book_model.gd`, `game/tests/unit/test_book_model_edges.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test (a level without `qty`, a level with a string price) failed before the fix
+- source: docs/backlog/tech-debt/2026-11-29-LE-041-1.md#1
+- added: 2026-11-28
+- priority: bug
+
+Why: `game/scripts/book_model.gd:28` — `_levels` reads `l["price"]`, `l["qty"]`, `l["orders"]` without checking they exist or are numbers, so a malformed level raises a script error instead of being skipped; LE-041 hardened `market_stream.gd` but could not touch `book_model.gd` (outside its paths); found by LE-041, executor, 2026-11-29
+
+In `_levels`, skip (and `push_warning`) a level that is not a Dictionary with numeric `price`, `qty` and `orders`;
+keep the int conversion. Add a new GUT test file; do not change existing tests.
+
+### AUTO-20261128-13 — Treat a null or non-numeric `ts` / `lastPrice` in a 2D book snapshot as absent instead of erroring
+- status: todo
+- size: S
+- paths: `game/scripts/book_model.gd`, `game/tests/unit/test_book_snapshot_fields.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test (a snapshot with `"ts": null`, one with `"lastPrice": {}`, one with `"lastPrice": "x"`) failed before the fix
+- source: issue#176#1
+- added: 2026-11-28
+- priority: bug
+
+Why: `game/scripts/book_model.gd:19-21` — `from_snapshot` calls `int(lp)` for any non-null `lastPrice` and `int(data.get("ts", 0))` for `ts` without checking they are numbers, so a malformed snapshot raises "Nonexistent 'int' constructor" instead of falling back; AUTO-20261128-12 hardened only the levels; found by AUTO-20261128-12, reviewer, 2026-11-29
+
+In `from_snapshot`, use `last_price = int(lp)` only when `lp` is an int or float, otherwise -1; use `ts = int(v)` only when
+`ts` is an int or float, otherwise 0; `push_warning` on a present but non-numeric value. Add a new GUT test file; do not
+change existing tests.
+
+### AUTO-20261128-14 — Guard the 2D order form's notional and fee against int64 overflow
+- status: todo
+- size: S
+- paths: `game/scripts/order_draft.gd`, `game/scripts/money.gd`, `game/tests/unit/test_order_draft_overflow.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test (draft with qty 999999999999999999 at price 99999999.99) failed before the fix
+- source: issue#179#1
+- added: 2026-11-28
+- priority: bug
+
+Why: `game/scripts/order_draft.gd` `notional()` / `_spend()` and `game/scripts/money.gd:42` multiply in int64 without a check; `Money.parse` accepts up to 18 digits, so price × qty wraps (probe: 3477988010393345025) and `game/scripts/ladder.gd:311-313` shows a fee preview from the wrapped number; the balance check can also pass or fail wrongly. Found by LE-042, reviewer, 2026-11-29
+
+Make the draft invalid (a reason such as "qty" or a new "too_large") when price × qty (and × fee_bps) would exceed int64, the way the engine rejects such an order with INVALID_ORDER; then `notional()` returns -1 and no preview is shown. Add a test that fails before the fix.
+
+### AUTO-20261129-1 — 2D game: the market stream opens again after the server closes it
+- status: todo
+- size: S
+- paths: `game/scripts/market_stream.gd`, `game/tests/unit/test_stream_reopen.gd`
+- verify: `make test-game`
+- expect: green; the new test shows that a stream closed by the server (not by `close()`) is opened again with the same token and channels after about a second, re-sends every subscribe, and that one closed by `close()` stays closed
+- source: docs/backlog/proposals/2026-11-29-analyst.md#1
+- added: 2026-11-29
+- priority: bug
+
+Why: since AUTO-20261127-16 the hub closes a client it drops «so it reconnects» (`backend/app/src/main/java/app/ws/MarketDataHub.java:281-286`), and web and mobile do reconnect (`clients/web/src/api/socket.ts:50-51`, same in `clients/mobile/src/api/socket.ts`). The 2D game does not: on `STATE_CLOSED` `game/scripts/market_stream.gd:49-50` sets `_ws = null` and nothing ever calls `open` again (`game/scripts/ladder.gd:75` opens once). A dropped game shows «offline» until the scene is reloaded, so intent 02 invariant 2 («a trade is visible to every client within one market-data tick») fails for it for good.
+
+Read `game/scripts/market_stream.gd` and the two `socket.ts` files first. In `market_stream.gd` remember the last
+token and channels given to `open`, and a flag «closed on purpose» that `close()` sets and `open()` clears. When
+`_process` sees `STATE_CLOSED` and the flag is not set, keep the token and channels and schedule a new `open` about
+1 s later (a plain countdown in `_process` using `_delta`, no Timer node, so a test can drive it by calling
+`_process(0.5)` twice); `open` already clears `_sent`, so every channel is subscribed again. Keep the decision in a
+small static function (for example `static func should_reopen(closed_on_purpose: bool) -> bool`) and a method that
+advances the countdown, so the GUT test can check them without a server: closed by the server → reopened after
+1 s with the same channels; closed by `close()` → never reopened; `connection_changed(false)` is still emitted once.
+Do not change `ladder.gd` or any other file. Add one bullet to `DECISIONS.md` (1 s fixed delay, same as web/mobile;
+no backoff).
+
+### AUTO-20261129-2 — 2D game: a trade whose price or quantity is not a whole number is dropped, not truncated
+- status: todo
+- size: S
+- paths: `game/scripts/market_stream.gd`, `game/tests/unit/test_trade_whole_numbers.gd`
+- verify: `make test-game`
+- expect: green; the new test shows a trade with price `10150.5` or qty `1.5` is dropped with a warning (it was kept as `10150` / `1` before), `10150.0` and `10150` both pass as int `10150`, and the other trades of the same message still pass
+- source: docs/backlog/proposals/2026-11-29-analyst.md#2
+- added: 2026-11-29
+- priority: bug
+
+Why: `game/scripts/market_stream.gd:122-123` turns `price` and `qty` into `int(...)`, which truncates. Prices are integer minor units (CLAUDE.md «Money and prices are integer minor units»; `Trade` in `api/openapi.yaml` has integer `price`/`qty`), so a fractional value is a broken frame. Today `0.5` becomes `0` and is dropped by the `<= 0` rule, but `10150.7` becomes `10150` and is drawn on the tape at the wrong price — the same kind of frame LE-041 and AUTO-20261128-11 drop.
+
+In `valid_trades`, before the `int(...)`, drop the trade with `push_warning` when `price` or `qty` is a float whose
+value is not whole (`v is float and v != floor(v)`). A whole float (JSON gives `10150.0`) stays allowed. Do not
+touch the `aggressorSide` rule or other fields. The new GUT file follows `game/tests/unit/test_trade_side_edges.gd`
+(same helpers, `MarketStream.valid_trades` called directly). Note the rule in the doc comment of `valid_trades`.
+
+### AUTO-20261129-3 — Market data: a client the hub drops is logged at WARN with its cause
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubDropLogTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*'`
+- expect: green; the new test (Spring Boot's `OutputCaptureExtension`) shows one `WARN` line naming the session id and the exception class when a send fails, and no WARN when every send works
+- source: docs/backlog/proposals/2026-11-29-analyst.md#3
+- added: 2026-11-29
+
+Why: the `WebSocketTest` flake (`backend/app/src/test/java/app/WebSocketTest.java:110`, tech debt `docs/backlog/tech-debt/2026-11-27-LE-410-1.md`) parked six PRs on 2026-11-28 (`docs/backlog/summaries/2026-11-28.md`), and its note suspects the trade message «is lost … for this subscriber». A dropped client is exactly that, but `MarketDataHub.java:279` logs the drop at `debug`, so the CI log of a failing run cannot say whether it happened. A WARN line turns the next CI failure into evidence; it changes no behaviour.
+
+Change only the log call in `write` (`log.debug("dropping client …")`) to `log.warn` with the session id and
+`e.toString()`; do not log the payload. If AUTO-20261128-9 has already moved serialization out of that `try`,
+keep its shape and change only the log level. The new test builds the hub like
+`backend/app/src/test/java/app/ws/MarketDataHubDropClosesTest.java` (Proxy core and Proxy session whose
+`sendMessage` throws after subscribing) and asserts on the captured output. Do not touch `WebSocketTest` or any
+existing test. One bullet in `DECISIONS.md`: why WARN (a drop is rare and is the first thing to look for in the flake).
+
+### AUTO-20261129-4 — Do not take a lone politeness word after «объясни»/«explain» as the asked term
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/TermQuestionPolitenessTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test (`Объясни, пожалуйста.`, `Объясните, пожалуйста.`, `Explain please`, `explain, please?` with the glossary give the same answer as `new TemplateAssistant()` and no «Этого слова я пока не знаю» / «I don't know that word» line) failed before the fix; `Объясните, пожалуйста, что такое спред` still gets the definition; existing tests stay green unchanged
+- source: issue#212#1
+- added: 2026-11-29
+- priority: bug
+
+Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.java:115-118`: `termAsked` returns `пожалуйста` / `please` when nothing else follows the question word, and `looksLikeATerm` accepts it, so a polite «Объясните, пожалуйста.» gets «Этого слова я пока не знаю — вот ваши цифры.» instead of the ordinary answer; found by AUTO-20261127-1, reviewer, 2026-11-30
+
+In `termAsked`, drop leading/trailing politeness words (ru «пожалуйста», en «please») from the asked phrase before returning it; if nothing is left, return empty. Keep the list a named constant next to `LEAD_IN_WORDS`. Write the test first and see it fail. Do not change existing tests, `AdviceGuard` or the glossary.
