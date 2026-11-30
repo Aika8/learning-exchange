@@ -85,7 +85,7 @@ class TemplateDefinitionTest {
     @Test
     void unknownTermSaysSoAndGivesTheNumbers() {
         String ru = ask(withGlossary, "Что такое дивиденд?", "ru", null);
-        assertTrue(ru.startsWith("Этого слова я пока не знаю — вот ваши цифры. 3 заявок, 1 в плюсе;"), ru);
+        assertTrue(ru.startsWith("Этого слова я пока не знаю — вот ваши цифры. 3 заявки, 1 в плюсе;"), ru);
         String en = ask(withGlossary, "What is a dividend?", "en", null);
         assertTrue(en.startsWith("I don't know that word yet — here are your numbers. 3 orders, 1 in profit;"), en);
     }

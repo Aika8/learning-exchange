@@ -62,3 +62,19 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261128-12 ← docs/backlog/tech-debt/2026-11-29-LE-041-1.md#1 «Drop malformed book levels instead of erroring in the 2D game»
 - accepted: AUTO-20261128-13 ← issue#176#1 «Treat a null or non-numeric `ts` / `lastPrice` in a 2D book snapshot as absent instead of erroring»
 - accepted: AUTO-20261128-14 ← issue#179#1 «Guard the 2D order form's notional and fee against int64 overflow»
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-29-LE-042-1.md#1 «Show why the 2D order form cannot send: wire the balance into OrderDraft»: kind 'feature' is not bug, debt or proposal
+- not taken (not a small checkable task): issue#182#1 «SessionFacts: no test pins that unfilled plans stay out of expectancy on a mixed day»: description empty or longer than ~1500 tokens
+
+## 2026-11-29
+- accepted: AUTO-20261129-1 ← docs/backlog/proposals/2026-11-29-analyst.md#1 «2D game: the market stream opens again after the server closes it»
+- accepted: AUTO-20261129-2 ← docs/backlog/proposals/2026-11-29-analyst.md#2 «2D game: a trade whose price or quantity is not a whole number is dropped, not truncated»
+- accepted: AUTO-20261129-3 ← docs/backlog/proposals/2026-11-29-analyst.md#3 «Market data: a client the hub drops is logged at WARN with its cause»
+- not taken (not a small checkable task): issue#188#1 «Run the ADR index check in make test / CI»: path Makefile is protected, visual, or build/test/contract configuration; path .github/workflows/ is protected, visual, or build/test/contract configuration; description empty or longer than ~1500 tokens
+- not taken (not a small checkable task): issue#204#1 «Write the Maven mirror init script even on the setup-env fast path»: path scripts/cloud/setup-env.sh is protected, visual, or build/test/contract configuration
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-27-AUTO-20261127-8-1.md#1 «List the 404 answer of POST /me/deposits in the contract»: path api/openapi.yaml is protected, visual, or build/test/contract configuration
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-30-AUTO-20261127-8-2.md#1 «Cloud setup: the fast path skips the Gradle Maven mirror»: path scripts/cloud/setup-env.sh is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261129-4 ← issue#212#1 «Do not take a lone politeness word after «объясни»/«explain» as the asked term»
+- not taken (not a small checkable task): issue#214#1 «Make game3d GUT fail when a test script does not load»: path Makefile is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261129-5 ← docs/backlog/tech-debt/2026-11-28-LE-022-1.md#1 «Split the captain fuzz of test_world_walk.gd into one test per island»
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-30-LE-022-2.md#1 «Declare docs/lore as an input of backend/app's test task»: path backend/app/build.gradle is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261129-6 ← issue#216#1 «Market data: a book snapshot that failed is retried on the next tick, not lost until the next change»

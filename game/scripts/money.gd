@@ -37,6 +37,8 @@ static func parse(text: String, scale: int) -> int:
 
 
 ## Fee in minor units, rounded down like the engine (Instrument.fee): notional × bps / 10 000.
+## Split as (notional / 10 000) × bps + (notional % 10 000) × bps / 10 000 — the same number, but it does not wrap
+## int64 for a notional near the limit (engine fee_bps < 10 000, so the result never exceeds the notional).
 static func fee(notional: int, fee_bps: int) -> int:
 	@warning_ignore("integer_division")
-	return notional * fee_bps / 10000
+	return notional / 10000 * fee_bps + notional % 10000 * fee_bps / 10000
