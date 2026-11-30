@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { Schemas } from '../api/client';
 import { formatR } from '../finance';
 import { useSessionReview } from '../hooks';
+import { groupLabelKey, groupTestId, rText, signTone, type GroupBy } from '../review';
 import { useColors } from '../theme/theme';
 import { Body, Caption, Card, Screen, Title } from '../components/ui';
 import { Line } from '../components/Field';
@@ -16,13 +17,13 @@ export default function ReviewScreen() {
   const f = useFmt();
   const q = useSessionReview();
   const r = q.data;
-  const R = (x: number | null | undefined) => (x == null ? '—' : formatR(x, f.dec));
-  const rColor = (x: number | null | undefined) => (x == null || x === 0 ? c.textPrimary : x > 0 ? c.positive : c.negative);
+  const R = (x: number | null | undefined) => rText(x, (v) => formatR(v, f.dec));
+  const rColor = (x: number | null | undefined) => c[signTone(x)];
 
-  const group = (g: Schemas['ReviewGroup'], prefix: 'mood' | 'marketState') => (
-    <View key={g.key} testID={`review-${prefix}-${g.key}`} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+  const group = (g: Schemas['ReviewGroup'], prefix: GroupBy) => (
+    <View key={g.key} testID={groupTestId(g.key, prefix)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
       <View style={{ flex: 1 }}>
-        <Body>{g.key === 'NONE' ? t('review.none') : t(`${prefix}.${g.key}`)}</Body>
+        <Body>{t(groupLabelKey(g.key, prefix))}</Body>
         <Caption>
           {t('review.orders', { count: g.orders })} · {t('review.wins', { count: g.wins })} · {f.money(g.result, 2, r?.currency ?? 'SPARK')}
         </Caption>
