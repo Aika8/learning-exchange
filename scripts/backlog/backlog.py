@@ -40,7 +40,7 @@ INTAKE_LOG = Path("docs/backlog/intake-log.md")
 DEFAULT_REPO = "Aika8/learning-exchange"
 MAX_DESCRIPTION_CHARS = 6000  # ≈ 1500 tokens
 MAX_INTAKE_PER_DAY = 50  # Aika, 2026-11-26: proposals become tasks at once; the filter is by substance
-MAX_OPEN_AGENT_PRS = 3
+MAX_OPEN_AGENT_PRS = 6
 
 # Nobody but Aika changes these (an agent PR touching one is not merged, whatever its task says).
 PROTECTED = [
