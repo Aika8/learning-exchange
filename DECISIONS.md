@@ -839,6 +839,12 @@ Build and CI
   too. Read as: that case is tested, and so are two cases that do fail before the fix — an entry 2 bank days after a
   loss with `day-millis=60000` is not revenge, an entry 0.9 bank day after a loss with `day-millis=600000` (9 sim
   minutes) is. «решено без Айки — отменяется так: delete the two extra tests in `SessionMistakesWindowTest.java`.»
+- LE-092: three existing asserts that pinned the wrong Russian plural were edited on Aika's exception of 2026-11-26
+  (`TemplateAndFallbackTest.java:43` «3 заявок» → «3 заявки», `M4ContractTest.java:34` «1 заявок» → «1 заявка») and
+  its extension of 2026-11-27, option A (`TemplateWordsExplainedTest.java:47` «3 заявок» → «3 заявки»). Nothing else in
+  those files changed. `RuPlural.of(n, one, few, many)` is used only for «заявка» in the summary; other counts
+  («рейсов 2») and English («N orders») stay as they were. `RuPlural` takes the absolute value of `n` (a negative count
+  is never passed today). «решено без Айки — отменяется так: drop the `Math.abs` in `RuPlural.of`.»
 - LE-409: Mara's balloon `TALK_MARA_FIRST_6` with «(a moon is a month of expenses)» came to 166 characters, over the
   150-character balloon limit (`comic_script.gd` MAX_CHARS). Chosen: keep every idea and shorten the English wording —
   «distance to the stop» → «stop distance», «the crates on the pier» → «pier crates» (148 characters); the Russian
@@ -859,6 +865,12 @@ Build and CI
   back to «anywhere» — both bring back «…, объясни, как прошла сессия» cases LE-406 removed. A word not on the list
   («Скажи честно, что такое…») still makes it an ordinary question. Решено без Айки — отменяется так: revert this
   commit in `TemplateAssistant.java` and delete `TermQuestionLeadInTest.java`.
+- AUTO-20261127-8: `POST /me/deposits` of an asset that is neither the base nor the quote of any instrument (e.g.
+  `USD`) is refused in the web adapter (`ApiController.deposit`), not in the engine — bots and journal replay deposit
+  through the same port and stay as they are. Which code: options UNKNOWN_INSTRUMENT / INVALID_AMOUNT / a new
+  UNKNOWN_ASSET; chosen UNKNOWN_INSTRUMENT (404): no contract change and the amount is not what is wrong. The
+  contract does not list 404 for this operation yet (the response is still a valid `Problem`). Решено без Айки —
+  отменяется так: убрать проверку в `ApiController.deposit`.
 - AUTO-20261127-7: Cyrillic names broke login — the dev token `dev-acc-асель` is not ASCII, so a browser cannot put
   it in a header. Options: (a) percent-encode the account id in the token, (b) refuse non-Latin names, (c)
   transliterate the id. Chosen (a): no new refusal, account ids and old ASCII tokens unchanged (`acc-aika` encodes to
