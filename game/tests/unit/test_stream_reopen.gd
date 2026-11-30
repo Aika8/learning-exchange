@@ -54,10 +54,22 @@ func test_close_on_purpose_stays_closed() -> void:
 	stream._set_live(true)
 	stream.close()
 	stream.on_closed()  # a late close event after close() must not reopen
-	for i in 10:
-		stream._process(0.5)
+	assert_false(stream.advance_reopen(1.0), "no reopen a second after close()")
+	assert_null(stream._ws)
+	assert_false(stream.advance_reopen(10.0), "nor later")
 	assert_null(stream._ws)
 	assert_eq(live_events, [true, false])
+
+
+func test_close_during_a_pending_reopen_cancels_it() -> void:
+	var channels: Array[String] = ["market.SILK-SPARK.book"]
+	stream.open("tok-1", channels)
+	stream.on_closed()  # the server closed it: a reopen is counting down
+	stream.close()  # the scene leaves before the second is up
+	assert_false(stream.advance_reopen(1.0), "the pending reopen is cancelled")
+	assert_null(stream._ws)
+	assert_false(stream.advance_reopen(10.0))
+	assert_null(stream._ws)
 
 
 func test_reopen_resends_subscribes_on_the_new_socket() -> void:
