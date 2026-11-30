@@ -78,3 +78,12 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261129-5 ← docs/backlog/tech-debt/2026-11-28-LE-022-1.md#1 «Split the captain fuzz of test_world_walk.gd into one test per island»
 - not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-30-LE-022-2.md#1 «Declare docs/lore as an input of backend/app's test task»: path backend/app/build.gradle is protected, visual, or build/test/contract configuration
 - accepted: AUTO-20261129-6 ← issue#216#1 «Market data: a book snapshot that failed is retried on the next tick, not lost until the next change»
+
+## 2026-11-30
+- accepted: AUTO-20261130-1 ← docs/backlog/proposals/2026-11-30-analyst.md#1 «AdviceGuard: «It’s time to buy» with a typographic apostrophe is advice too»
+- accepted: AUTO-20261130-2 ← docs/backlog/proposals/2026-11-30-analyst.md#2 «Assistant: «What’s a spread?» typed with a typographic apostrophe is a term question»
+- accepted: AUTO-20261130-3 ← docs/backlog/proposals/2026-11-30-analyst.md#3 «Assistant: «Объясни, что такое спред» and «Explain what a spread is» get the definition»
+- accepted: AUTO-20261130-4 ← docs/backlog/proposals/2026-11-30-analyst.md#4 «Mobile: the achievements screen does not name the game (intent 02: the app knows nothing about the game)»
+- accepted: AUTO-20261130-5 ← docs/backlog/proposals/2026-11-30-analyst.md#5 «Web: English has no Cyrillic and Russian is not left in English, like mobile»
+- accepted: AUTO-20261130-6 ← docs/backlog/proposals/2026-11-30-analyst.md#6 «DECISIONS: LE-092 names all five existing tests it edited»
+- accepted: AUTO-20261130-7 ← docs/backlog/proposals/2026-11-30-analyst.md#7 «"Pattern:" comments of six classes link their ADR»
