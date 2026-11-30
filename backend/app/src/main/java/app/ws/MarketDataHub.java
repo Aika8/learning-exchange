@@ -218,6 +218,7 @@ public class MarketDataHub extends TextWebSocketHandler implements MarketListene
                     }
                 } catch (RuntimeException failed) {
                     log.warn("book snapshot of {} failed; skipping it this tick", instrument, failed);
+                    books.dirty(instrument); // the throttle already dropped it from pending: try again next tick
                 }
             }
         }
