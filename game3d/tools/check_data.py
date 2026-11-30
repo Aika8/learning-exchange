@@ -3,7 +3,8 @@
 
 Checks that every file the scripts name with a literal `res://…` path exists and is not ignored by git, that the
 comic talks (data/talks.json) parse, that every word they use has text in every language of its catalogue, and that
-every hero with an expression sheet has a portrait for every emotion. Written after talks.json was silently left out
+every hero with an expression sheet has a portrait for every emotion; a talk in the game's language has ru and en
+for every word, an Amber Cliff talk has its French and a gloss (LE-040). Written after talks.json was silently left out
 of git by a `data/` rule in .gitignore.
 """
 import csv
@@ -15,7 +16,7 @@ from pathlib import Path
 
 GAME = Path(__file__).resolve().parent.parent
 OPTIONAL: set = set()  # files a script names but may live without
-EMOTIONS = ["neutral", "happy", "surprised", "sly", "worried", "angry"]
+EMOTIONS = ["neutral", "happy", "surprised", "sly", "worried", "angry"]  # the portraits of a hero, left to right on sheets 06–23 (docs/design/README.md)
 problems = []
 
 
@@ -39,70 +40,140 @@ def ignored(paths):
 
 def catalogue(name):
     with open(GAME / "i18n" / name, encoding="utf-8", newline="") as f:
-        rows = list(csv.reader(f))
+        return read_catalogue(f)
+
+
+def read_catalogue(f):
+    """(languages, {key: texts}) of a `keys,<lang>,…` CSV."""
+    rows = list(csv.reader(f))
     return rows[0][1:], {r[0]: r[1:] for r in rows[1:] if r and r[0]}
 
 
-files = named_files()
-for rel in files:
-    if not (GAME / rel).is_file():
-        problems.append(f"{rel}: named in a script but not in the repository")
-portraits = []
-talks_path = GAME / "data" / "talks.json"
-if talks_path.is_file():
-    data = json.loads(talks_path.read_text(encoding="utf-8"))
-    if len(data.get("talks", {})) < 8:
-        problems.append("data/talks.json: fewer than 8 talks")
-    words = [catalogue("talk.csv"), catalogue("amber.csv")]
-    keys = {c["name"] for c in data["cast"].values()}
-    for talk in data["talks"].values():
-        for page in talk["pages"]:
-            for panel in page["panels"]:
-                if "caption" in panel:
-                    keys.add(panel["caption"])
-                for who, at in panel.get("tail", {}).items():
-                    if who not in panel.get("cast", []) or len(at) != 2 or not all(0 <= v <= 1 for v in at):
-                        problems.append(f"talks.json: bad tail {who} {at}")
-                for line in panel.get("lines", []):
-                    keys.add(line[1])
-                    if len(line) > 2 and line[2] not in EMOTIONS:
-                        problems.append(f"talks.json: unknown emotion {line[2]}")
-    art = GAME / "art" / "comic"  # drawn panels: art/comic/<talk>/<page>-<panel>.jpg, each one a panel that exists
-    if art.is_dir():
-        for pic in sorted(art.glob("*/*")):
-            talk = data["talks"].get(pic.parent.name)
-            nums = pic.stem.split("-")
-            ok = talk is not None and pic.suffix in (".jpg", ".png") and len(nums) == 2 and all(n.isdigit() for n in nums)
-            if ok:
-                page, panel = int(nums[0]), int(nums[1])
-                ok = 1 <= page <= len(talk["pages"]) and 1 <= panel <= len(talk["pages"][page - 1]["panels"])
-            if not ok:
-                problems.append(f"art/comic/{pic.parent.name}/{pic.name}: no such talk, page or panel")
-    for key in sorted(keys):
-        homes = [(langs, table[key]) for langs, table in words if key in table]
-        if not homes:
-            problems.append(f"{key}: no text in i18n/talk.csv or i18n/amber.csv")
-        for langs, texts in homes:
-            for lang, text in zip(langs, texts + [""] * len(langs)):
-                if not text.strip():
-                    problems.append(f"{key}: no {lang} text")
-    for face in sorted({c["face"] for c in data["cast"].values() if c.get("face")}):
-        one = any(c.get("face") == face and c.get("one_face") for c in data["cast"].values())
-        for emotion in (["neutral"] if one else EMOTIONS):
-            rel = f"art/portraits/{face}_{emotion}.jpg"
-            portraits.append(rel)
-            if not (GAME / rel).is_file():
-                problems.append(f"{rel}: the portrait is not in the repository")
-            cut = f"art/cutouts/{face}_{emotion}.webp"
-            portraits.append(cut)
-            if not (GAME / cut).is_file():
-                problems.append(f"{cut}: the portrait is not cut out (godot --headless --path game3d -s tools/cut_portraits.gd)")
-for rel in ignored(files + portraits):
-    problems.append(f"{rel}: ignored by git (.gitignore) — it will not reach anybody else")
+def said(talk):
+    """(keys, emotions) of one talk: the captions and balloons on its pages, the names of the people it shows, and
+    every emotion a line or a mood asks for."""
+    keys, emotions = set(), []
+    for page in talk.get("pages", []):
+        for panel in page.get("panels", []):
+            if "caption" in panel:
+                keys.add(panel["caption"])
+            for line in panel.get("lines", []):
+                keys.add(line[1])
+                if len(line) > 2:
+                    emotions.append(line[2])
+            emotions.extend(panel.get("mood", {}).values())
+    return keys, emotions
 
-if problems:
-    print("game3d data check FAILED:")
-    for p in problems:
-        print("  " + p)
-    sys.exit(1)
-print(f"game3d data check: {len(files)} files named in scripts, {len(portraits)} portraits, talks whole")
+
+def shown(talk):
+    """Cast ids a talk puts in a frame or lets speak."""
+    who = set()
+    for page in talk.get("pages", []):
+        for panel in page.get("panels", []):
+            who.update(panel.get("cast", []))
+            who.update(line[0] for line in panel.get("lines", []))
+    return who
+
+
+def complete(key, table, langs, where):
+    """Problems if `key` is missing from a catalogue or has an empty text in one of `langs`."""
+    columns, texts = table
+    if key not in texts:
+        return [f"{key}: not in {where}"]
+    row = dict(zip(columns, texts[key] + [""] * len(columns)))
+    return [f"{key}: no {lang} text in {where}" for lang in langs if not row.get(lang, "").strip()]
+
+
+def talk_problems(data, talk_table, amber_table):
+    """LE-040: every talk line is whole. A talk in the game's language takes its words from i18n/talk.csv with ru and
+    en; a talk marked `"speak": "fr"` (Amber Cliff, ADR-0028) from i18n/amber.csv with the French and its gloss in ru
+    and en. A name in the cast lives where the talks that show the person are spoken. Every emotion is one that has a
+    portrait (docs/design/README.md, sheets 06–23; a one-face hero has the same picture for each)."""
+    out, home = [], {}
+    cast = data.get("cast", {})
+    for tid, talk in sorted(data.get("talks", {}).items()):
+        french = talk.get("speak") == "fr"
+        keys, emotions = said(talk)
+        for who in shown(talk):
+            if who in cast:
+                keys.add(cast[who]["name"])
+        for key in keys:
+            home.setdefault(key, set()).add("fr" if french else "")
+        for emotion in emotions:
+            if emotion not in EMOTIONS:
+                out.append(f"talks.json: {tid}: no portrait for the emotion {emotion}")
+    for key in sorted(home):
+        if "" in home[key]:
+            out += complete(key, talk_table, ["ru", "en"], "i18n/talk.csv")
+        if "fr" in home[key]:
+            out += complete(key, amber_table, ["fr", "ru", "en"], "i18n/amber.csv")
+    return out
+
+
+def main():
+    files = named_files()
+    for rel in files:
+        if not (GAME / rel).is_file():
+            problems.append(f"{rel}: named in a script but not in the repository")
+    portraits = []
+    talks_path = GAME / "data" / "talks.json"
+    if talks_path.is_file():
+        data = json.loads(talks_path.read_text(encoding="utf-8"))
+        if len(data.get("talks", {})) < 8:
+            problems.append("data/talks.json: fewer than 8 talks")
+        words = [catalogue("talk.csv"), catalogue("amber.csv")]
+        problems.extend(talk_problems(data, *words))
+        keys = {c["name"] for c in data["cast"].values()}
+        for talk in data["talks"].values():
+            for page in talk["pages"]:
+                for panel in page["panels"]:
+                    if "caption" in panel:
+                        keys.add(panel["caption"])
+                    for who, at in panel.get("tail", {}).items():
+                        if who not in panel.get("cast", []) or len(at) != 2 or not all(0 <= v <= 1 for v in at):
+                            problems.append(f"talks.json: bad tail {who} {at}")
+                    for line in panel.get("lines", []):
+                        keys.add(line[1])
+        art = GAME / "art" / "comic"  # drawn panels: art/comic/<talk>/<page>-<panel>.jpg, each one a panel that exists
+        if art.is_dir():
+            for pic in sorted(art.glob("*/*")):
+                talk = data["talks"].get(pic.parent.name)
+                nums = pic.stem.split("-")
+                ok = talk is not None and pic.suffix in (".jpg", ".png") and len(nums) == 2 and all(n.isdigit() for n in nums)
+                if ok:
+                    page, panel = int(nums[0]), int(nums[1])
+                    ok = 1 <= page <= len(talk["pages"]) and 1 <= panel <= len(talk["pages"][page - 1]["panels"])
+                if not ok:
+                    problems.append(f"art/comic/{pic.parent.name}/{pic.name}: no such talk, page or panel")
+        for key in sorted(keys):
+            homes = [(langs, table[key]) for langs, table in words if key in table]
+            if not homes:
+                problems.append(f"{key}: no text in i18n/talk.csv or i18n/amber.csv")
+            for langs, texts in homes:
+                for lang, text in zip(langs, texts + [""] * len(langs)):
+                    if not text.strip():
+                        problems.append(f"{key}: no {lang} text")
+        for face in sorted({c["face"] for c in data["cast"].values() if c.get("face")}):
+            one = any(c.get("face") == face and c.get("one_face") for c in data["cast"].values())
+            for emotion in (["neutral"] if one else EMOTIONS):
+                rel = f"art/portraits/{face}_{emotion}.jpg"
+                portraits.append(rel)
+                if not (GAME / rel).is_file():
+                    problems.append(f"{rel}: the portrait is not in the repository")
+                cut = f"art/cutouts/{face}_{emotion}.webp"
+                portraits.append(cut)
+                if not (GAME / cut).is_file():
+                    problems.append(f"{cut}: the portrait is not cut out (godot --headless --path game3d -s tools/cut_portraits.gd)")
+    for rel in ignored(files + portraits):
+        problems.append(f"{rel}: ignored by git (.gitignore) — it will not reach anybody else")
+
+    if problems:
+        print("game3d data check FAILED:")
+        for p in problems:
+            print("  " + p)
+        sys.exit(1)
+    print(f"game3d data check: {len(files)} files named in scripts, {len(portraits)} portraits, talks whole")
+
+
+if __name__ == "__main__":
+    main()
