@@ -6036,3 +6036,17 @@ keep its shape and change only the log level. The new test builds the hub like
 `backend/app/src/test/java/app/ws/MarketDataHubDropClosesTest.java` (Proxy core and Proxy session whose
 `sendMessage` throws after subscribing) and asserts on the captured output. Do not touch `WebSocketTest` or any
 existing test. One bullet in `DECISIONS.md`: why WARN (a drop is rare and is the first thing to look for in the flake).
+
+### AUTO-20261129-4 — Do not take a lone politeness word after «объясни»/«explain» as the asked term
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/TermQuestionPolitenessTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test (`Объясни, пожалуйста.`, `Объясните, пожалуйста.`, `Explain please`, `explain, please?` with the glossary give the same answer as `new TemplateAssistant()` and no «Этого слова я пока не знаю» / «I don't know that word» line) failed before the fix; `Объясните, пожалуйста, что такое спред` still gets the definition; existing tests stay green unchanged
+- source: issue#212#1
+- added: 2026-11-29
+- priority: bug
+
+Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.java:115-118`: `termAsked` returns `пожалуйста` / `please` when nothing else follows the question word, and `looksLikeATerm` accepts it, so a polite «Объясните, пожалуйста.» gets «Этого слова я пока не знаю — вот ваши цифры.» instead of the ordinary answer; found by AUTO-20261127-1, reviewer, 2026-11-30
+
+In `termAsked`, drop leading/trailing politeness words (ru «пожалуйста», en «please») from the asked phrase before returning it; if nothing is left, return empty. Keep the list a named constant next to `LEAD_IN_WORDS`. Write the test first and see it fail. Do not change existing tests, `AdviceGuard` or the glossary.
