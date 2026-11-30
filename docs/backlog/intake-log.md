@@ -70,3 +70,28 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261129-2 ← docs/backlog/proposals/2026-11-29-analyst.md#2 «2D game: a trade whose price or quantity is not a whole number is dropped, not truncated»
 - accepted: AUTO-20261129-3 ← docs/backlog/proposals/2026-11-29-analyst.md#3 «Market data: a client the hub drops is logged at WARN with its cause»
 - not taken (not a small checkable task): issue#188#1 «Run the ADR index check in make test / CI»: path Makefile is protected, visual, or build/test/contract configuration; path .github/workflows/ is protected, visual, or build/test/contract configuration; description empty or longer than ~1500 tokens
+- not taken (not a small checkable task): issue#204#1 «Write the Maven mirror init script even on the setup-env fast path»: path scripts/cloud/setup-env.sh is protected, visual, or build/test/contract configuration
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-27-AUTO-20261127-8-1.md#1 «List the 404 answer of POST /me/deposits in the contract»: path api/openapi.yaml is protected, visual, or build/test/contract configuration
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-30-AUTO-20261127-8-2.md#1 «Cloud setup: the fast path skips the Gradle Maven mirror»: path scripts/cloud/setup-env.sh is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261129-4 ← issue#212#1 «Do not take a lone politeness word after «объясни»/«explain» as the asked term»
+- not taken (not a small checkable task): issue#214#1 «Make game3d GUT fail when a test script does not load»: path Makefile is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261129-5 ← docs/backlog/tech-debt/2026-11-28-LE-022-1.md#1 «Split the captain fuzz of test_world_walk.gd into one test per island»
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-30-LE-022-2.md#1 «Declare docs/lore as an input of backend/app's test task»: path backend/app/build.gradle is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261129-6 ← issue#216#1 «Market data: a book snapshot that failed is retried on the next tick, not lost until the next change»
+
+## 2026-11-30
+- accepted: AUTO-20261130-1 ← docs/backlog/proposals/2026-11-30-analyst.md#1 «AdviceGuard: «It’s time to buy» with a typographic apostrophe is advice too»
+- accepted: AUTO-20261130-2 ← docs/backlog/proposals/2026-11-30-analyst.md#2 «Assistant: «What’s a spread?» typed with a typographic apostrophe is a term question»
+- accepted: AUTO-20261130-3 ← docs/backlog/proposals/2026-11-30-analyst.md#3 «Assistant: «Объясни, что такое спред» and «Explain what a spread is» get the definition»
+- accepted: AUTO-20261130-4 ← docs/backlog/proposals/2026-11-30-analyst.md#4 «Mobile: the achievements screen does not name the game (intent 02: the app knows nothing about the game)»
+- accepted: AUTO-20261130-5 ← docs/backlog/proposals/2026-11-30-analyst.md#5 «Web: English has no Cyrillic and Russian is not left in English, like mobile»
+- accepted: AUTO-20261130-6 ← docs/backlog/proposals/2026-11-30-analyst.md#6 «DECISIONS: LE-092 names all five existing tests it edited»
+- accepted: AUTO-20261130-7 ← docs/backlog/proposals/2026-11-30-analyst.md#7 «"Pattern:" comments of six classes link their ADR»
+- accepted: AUTO-20261130-8 ← docs/backlog/proposals/2026-11-30-user.md#1 «Web stop form: warn before a stop that fires at once or sells more than I hold»
+- accepted: AUTO-20261130-9 ← docs/backlog/proposals/2026-11-30-user.md#2 «Mobile stop ticket: the same warnings before a stop that fires at once or sells more than I hold»
+- accepted: AUTO-20261130-10 ← docs/backlog/proposals/2026-11-30-user.md#3 «Web and mobile: «placed» does not show a state that is already stale»
+- accepted: AUTO-20261130-11 ← docs/backlog/proposals/2026-11-30-user.md#4 «Web margin: leverage starts at ×1, not at the maximum»
+- accepted: AUTO-20261130-12 ← docs/backlog/proposals/2026-11-30-user.md#5 «Web margin: the preview of a short says the bank lends the coins, not SPARK»
+- accepted: AUTO-20261130-13 ← docs/backlog/proposals/2026-11-30-user.md#6 «Web and mobile: «not open» and «not yours» do not say «заявка» about a deposit or a position»
+- accepted: AUTO-20261130-14 ← docs/backlog/proposals/2026-11-30-user.md#7 «Game: the trade plan says what ATR is, and the Anchor says what its limit is»
+- not taken (not a small checkable task): issue#222#1 «Run the game3d tools' Python unit tests in CI»: path Makefile is protected, visual, or build/test/contract configuration

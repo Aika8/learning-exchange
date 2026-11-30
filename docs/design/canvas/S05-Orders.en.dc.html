@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orders and stops</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.num{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F4F6F8;color:#14202B;font-family:'Golos Text',sans-serif;padding:20px 16px;display:flex;flex-direction:column;gap:12px">
+  <div style="font-size:22px;font-weight:600">Orders and stops</div>
+  <div style="display:flex;background:#EAEEF2;border-radius:12px;padding:4px"><button style="flex:1;height:40px;border:0;border-radius:8px;background:#FFFFFF;font:600 14px 'Golos Text';color:#14202B">Open</button><button style="flex:1;height:40px;border:0;background:transparent;font:500 14px 'Golos Text';color:#526170">Conditional</button><button style="flex:1;height:40px;border:0;background:transparent;font:500 14px 'Golos Text';color:#526170">History</button></div>
+  <div style="background:#FFFFFF;border-radius:12px;padding:12px;font-size:13px;display:flex;flex-direction:column;gap:8px">
+    <div style="font-weight:600">Conditional order lifecycle</div>
+    <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px"><span style="padding:4px 8px;border-radius:999px;background:#EAEEF2">Waiting</span>→<span style="padding:4px 8px;border-radius:999px;background:#E1E9F7;color:#2458B3">Triggered</span>→<span style="padding:4px 8px;border-radius:999px;background:#EAEEF2">Submitted</span>→<span style="padding:4px 8px;border-radius:999px;background:#E3F1E9;color:#1D7348">Filled</span>/<span style="padding:4px 8px;border-radius:999px;background:#F8E3E1;color:#B3362C">Not filled</span></div>
+    <div style="color:#526170">ⓘ “Triggered” ≠ “filled”: the stop turns into an order, but the price may have moved on, and there may be no trade.</div>
+  </div>
+  <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+    <div style="background:#FFFFFF;border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;min-height:44px">
+      <div><div style="font-size:15px">{{r.t}}</div><div class="num" style="font-size:12px;color:#526170">{{r.d}}</div></div>
+      <span style="font-size:12px;padding:4px 8px;border-radius:999px;background:{{r.bg}};color:{{r.c}}">{{r.s}}</span>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { rows:[
+{t:'Stop-loss TKR',d:'Sell 40 at 4,760.0',s:'Waiting',bg:'#EAEEF2',c:'#14202B'},
+{t:'Limit UUSD/UKZT',d:'Buy 100 at 505.00 · until 18.11',s:'Submitted',bg:'#EAEEF2',c:'#14202B'},
+{t:'Stop-loss ABC',d:'Sell 10 at 1,200.0',s:'Triggered',bg:'#E1E9F7',c:'#2458B3'},
+{t:'Take-profit XYZ',d:'Sell 5 at 860.0',s:'Filled',bg:'#E3F1E9',c:'#1D7348'},
+{t:'Stop-loss QRS',d:'Gap: opened at 410.0, below the 430.0 stop',s:'Not filled',bg:'#F8E3E1',c:'#B3362C'}
+]};
+}
+}
+</script>
+</body>
+</html>

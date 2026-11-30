@@ -40,7 +40,7 @@ INTAKE_LOG = Path("docs/backlog/intake-log.md")
 DEFAULT_REPO = "Aika8/learning-exchange"
 MAX_DESCRIPTION_CHARS = 6000  # ≈ 1500 tokens
 MAX_INTAKE_PER_DAY = 50  # Aika, 2026-11-26: proposals become tasks at once; the filter is by substance
-MAX_OPEN_AGENT_PRS = 3
+MAX_OPEN_AGENT_PRS = 6
 
 # Nobody but Aika changes these (an agent PR touching one is not merged, whatever its task says).
 PROTECTED = [
@@ -785,24 +785,26 @@ def automerge_one(repo: str, pr: dict, tasks: list[Task], dry_run: bool, say) ->
     cmp = gh(f"repos/{repo}/compare/main...{sha}")
     behind = cmp.get("behind_by", 0) > 0
     ci = ci_green(repo, sha)
-    if ci == "none" or (ci == "green" and behind):
-        # No CI on this head (a conflicted PR, or a head made by update-branch): bring it up to date, or run CI.
-        if behind:
-            say(f"behind main by {cmp['behind_by']}: updating the branch and running CI on it")
-            if not dry_run:
-                try:
-                    gh(f"repos/{repo}/pulls/{n}/update-branch", method="PUT", fields={"expected_head_sha": sha})
-                except RuntimeError as e:
-                    say(f"update failed ({e}); the executor merges main into it")
-                    add_label(repo, n, "needs-rebase")
-                    return False
-                # The update is asynchronous and starts no workflow: wait for the new head, then run CI on it.
-                if wait_new_head(repo, n, sha):
-                    gh(f"repos/{repo}/actions/workflows/ci.yml/dispatches", method="POST", fields={"ref": branch})
-        else:
-            say("no CI on the head commit: dispatching CI")
-            if not dry_run:
+    if behind:
+        # Behind main — bring the branch up to date before anything else, whatever CI says. A PR that is behind AND
+        # red is usually red only because its branch predates a fix already on main, so rebasing (not a fix round) is
+        # the cure; this must run even when ci != "green", or such a PR is "fixed" fruitlessly and parked forever.
+        say(f"behind main by {cmp['behind_by']}: updating the branch and running CI on it")
+        if not dry_run:
+            try:
+                gh(f"repos/{repo}/pulls/{n}/update-branch", method="PUT", fields={"expected_head_sha": sha})
+            except RuntimeError as e:
+                say(f"update failed ({e}); the executor merges main into it")
+                add_label(repo, n, "needs-rebase")
+                return False
+            # The update is asynchronous and starts no workflow: wait for the new head, then run CI on it.
+            if wait_new_head(repo, n, sha):
                 gh(f"repos/{repo}/actions/workflows/ci.yml/dispatches", method="POST", fields={"ref": branch})
+        return False
+    if ci == "none":
+        say("no CI on the head commit: dispatching CI")
+        if not dry_run:
+            gh(f"repos/{repo}/actions/workflows/ci.yml/dispatches", method="POST", fields={"ref": branch})
         return False
     if ci != "green":
         say(f"CI {ci}"); return False
