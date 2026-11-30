@@ -6200,3 +6200,127 @@ none. ADRs that fit (check each file exists): adapters → `0002-hexagonal-archi
 `MarketListener` → `0005-event-sourcing-journal.md` (`FundProjection` → `0022-dividend-dates-funds-and-trade-journal.md`
 if it explains funds better); `BookThrottle` → the ADR that describes market-data publishing if one does (grep
 `docs/adr` for "market data"), else `0002-hexagonal-architecture.md`. Comments only; no code, no tests.
+
+### AUTO-20261130-8 — Web stop form: warn before a stop that fires at once or sells more than I hold
+- status: todo
+- size: S
+- paths: `clients/web/src/stopWarnings.ts`, `clients/web/src/stopWarnings.test.ts`, `clients/web/src/components/StopForm.tsx`, `clients/web/src/components/M2aPanels.tsx`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`
+- verify: `cd clients/web && npm ci && npx vitest run src/stopWarnings.test.ts && npm test`
+- expect: green; the new test shows a SELL stop with trigger ≥ last trade price → `firesNow`, a BUY stop with trigger ≤ last → `firesNow`, a SELL stop for more than the available base → `moreThanHeld`, a normal stop → no warnings, no last price → no `firesNow`
+- source: docs/backlog/proposals/2026-11-30-user.md#1
+- added: 2026-11-30
+
+Why: on the web client (port 5173), SILK at 101,31, I placed «Стоп-маркет · Продать · стоп 200,00 · 5». The form answered «Условная заявка №4: Ожидает» (`stops.placed`) and the list then showed «Исполнена · 101,31 · 5 / 5»: a sell stop above the market fires on the next trade and sells at market. Through the API, a sell stop for 5000 SILK with 1000 SILK held was also accepted (`POST /conditional-orders`, conditional 2, `WAITING`); it can only be refused when it fires — exactly when the person counted on it. The hint `ckindHint.STOP_MARKET` «Когда последняя сделка дойдёт до стоп-цены…» does not say "on it or below" for a sell, as the mobile `stops.hintSL` does.
+
+Decided without Aika: warn or refuse? Options (a) a warning in the client, the order can still be placed; (b) the
+engine refuses a stop on the wrong side; (c) nothing. Chosen (a): it touches no engine invariant and teaches; a
+wrong-side stop is a legitimate tool for someone who knows. Undo by deleting the warning line from `StopForm.tsx`.
+
+Add `src/stopWarnings.ts` with a pure `stopWarnings({ kind, side, triggerPrice, qty, lastPrice, availableBase })`
+returning a list of `'firesNow' | 'moreThanHeld'` (only for kinds with a trigger: STOP_LIMIT, STOP_MARKET, TP_SL;
+`moreThanHeld` only for SELL; `availableBase` null → no `moreThanHeld`). Pass `book` from `M2aPanels.tsx` to
+`StopForm` (as `Margin` already gets it) and read `available` of the base from the existing balances hook. Show each
+warning as a `<p className="error">` above the submit button, from new keys `stops.warnFiresNow`
+(ru «Стоп-цена {{trigger}} уже {{dir}} последней сделки ({{last}}): стоп сработает на ближайшей сделке и {{verb}} по рынку.» — pick plain words, both languages)
+and `stops.warnMoreThanHeld`. Also make `ckindHint.STOP_LIMIT` / `STOP_MARKET` say the side rule like the mobile
+`stops.hintSL` («продажа — на ней или ниже, покупка — на ней или выше»). Import only with `import type` from
+`src/api/client.ts`. Do not change `className` or `styles.css`. No advice in the texts: they describe what will happen.
+
+### AUTO-20261130-9 — Mobile stop ticket: the same warnings before a stop that fires at once or sells more than I hold
+- status: todo
+- size: S
+- paths: `clients/mobile/src/stopWarnings.ts`, `clients/mobile/test/stop-warnings.test.mjs`, `clients/mobile/src/components/StopTicket.tsx`, `clients/mobile/src/app/instrument.tsx`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test covers the same cases as the web one: SELL trigger ≥ last → `firesNow`, BUY trigger ≤ last → `firesNow`, SELL qty > available base → `moreThanHeld`, a normal stop and no last price → nothing
+- source: docs/backlog/proposals/2026-11-30-user.md#2
+- added: 2026-11-30
+
+Why: the mobile `StopTicket.tsx` builds the request from what is typed and sends it; the hint `stops.hintSL` explains the side rule, but a stop-loss «Продажа · стоп-цена» above the last trade is placed without a word and sells at once (seen through the API today: conditional 3, trigger 999 999,99, `FILLED` at 100,63 on the next trade). A sell stop for more than I hold is accepted too and is refused only when it fires.
+
+Same decision as the web proposal (warn, do not refuse; undo by removing the caption). Add `src/stopWarnings.ts` with
+the pure function (no runtime imports; tests import it with the `.ts` extension like `test/finance.test.mjs`), give
+`StopTicket` a `lastPrice` and the available base from `instrument.tsx` (it already has the book and balances), and
+show each warning as a `Caption` in the negative colour above the «Поставить» button, keys `stops.warnFiresNow` and
+`stops.warnMoreThanHeld` in ru and en (the existing i18n tests check parity and placeholders). Do not change styles.
+If LE-253 has already moved the body out to `src/stopTicket.ts`, keep this in its own file anyway.
+
+### AUTO-20261130-10 — Web and mobile: «placed» does not show a state that is already stale
+- status: todo
+- size: S
+- paths: `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/web/src/components/StopForm.tsx`, `clients/mobile/src/components/StopTicket.tsx`
+- verify: `cd clients/web && npm ci && npm test && cd ../mobile && npm ci && npm test`
+- expect: green; `stops.placed` has only `{{id}}` (no `{{state}}`) in all four files, and both components call it without `state`
+- source: docs/backlog/proposals/2026-11-30-user.md#3
+- added: 2026-11-30
+
+Why: web, today: «Условная заявка №4: Ожидает» stayed in green under the form while the list beside it already said «Исполнена». The state in the reply of `POST /conditional-orders` is the state at that instant; a stop fires on the next trade, a second later. The message reads like a promise that it is waiting.
+
+Change `stops.placed` to ru «Условная заявка №{{id}} принята — что с ней сейчас, видно в списке.» / en «Conditional
+order #{{id}} accepted — its current state is in the list.» (web and mobile alike), and drop the `state` argument in
+`StopForm.tsx` and `StopTicket.tsx`. Nothing else.
+
+### AUTO-20261130-11 — Web margin: leverage starts at ×1, not at the maximum
+- status: todo
+- size: S
+- paths: `clients/web/src/marginDefaults.ts`, `clients/web/src/marginDefaults.test.ts`, `clients/web/src/components/Margin.tsx`
+- verify: `cd clients/web && npm ci && npx vitest run src/marginDefaults.test.ts && npm test`
+- expect: green; the test shows `defaultLeverage({ maxLeverage: 4 })` is 1 and `defaultLeverage({ maxLeverage: 1 })` is 1
+- source: docs/backlog/proposals/2026-11-30-user.md#4
+- added: 2026-11-30
+
+Why: `clients/web/src/components/Margin.tsx:14` `useState(instrument.maxLeverage)` — on AMBER the «Позиции с плечом» tab opens with ×4 already pressed and «Открыть позицию» one click away. Through the API, ×4 on 10 AMBER put down 1 248,62 SPARK and borrowed 3 738,37; the stop-out price was 436,26 against 498,45 — a 12% move closes it by force. A newcomer who opens the tab to look should not start at the riskiest setting.
+
+Decided without Aika: the default leverage; options ×1 / ×2 / the maximum (today). Chosen ×1, because the person then
+picks leverage on purpose and ×1 is the safest; undo by returning `instrument.maxLeverage` from `defaultLeverage`.
+Add `src/marginDefaults.ts` with `defaultLeverage(instrument)` returning 1 and use it in `Margin.tsx`. Import types
+only. Do not change `className` or `styles.css`.
+
+### AUTO-20261130-12 — Web margin: the preview of a short says the bank lends the coins, not SPARK
+- status: todo
+- size: S
+- paths: `clients/web/src/components/Margin.tsx`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`
+- verify: `cd clients/web && npm ci && npm test`
+- expect: green; a new key `margin.previewShort` exists in ru and en with `{{qty}}` and `{{base}}`, and `Margin.tsx` uses it when `side === 'SELL'`
+- source: docs/backlog/proposals/2026-11-30-user.md#5
+- added: 2026-11-30
+
+Why: `Margin.tsx` shows for both sides `margin.preview` «Обеспечение ≈ … SPARK, заём банка ≈ {{loan}} SPARK (объём ÷ плечо)». For a short the bank lends the base: the API answered position 2 (SELL 10 AMBER ×2) with `loanQuote: 0, loanBase: 10`, and the table row already shows «10 AMBER». The preview contradicts the row a second later.
+
+Add `margin.previewShort`: ru «Обеспечение ≈ {{collateral}} {{quote}}; банк даёт в долг {{qty}} {{base}}, вы их
+продаёте и потом возвращаете» / en «Collateral ≈ {{collateral}} {{quote}}; the bank lends you {{qty}} {{base}}, you
+sell them and give them back later». In `Margin.tsx` pick it when `side === 'SELL'` (qty = the typed quantity).
+
+### AUTO-20261130-13 — Web and mobile: «not open» and «not yours» do not say «заявка» about a deposit or a position
+- status: todo
+- size: S
+- paths: `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`
+- verify: `cd clients/web && npm ci && npm test && cd ../mobile && npm ci && npm test`
+- expect: green; `errors.NOT_OPEN` and `errors.NOT_OWNER` in all four files no longer contain «заявк» / «order»
+- source: docs/backlog/proposals/2026-11-30-user.md#6
+- added: 2026-11-30
+
+Why: through the API, closing savings deposit 1 a second time answered `NOT_OPEN`, closing another person's deposit `NOT_OWNER`; margin and paper positions use the same codes. Both clients show them through `t(\`errors.${code}\`)` (web `Savings.tsx:19`, `Margin.tsx:23`, `RealWorldPanel.tsx:38`; mobile `deposits.tsx:32`, `real.tsx:32`) as «Заявка уже не активна» / «Это не ваша заявка» — about a deposit I never called an order.
+
+Decided without Aika: per-screen keys or one neutral text? Options (a) neutral wording of the two codes; (b)
+`errors.deposit.NOT_OPEN` etc. per screen. Chosen (a): four strings, no code; undo by restoring the old strings.
+ru `NOT_OPEN` «Уже закрыто или исполнено — обновите список», `NOT_OWNER` «Это принадлежит другому счёту»; en «Already
+closed or done — refresh the list», «This belongs to another account».
+
+### AUTO-20261130-14 — Game: the trade plan says what ATR is, and the Anchor says what its limit is
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tools/test_plan_words.py`
+- verify: `python3 -m unittest discover -s game3d/tools -p 'test_*.py' && python3 game3d/tools/check_data.py`
+- expect: green; the new test checks that `PLAN_ATR` and `PLAN_ATR_NONE` in ru and en contain a plain explanation (ru «размах», en «range») and that `HALL_ANCHOR_DONE` / `HALL_ANCHOR_SET` keep their `%s` count
+- source: docs/backlog/proposals/2026-11-30-user.md#7
+- added: 2026-11-30
+
+Why: walking the first day: after provisions, Mara's plan is the second step. On day one the plan always shows `PLAN_ATR_NONE` «ATR ещё не готов — стоп на 2% ниже входа» (ATR needs 15 daily candles; the web said today «4 of 15»), and later `PLAN_ATR` «ATR(14) = %s; стоп предложен на 2 ATR ниже входа». The first thing a newcomer learns about ATR is that it is "not ready", and never what it is. Then the goal says «Поставь Якорь (стоп-лосс)», the button «Поставить стоп-лосс», and the result `HALL_ANCHOR_DONE` «Стоп-лимит поставлен на %s.» with `HALL_ANCHOR_SET` «стоп %s, лимит %s» — a second word and a second price nobody introduced.
+
+Change only the text, keep every `%s` / `%%`: `PLAN_ATR` ru «Средний дневной размах цены, ATR(14) = %s; стоп предложен
+на 2 таких размаха ниже входа» / en «Average daily price range, ATR(14) = %s; stop suggested 2 ranges under the entry»;
+`PLAN_ATR_NONE` ru «Средний дневной размах (ATR) появится после 15 торговых дней — пока стоп на 2% ниже входа» / en
+«The average daily range (ATR) appears after 15 trading days — until then the stop is 2% under the entry»;
+`HALL_ANCHOR_DONE` ru «Якорь брошен: стоп-лосс на %s (стоп-лимит: при срабатывании продаёт не дешевле лимита).» / en
+«Anchor dropped: stop-loss at %s (a stop-limit: when it fires it sells no lower than the limit).». Write the test in
+the style of `game3d/tools/test_moon_word.py`. No scene, shader or art changes.
