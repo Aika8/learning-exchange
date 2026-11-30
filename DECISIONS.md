@@ -963,6 +963,13 @@ Build and CI
   the `---` is history and left as it was. The README row of 0013 said Proposed while the file says Accepted (M4):
   the row follows the file. Решено без Айки — отменяется так: delete `scripts/docs/check_adr_index.py` and revert
   the two lines.
+- LE-040: "every key exists in talk.csv" read together with ADR-0028 — a talk marked `"speak": "fr"` takes its
+  words from `i18n/amber.csv` (French plus a ru and en gloss), every other talk from `i18n/talk.csv` (ru and en); a
+  cast name is checked in the catalogue of the talks that show that person. "Emotions that have portraits" is the six
+  of sheets 06–23 (`EMOTIONS` in `check_data.py`), for line emotions and panel moods alike: a one-face hero has the
+  same picture for each (see the sheet-36 bullet above), so no per-face narrowing. The old line-emotion check moved
+  into `talk_problems`. Not taken: requiring every key in talk.csv (Amber keys would all fail). «решено без Айки —
+  отменяется так: change `talk_problems` in `game3d/tools/check_data.py`.»
 - LE-034: the task names win rate, R multiples, sorting and progress, but `src/app/review.tsx` shows the server's
   `SessionReview` as it comes (orders, wins, result, expectancy and the average R per group are server fields; no win
   rate is shown) and `src/app/achievements.tsx` lists the server's achievements in the server's order. Chosen, as in
