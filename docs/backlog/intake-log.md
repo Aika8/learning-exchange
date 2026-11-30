@@ -56,3 +56,21 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261127-15 ← docs/backlog/tech-debt/2026-11-28-LE-031-1.md#1 «Give the mobile screens one balance lookup»
 - not taken (not a small checkable task): issue#155#1 «Mobile: one helper for "is the locale Russian"»: description empty or longer than ~1500 tokens
 - accepted: AUTO-20261127-16 ← issue#157#1 «Market data: close the session of a client the hub drops, so it reconnects»
+- accepted: AUTO-20261128-9 ← issue#163#1 «MarketDataHub.write: serialize outside the send-failure catch»
+- accepted: AUTO-20261128-10 ← issue#165#1 «Place the English canvases S05–S08 on the design canvas»
+- accepted: AUTO-20261128-11 ← issue#171#1 «Drop trades without an aggressor side before the 2D tape draws them»
+- accepted: AUTO-20261128-12 ← docs/backlog/tech-debt/2026-11-29-LE-041-1.md#1 «Drop malformed book levels instead of erroring in the 2D game»
+- accepted: AUTO-20261128-13 ← issue#176#1 «Treat a null or non-numeric `ts` / `lastPrice` in a 2D book snapshot as absent instead of erroring»
+- accepted: AUTO-20261128-14 ← issue#179#1 «Guard the 2D order form's notional and fee against int64 overflow»
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-29-LE-042-1.md#1 «Show why the 2D order form cannot send: wire the balance into OrderDraft»: kind 'feature' is not bug, debt or proposal
+- not taken (not a small checkable task): issue#182#1 «SessionFacts: no test pins that unfilled plans stay out of expectancy on a mixed day»: description empty or longer than ~1500 tokens
+
+## 2026-11-29
+- accepted: AUTO-20261129-1 ← docs/backlog/proposals/2026-11-29-analyst.md#1 «2D game: the market stream opens again after the server closes it»
+- accepted: AUTO-20261129-2 ← docs/backlog/proposals/2026-11-29-analyst.md#2 «2D game: a trade whose price or quantity is not a whole number is dropped, not truncated»
+- accepted: AUTO-20261129-3 ← docs/backlog/proposals/2026-11-29-analyst.md#3 «Market data: a client the hub drops is logged at WARN with its cause»
+- not taken (not a small checkable task): issue#188#1 «Run the ADR index check in make test / CI»: path Makefile is protected, visual, or build/test/contract configuration; path .github/workflows/ is protected, visual, or build/test/contract configuration; description empty or longer than ~1500 tokens
+- not taken (not a small checkable task): issue#204#1 «Write the Maven mirror init script even on the setup-env fast path»: path scripts/cloud/setup-env.sh is protected, visual, or build/test/contract configuration
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-27-AUTO-20261127-8-1.md#1 «List the 404 answer of POST /me/deposits in the contract»: path api/openapi.yaml is protected, visual, or build/test/contract configuration
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-30-AUTO-20261127-8-2.md#1 «Cloud setup: the fast path skips the Gradle Maven mirror»: path scripts/cloud/setup-env.sh is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261129-4 ← issue#212#1 «Do not take a lone politeness word after «объясни»/«explain» as the asked term»

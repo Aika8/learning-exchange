@@ -284,6 +284,12 @@ public class MarketDataHub extends TextWebSocketHandler implements MarketListene
             // one broken client is dropped, the others still get the message.
             log.debug("dropping client {}: {}", c.session.getId(), e.toString());
             clients.remove(c.session.getId());
+            // Close it too, so the browser/app gets onclose and reconnects instead of silently going deaf.
+            try {
+                c.session.close(CloseStatus.SESSION_NOT_RELIABLE);
+            } catch (IOException | RuntimeException ignored) {
+                // already broken; nothing more to do
+            }
         }
     }
 

@@ -94,7 +94,7 @@ class QueueTest(unittest.TestCase):
     def test_wip_limit_via_cli(self):
         import json, io, contextlib
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-            json.dump(state(*[(f"claude/x{i}", "open", False, ()) for i in range(3)]), f)
+            json.dump(state(*[(f"claude/x{i}", "open", False, ()) for i in range(b.MAX_OPEN_AGENT_PRS)]), f)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = b.main(["next", "--state", f.name])
@@ -133,8 +133,7 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(self.decide(snap(1, "claude/le-001", ci="pending"))[0], "NOTHING")
 
     def test_wip_limit(self):
-        prs = [snap(i, h, ci="pending") for i, h in enumerate(
-            ["claude/le-001", "claude/proposals-user-2026-12-03", "claude/summary-2026-12-03"])]
+        prs = [snap(i, f"claude/summary-2026-12-{10 + i:02d}", ci="pending") for i in range(b.MAX_OPEN_AGENT_PRS)]
         self.assertEqual(self.decide(*prs)[0], "WIP-LIMIT")
 
     def test_parked_and_foreign_prs_are_ignored(self):
