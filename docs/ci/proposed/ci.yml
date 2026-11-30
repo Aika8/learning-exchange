@@ -4,6 +4,7 @@
 # change Aika approves; agents do not touch .github/.
 #
 # Expected result: median wall time ~165-175 s instead of 229 s (-25 %), runner time +~15 s per run.
+# One change only (CHANGE 2, sharding game3d's GUT run); CHANGE 1, the Gradle build cache, was dropped in review.
 #
 # CI: `make test` on every push and pull request — backend, web and mobile unit tests and type checks — and the
 # games' GUT tests with a headless Godot, split over two jobs. No E2E (they need a running backend and a browser).
@@ -22,8 +23,10 @@ permissions:
   contents: read
 
 jobs:
-  # Unchanged, except the Gradle build cache. Not on the critical path (median 87 s vs 226 s for the games), so
-  # nothing here shortens a run; the build cache saves runner time and keeps headroom if the games get faster.
+  # Unchanged. Not on the critical path (median 87 s vs 226 s for the games), so nothing here shortens a run.
+  # The Gradle build cache was considered and dropped: `:backend:app:test` reads docs/lore/*.yaml by a repo-relative
+  # path without declaring it as a task input, so a lore-only PR would get its tests FROM-CACHE and a broken
+  # glossary would merge green (see docs/ci/ci-timing.md, "Considered and not proposed").
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -34,13 +37,6 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
-      # CHANGE 1 — Gradle build cache. Today all 19 tasks of `./gradlew test` execute in every run (51 s in run
-      # 46088087791). setup-gradle already saves ~/.gradle/caches (which holds build-cache-1) from `main` and restores
-      # it read-only on branches, so with caching on, a PR that does not touch backend/ gets its compile and test
-      # tasks FROM-CACHE. Expected: ~51 s -> ~15 s on such PRs, 0 s saved when backend/ changes. Set in the user
-      # home so the repository's gradle.properties (and local builds) stay as they are.
-      - name: Gradle build cache on
-        run: mkdir -p ~/.gradle && echo 'org.gradle.caching=true' >> ~/.gradle/gradle.properties
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -69,6 +65,8 @@ jobs:
   # (-55..60 s per run); job `game` drops to ~85 s. Cost: one more job set-up (~10-15 s of runner time; minutes are
   # free for this public repository on standard runners). Together the two jobs run exactly the 31 scripts / 189
   # tests `make test-game3d` runs today; a new test_*.gd lands in `game` by itself (the list is built with ls).
+  # Only tests/unit/test_*.gd at the top level: .gutconfig.json's include_subdirs is ignored with -gtest, so if tests
+  # ever move into subfolders of tests/unit, the ls below must become `find tests/unit -name 'test_*.gd'`.
   # Both call GUT with `-gconfig=` so the dirs of .gutconfig.json do not add the whole folder back; -glog=1 and
   # -gexit are the two other settings of that file (include_subdirs/prefix/suffix only matter with -gdir).
   # When adopted, these two commands belong in the Makefile as targets (e.g. test-game3d-walk / test-game3d-rest),

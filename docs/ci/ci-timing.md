@@ -83,7 +83,7 @@ data check < 1 s each.
 
 ## What the proposal changes, and why
 
-See `docs/ci/proposed/ci.yml` (each change has a comment with its expected saving). In short:
+See `docs/ci/proposed/ci.yml` (each change has a comment with its expected saving). In short, one change:
 
 1. **Shard the game3d GUT run** into two parallel jobs: `test_world_walk.gd` alone, and every other script (plus
    `make test-game`). Expected wall time ≈ 165–175 s instead of 229 s (−55…60 s, about −25 %). Runner time grows by
@@ -92,14 +92,20 @@ See `docs/ci/proposed/ci.yml` (each change has a comment with its expected savin
    tests (177 passed, 1 pending) in 71 s; with `test_world_walk.gd`'s 11 tests that is CI's 31 scripts / 189 tests.
    The GUT command exits 0 when all pass and 1 when a test fails (checked with a throw-away failing script), so a
    red shard fails its job.
-2. **Enable the Gradle build cache** in the `test` job: on a PR that does not touch `backend/` the test tasks come
-   `FROM-CACHE` from `main`'s entry, ~51 s → ~15 s. This is runner time, not wall time (job `test` is not on the
-   critical path), so it is listed second.
 
 Considered and **not** proposed:
 
 - *Splitting backend and clients into parallel jobs*: job `test` already finishes 100+ s before `game`; a split
   would only add a job's set-up to the runner time.
+- *Gradle build cache* (`org.gradle.caching=true` in the `test` job; ~51 s → ~15 s of runner time on PRs that do
+  not touch `backend/`, never wall time): dropped, because it would weaken the merge gate. `:backend:app:test` reads
+  `docs/lore/catalogue.yaml` and `docs/lore/glossary.yaml` by repo-relative path (`test { workingDir =
+  rootProject.projectDir }`) without declaring them as task inputs, and `workingDir` is not in the Test cache key. A
+  PR that changes only the lore files would get the same cache key as `main`, the tests would come `FROM-CACHE`, and a
+  broken glossary would merge green. Prerequisite before it can come back: `backend/app/build.gradle`'s `test`
+  declares `inputs.dir(rootProject.file('docs/lore'))` (and any other file outside `backend/` its tests read); even
+  then a lore-only PR gains nothing, since its test task must run. Recorded as tech debt
+  `docs/backlog/tech-debt/2026-11-30-LE-022-2.md`.
 - *Configuration cache*: `setup-gradle` only saves it with a `cache-encryption-key` secret (a key — out of scope for
   an agent), and configuration of this 4-module build is a few seconds at most.
 - *`npm ci` only when the lock files changed* (cache `node_modules`): saves ≤ 10 s on a job that is not the critical
