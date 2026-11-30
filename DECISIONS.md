@@ -839,6 +839,12 @@ Build and CI
   too. Read as: that case is tested, and so are two cases that do fail before the fix — an entry 2 bank days after a
   loss with `day-millis=60000` is not revenge, an entry 0.9 bank day after a loss with `day-millis=600000` (9 sim
   minutes) is. «решено без Айки — отменяется так: delete the two extra tests in `SessionMistakesWindowTest.java`.»
+- LE-092: three existing asserts that pinned the wrong Russian plural were edited on Aika's exception of 2026-11-26
+  (`TemplateAndFallbackTest.java:43` «3 заявок» → «3 заявки», `M4ContractTest.java:34` «1 заявок» → «1 заявка») and
+  its extension of 2026-11-27, option A (`TemplateWordsExplainedTest.java:47` «3 заявок» → «3 заявки»). Nothing else in
+  those files changed. `RuPlural.of(n, one, few, many)` is used only for «заявка» in the summary; other counts
+  («рейсов 2») and English («N orders») stay as they were. `RuPlural` takes the absolute value of `n` (a negative count
+  is never passed today). «решено без Айки — отменяется так: drop the `Math.abs` in `RuPlural.of`.»
 - LE-409: Mara's balloon `TALK_MARA_FIRST_6` with «(a moon is a month of expenses)» came to 166 characters, over the
   150-character balloon limit (`comic_script.gd` MAX_CHARS). Chosen: keep every idea and shorten the English wording —
   «distance to the stop» → «stop distance», «the crates on the pier» → «pier crates» (148 characters); the Russian
@@ -851,6 +857,20 @@ Build and CI
   expenses): crates next to me. Then the plan.» (148) — both keep LE-407's «рядом со мной» / "next to me"; «тут» and
   "the … right here" dropped to fit 150. Решено без Айки — отменяется так: поменять слова строки `TALK_MARA_FIRST_6`
   в `talk.csv` и перегенерировать `comic-script.md`.
+- AUTO-20261127-1: lead-in words before a term question (a regression of LE-406). After optional punctuation, any
+  number of words from a fixed list (`LEAD_IN_WORDS` in `TemplateAssistant.java`) may come before the question words,
+  each followed by spaces/punctuation: ru «а», «ну», «и», «так», «скажи», «скажите», «подскажи», «подскажите»,
+  «пожалуйста», «объясните»; en «so», «and», «ok», «okay», «please», «can you», «could you», «tell me». «объясните» is
+  also a question word («объясните спред»). Options not taken: any one or two words before the question words, or
+  back to «anywhere» — both bring back «…, объясни, как прошла сессия» cases LE-406 removed. A word not on the list
+  («Скажи честно, что такое…») still makes it an ordinary question. Решено без Айки — отменяется так: revert this
+  commit in `TemplateAssistant.java` and delete `TermQuestionLeadInTest.java`.
+- AUTO-20261127-8: `POST /me/deposits` of an asset that is neither the base nor the quote of any instrument (e.g.
+  `USD`) is refused in the web adapter (`ApiController.deposit`), not in the engine — bots and journal replay deposit
+  through the same port and stay as they are. Which code: options UNKNOWN_INSTRUMENT / INVALID_AMOUNT / a new
+  UNKNOWN_ASSET; chosen UNKNOWN_INSTRUMENT (404): no contract change and the amount is not what is wrong. The
+  contract does not list 404 for this operation yet (the response is still a valid `Problem`). Решено без Айки —
+  отменяется так: убрать проверку в `ApiController.deposit`.
 - AUTO-20261127-7: Cyrillic names broke login — the dev token `dev-acc-асель` is not ASCII, so a browser cannot put
   it in a header. Options: (a) percent-encode the account id in the token, (b) refuse non-Latin names, (c)
   transliterate the id. Chosen (a): no new refusal, account ids and old ASCII tokens unchanged (`acc-aika` encodes to
@@ -862,6 +882,11 @@ Build and CI
   the threshold file holds 44, the true score rounded down, so a re-run with one flaky kill still passes. No
   `application.assistant.Claude*` class exists, so nothing is excluded. «решено без Айки — отменяется так: добавить
   файл `backend/quality-gates/mutation-application/<имя>.txt` с 45».
+- LE-029: the language switch in English shows "Language" / "Russian" / "English" (was "Язык / Language" and
+  "Русский"), and the achievements intro names the game «Chronicle of Winds» (its English title in `game/i18n/strings.csv`),
+  because the task says no en value has a Cyrillic letter. Not taken: an exception for language endonyms (the common
+  switch convention). «решено без Айки — отменяется так: put the old values back in `clients/mobile/src/i18n/en.json`
+  and give both checks in `clients/mobile/test/i18n-script.test.mjs` an allow-list for those keys».
 - LE-030: the task names day grouping, fee sums and filters, but `src/app/statement.tsx` has none of them — the server
   sends the totals and the only filter is the «All / Today» period. Chosen: move what the screen does compute (period
   start, query params, newest-40 lines, sign / colour token / spread caption / title key of a row) into
@@ -902,6 +927,36 @@ Build and CI
   to match `lang="en"`; strings without an exact match in `en.json` translated by hand (e.g. `Waiting`, `Triggered`,
   `Submitted` follow `cstate.*`). Not taken: keeping the Russian `4 760,0`. Markup and styles are byte-for-byte the
   originals except `lang` and text. «решено без Айки — отменяется так: replace the numbers in `S0[5-8]-*.en.dc.html`».
+- AUTO-20261128-11: the task extends `MarketStream.valid_trades`, which lives only in the unmerged LE-041 PR (#170,
+  review passed). Chosen: build this branch on top of LE-041 (merge `origin/claude/le-041`) so the side check sits in
+  the one validation rule, not a second copy on `main`. Not taken: a separate check in `dispatch` or `ladder.gd`
+  (two rules for one trade), or parking until #170 merges. A trade whose `aggressorSide` is missing or not exactly
+  `BUY`/`SELL` (lower case too) is dropped with `push_warning`; the other trades of the message pass. Решено без
+  Айки — отменяется так: drop the `aggressorSide` check in `valid_trades` and the file `test_trade_side_edges.gd`.
+- LE-042: the 2D client has no level-update message (the stream sends whole `BookSnapshot`s) and the order draft
+  knew no balance. Smallest reading: `BookModel.apply_level(side, price, qty)` — qty ≤ 0 removes the level, otherwise
+  sets it, sides stay sorted; `OrderDraft.available` (minor units of the reserved asset, -1 = unknown, no check) and
+  `fee_bps`, with `invalid_reason()` → "" / "qty" / "price" / "balance". The balance check mirrors the engine's reserve
+  (`Exchange.place`): qty for a sell, notional + fee for a limit buy, none for a market buy (cost unknown before
+  matching). The Ladder does not set `available` yet, so nothing changes on screen. Решено без Айки — отменяется так:
+  delete `apply_level`, `available`, `fee_bps`, `invalid_reason` and `test_book_edges.gd`, restore the old `is_valid`.
+- LE-043: the day log has no "cancel" event, so "a day with only cancelled orders" is read as plans and Anchors that
+  never got a FILL (they stay in `voyages` but not in `traded()`, and count nothing in R). "Fold in two halves and
+  continue" uses `from_events(first half)`, then `apply` on the rest and `_finish()` again (it recomputes from the
+  folded state, so a second call is safe); no change to `session_facts.gd`. Решено без Айки — отменяется так: rewrite
+  the two tests in `test_session_facts_edges.gd` once a cancel event or a public `finish()` exists.
+- AUTO-20261128-14: which reason the 2D order form gives when price × qty, notional × fee_bps or notional + fee
+  would leave int64 — chosen: a new reason `"too_large"` (the engine answers INVALID_ORDER, not a qty or price error),
+  for sells too (the engine's trade notional uses `Math.multiplyExact` as well). Not taken: reusing `"qty"` (it would
+  blame the wrong field). `Money.fee` is now split as `n / 10000 × bps + n % 10000 × bps / 10000`: the same
+  rounded-down number, without wrapping near the limit. Решено без Айки — отменяется так: return `"qty"` instead of
+  `"too_large"` in `OrderDraft.invalid_reason()`.
+- LE-045: `CaptainGlossary` names no term ids of its own (it only keeps what lessons unlock), so «every term
+  referenced by CaptainGlossary» is read as: the lesson terms, loaded from `docs/lore/glossary.yaml` into a
+  `CaptainGlossary`, all show up in its rows with real, lore and definition in ru and en. The test reads the YAML
+  file next to the game folder with a small line reader (no YAML dependency), not the BFF. Not taken: a local copy of
+  the glossary in `game3d/` (a second source to drift). Решено без Айки — отменяется так: удалить
+  `game3d/tests/unit/test_lessons_glossary.gd`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
