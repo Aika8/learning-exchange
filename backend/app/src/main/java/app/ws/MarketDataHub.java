@@ -273,9 +273,17 @@ public class MarketDataHub extends TextWebSocketHandler implements MarketListene
     private void write(Client c, Object payload) {
         try {
             c.session.sendMessage(new TextMessage(json.writeValueAsString(payload)));
-        } catch (IOException | IllegalStateException e) {
+        } catch (IOException | RuntimeException e) {
+            // RuntimeException covers IllegalStateException and the decorator's SessionLimitExceededException:
+            // one broken client is dropped, the others still get the message.
             log.debug("dropping client {}: {}", c.session.getId(), e.toString());
             clients.remove(c.session.getId());
+            // Close it too, so the browser/app gets onclose and reconnects instead of silently going deaf.
+            try {
+                c.session.close(CloseStatus.SESSION_NOT_RELIABLE);
+            } catch (IOException | RuntimeException ignored) {
+                // already broken; nothing more to do
+            }
         }
     }
 

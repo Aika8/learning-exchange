@@ -8,6 +8,7 @@ import { Body, Caption, Card, Screen, Title } from '../components/ui';
 import { Line } from '../components/Field';
 import { TabBar } from '../components/TabBar';
 import { useFmt } from '../components/format';
+import { compareParts, entryKey, entryOpacity, entryStatus, realRateTone, regimeTone, unitOf } from '../calendar';
 
 /** Economic calendar (M2b): central bank state and every scheduled event, with consensus against the result. */
 export default function CalendarScreen() {
@@ -20,7 +21,10 @@ export default function CalendarScreen() {
   const name = useDisplayName();
 
   // Units per kind: rate decisions in bps, EPS/dividends/coupons/face in SPARK minor units, storms in volatility %.
-  const value = (e: Schemas['CalendarEntry'], v: number) => (e.kind === 'RATE_DECISION' ? f.pct(v) : e.kind === 'STORM' ? `${v}%` : f.money(v));
+  const value = (e: Schemas['CalendarEntry'], v: number) => {
+    const unit = unitOf(e.kind);
+    return unit === 'bps' ? f.pct(v) : unit === 'percent' ? `${v}%` : f.money(v);
+  };
 
   return (
     <Screen footer={<TabBar />}>
@@ -32,7 +36,7 @@ export default function CalendarScreen() {
           <>
             <Line label={t('calendar.policyRate')} value={f.pct(macro.policyRateBps)} testID="policy-rate" />
             <Line label={t('calendar.inflation')} value={f.pct(macro.inflationBps)} />
-            <Line label={t('calendar.realRate')} value={f.pct(macro.realRateBps)} color={macro.realRateBps >= 0 ? c.positive : c.negative} />
+            <Line label={t('calendar.realRate')} value={f.pct(macro.realRateBps)} color={c[realRateTone(macro.realRateBps)]} />
             <Line label={t('calendar.depositRate')} value={f.pct(macro.savingsRateBps)} />
             <Line
               label={t('calendar.nextDecision')}
@@ -42,7 +46,7 @@ export default function CalendarScreen() {
             <Line
               label={t('calendar.regime')}
               value={`${t(`regime.${macro.regime}`)} · ${t('calendar.volatility', { pct: macro.volatilityPct })}`}
-              color={macro.regime === 'STORM' ? c.negative : c.textPrimary}
+              color={c[regimeTone(macro.regime)]}
             />
           </>
         ) : (
@@ -53,25 +57,17 @@ export default function CalendarScreen() {
       <Card style={{ gap: 10 }}>
         {entries.length === 0 && <Caption>{t('calendar.empty')}</Caption>}
         {entries.map((e, i) => (
-          <View key={`${e.at}-${e.kind}-${e.instrument ?? ''}-${i}`} testID={`cal-${e.kind}`} style={{ gap: 2, opacity: e.done ? 0.75 : 1 }}>
+          <View key={entryKey(e, i)} testID={`cal-${e.kind}`} style={{ gap: 2, opacity: entryOpacity(e.done) }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
               <Body bold>
                 {t(`calkind.${e.kind}`)}
                 {e.instrument ? ` · ${name(e.instrument, f.lang)}` : ''}
               </Body>
-              <Caption color={e.done ? c.textSecondary : c.info}>{t(e.done ? 'calendar.done' : 'calendar.scheduled')}</Caption>
+              <Caption color={c[entryStatus(e.done).tone]}>{t(entryStatus(e.done).key)}</Caption>
             </View>
             <Caption>{f.when(e.at)}</Caption>
-            {(e.consensus != null || e.actual != null || e.previous != null) && (
-              <Caption color={c.textPrimary}>
-                {[
-                  e.previous != null ? t('calendar.previous', { v: value(e, e.previous) }) : null,
-                  e.consensus != null ? t('calendar.consensus', { v: value(e, e.consensus) }) : null,
-                  e.actual != null ? t('calendar.actual', { v: value(e, e.actual) }) : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Caption>
+            {compareParts(e).length > 0 && (
+              <Caption color={c.textPrimary}>{compareParts(e).map((p) => t(p.key, { v: value(e, p.v) })).join(' · ')}</Caption>
             )}
           </View>
         ))}
