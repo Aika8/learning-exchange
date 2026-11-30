@@ -106,7 +106,9 @@ func dispatch(m: Dictionary) -> void:
 
 ## Trades from a `market.*.trades` message (Trade in api/openapi.yaml), numbers as int (JSON gives floats; exact
 ## below 2^53). A trade without a positive price and quantity, or without aggressorSide BUY/SELL (the tape reads it),
-## is impossible from the engine: logged and dropped.
+## is impossible from the engine: logged and dropped. Prices and quantities are integer minor units, so a price or qty
+## that is a float with a fractional part (10150.5) is a broken frame: dropped, not truncated; a whole float (10150.0)
+## passes as int.
 static func valid_trades(raw: Variant) -> Array:
 	var out: Array = []
 	if not (raw is Array):
@@ -118,6 +120,9 @@ static func valid_trades(raw: Variant) -> Array:
 			continue
 		if t.get("aggressorSide") not in ["BUY", "SELL"]:
 			push_warning("stream: trade without aggressorSide BUY/SELL dropped: %s" % str(t))
+			continue
+		if _is_fractional(t["price"]) or _is_fractional(t["qty"]):
+			push_warning("stream: trade with a fractional price or qty dropped: %s" % str(t))
 			continue
 		var price := int(t["price"])
 		var qty := int(t["qty"])
@@ -132,6 +137,10 @@ static func valid_trades(raw: Variant) -> Array:
 				trade[k] = int(trade[k])
 		out.append(trade)
 	return out
+
+
+static func _is_fractional(v: Variant) -> bool:
+	return v is float and v != floor(v)
 
 
 static func _is_number(v: Variant) -> bool:
