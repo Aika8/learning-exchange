@@ -5449,7 +5449,8 @@ Set exactly: `tabs.fx` en «Currency»; `size.long` ru «Покупка (лон�
 these values. Do not touch the web client or any component. Log in `DECISIONS.md` as "copy draft, Aika reviews".
 
 ### AUTO-20261126-10 — Session review and its mistakes come from one sequencer call
-- status: todo
+- status: dropped
+- dropped 2026-11-30 (Aika): ill-scoped — needs a new `TradingService` method to read review+mistakes in one `sequencer.call` and wider `paths`; re-queue with a correct spec if the atomic read is wanted.
 - size: S
 - paths: `backend/app/src/main/java/app/review/**`, `backend/app/src/test/java/app/review/SessionMistakesConsistencyTest.java`
 - verify: `./gradlew :backend:app:test --tests 'app.review.*'`
