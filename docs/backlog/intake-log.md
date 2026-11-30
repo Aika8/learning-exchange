@@ -75,3 +75,5 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-30-AUTO-20261127-8-2.md#1 «Cloud setup: the fast path skips the Gradle Maven mirror»: path scripts/cloud/setup-env.sh is protected, visual, or build/test/contract configuration
 - accepted: AUTO-20261129-4 ← issue#212#1 «Do not take a lone politeness word after «объясни»/«explain» as the asked term»
 - not taken (not a small checkable task): issue#214#1 «Make game3d GUT fail when a test script does not load»: path Makefile is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261129-5 ← docs/backlog/tech-debt/2026-11-28-LE-022-1.md#1 «Split the captain fuzz of test_world_walk.gd into one test per island»
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-30-LE-022-2.md#1 «Declare docs/lore as an input of backend/app's test task»: path backend/app/build.gradle is protected, visual, or build/test/contract configuration

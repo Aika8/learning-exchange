@@ -6050,3 +6050,19 @@ existing test. One bullet in `DECISIONS.md`: why WARN (a drop is rare and is the
 Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.java:115-118`: `termAsked` returns `пожалуйста` / `please` when nothing else follows the question word, and `looksLikeATerm` accepts it, so a polite «Объясните, пожалуйста.» gets «Этого слова я пока не знаю — вот ваши цифры.» instead of the ordinary answer; found by AUTO-20261127-1, reviewer, 2026-11-30
 
 In `termAsked`, drop leading/trailing politeness words (ru «пожалуйста», en «please») from the asked phrase before returning it; if nothing is left, return empty. Keep the list a named constant next to `LEAD_IN_WORDS`. Write the test first and see it fail. Do not change existing tests, `AdviceGuard` or the glossary.
+
+### AUTO-20261129-5 — Split the captain fuzz of test_world_walk.gd into one test per island
+- status: todo
+- size: S
+- paths: `game3d/tests/unit/test_world_walk.gd`
+- verify: `make test-game3d`
+- expect: the same islands are fuzzed with the same checks; no single GUT test takes more than ~25 s in CI
+- source: docs/backlog/tech-debt/2026-11-28-LE-022-1.md#1
+- added: 2026-11-29
+
+Why: `game3d/tests/unit/test_world_walk.gd:85` — `test_the_captain_is_never_trapped_and_walks_through_nothing` loops over 8 islands in one test (~148 s of CI's ~208 s `make test-game3d`, ~18 s per island) and grows by ~18 s with every new island; it is the critical path of every CI run (docs/ci/ci-timing.md). Found by LE-022, executor, 2026-11-28
+
+Turn the loop over islands into one test function per island (or a parameterised GUT test), keeping `_place`,
+`_probe`, `scan_routes`, `fuzz(…, 6000)` and `_assert_clean` exactly as they are — the coverage must not shrink.
+Then a failure names its island, and CI can shard the file (see docs/ci/proposed/ci.yml). This changes an existing
+test, which the merge gate refuses for agents, so it needs Aika's go-ahead.
