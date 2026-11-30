@@ -916,6 +916,12 @@ Build and CI
   continue" uses `from_events(first half)`, then `apply` on the rest and `_finish()` again (it recomputes from the
   folded state, so a second call is safe); no change to `session_facts.gd`. Решено без Айки — отменяется так: rewrite
   the two tests in `test_session_facts_edges.gd` once a cancel event or a public `finish()` exists.
+- LE-045: `CaptainGlossary` names no term ids of its own (it only keeps what lessons unlock), so «every term
+  referenced by CaptainGlossary» is read as: the lesson terms, loaded from `docs/lore/glossary.yaml` into a
+  `CaptainGlossary`, all show up in its rows with real, lore and definition in ru and en. The test reads the YAML
+  file next to the game folder with a small line reader (no YAML dependency), not the BFF. Not taken: a local copy of
+  the glossary in `game3d/` (a second source to drift). Решено без Айки — отменяется так: удалить
+  `game3d/tests/unit/test_lessons_glossary.gd`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
