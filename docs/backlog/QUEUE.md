@@ -5449,7 +5449,7 @@ Set exactly: `tabs.fx` en «Currency»; `size.long` ru «Покупка (лон�
 these values. Do not touch the web client or any component. Log in `DECISIONS.md` as "copy draft, Aika reviews".
 
 ### AUTO-20261126-10 — Session review and its mistakes come from one sequencer call
-- status: todo
+- status: dropped
 - size: S
 - paths: `backend/app/src/main/java/app/review/**`, `backend/app/src/test/java/app/review/SessionMistakesConsistencyTest.java`
 - verify: `./gradlew :backend:app:test --tests 'app.review.*'`
@@ -6036,3 +6036,291 @@ keep its shape and change only the log level. The new test builds the hub like
 `backend/app/src/test/java/app/ws/MarketDataHubDropClosesTest.java` (Proxy core and Proxy session whose
 `sendMessage` throws after subscribing) and asserts on the captured output. Do not touch `WebSocketTest` or any
 existing test. One bullet in `DECISIONS.md`: why WARN (a drop is rare and is the first thing to look for in the flake).
+
+### AUTO-20261129-4 — Do not take a lone politeness word after «объясни»/«explain» as the asked term
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/TermQuestionPolitenessTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test (`Объясни, пожалуйста.`, `Объясните, пожалуйста.`, `Explain please`, `explain, please?` with the glossary give the same answer as `new TemplateAssistant()` and no «Этого слова я пока не знаю» / «I don't know that word» line) failed before the fix; `Объясните, пожалуйста, что такое спред` still gets the definition; existing tests stay green unchanged
+- source: issue#212#1
+- added: 2026-11-29
+- priority: bug
+
+Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.java:115-118`: `termAsked` returns `пожалуйста` / `please` when nothing else follows the question word, and `looksLikeATerm` accepts it, so a polite «Объясните, пожалуйста.» gets «Этого слова я пока не знаю — вот ваши цифры.» instead of the ordinary answer; found by AUTO-20261127-1, reviewer, 2026-11-30
+
+In `termAsked`, drop leading/trailing politeness words (ru «пожалуйста», en «please») from the asked phrase before returning it; if nothing is left, return empty. Keep the list a named constant next to `LEAD_IN_WORDS`. Write the test first and see it fail. Do not change existing tests, `AdviceGuard` or the glossary.
+
+### AUTO-20261129-5 — Split the captain fuzz of test_world_walk.gd into one test per island
+- status: todo
+- size: S
+- paths: `game3d/tests/unit/test_world_walk.gd`
+- verify: `make test-game3d`
+- expect: the same islands are fuzzed with the same checks; no single GUT test takes more than ~25 s in CI
+- source: docs/backlog/tech-debt/2026-11-28-LE-022-1.md#1
+- added: 2026-11-29
+
+Why: `game3d/tests/unit/test_world_walk.gd:85` — `test_the_captain_is_never_trapped_and_walks_through_nothing` loops over 8 islands in one test (~148 s of CI's ~208 s `make test-game3d`, ~18 s per island) and grows by ~18 s with every new island; it is the critical path of every CI run (docs/ci/ci-timing.md). Found by LE-022, executor, 2026-11-28
+
+Turn the loop over islands into one test function per island (or a parameterised GUT test), keeping `_place`,
+`_probe`, `scan_routes`, `fuzz(…, 6000)` and `_assert_clean` exactly as they are — the coverage must not shrink.
+Then a failure names its island, and CI can shard the file (see docs/ci/proposed/ci.yml). This changes an existing
+test, which the merge gate refuses for agents, so it needs Aika's go-ahead.
+
+### AUTO-20261129-6 — Market data: a book snapshot that failed is retried on the next tick, not lost until the next change
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubTickFailureTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*' --tests 'app.WebSocketTest'`
+- expect: green. A new test fails before the fix: `book(…)` throws once and then succeeds. After `onEvents(<one TradeExecuted>)`, the first `tick()` and then, more than `BOOK_MIN_MILLIS` later, a second `tick()` with no new events, the subscriber of `market.<instrument>.book` receives the snapshot. `BookThrottleTest` and `WebSocketTest` stay green unchanged.
+- source: issue#216#1
+- added: 2026-11-29
+- priority: bug
+
+Why: `backend/app/src/main/java/app/ws/MarketDataHub.java:211-221`: `books.due(nowMs)` (`BookThrottle.java:35-45`) removes the instrument from `pending` before the snapshot is built. When `market.book(…)` or `BookDto.of` throws, the catch only logs "skipping it this tick" and nothing marks the book dirty again. Clients then show a stale book until the next event touches that instrument, which breaks the throttle's promise that "the last state always reaches the client". Found by AUTO-20261128-1, reviewer (dim=deep), 2026-11-30.
+
+In the `catch (RuntimeException)` around the book snapshot in `MarketDataHub.tick()`, call `books.dirty(instrument)` so the next allowed tick tries again. Keep the warn log. Do not change the throttle period or the order of messages. Add the test described in `expect` in package `app.ws` (fake `TradingService` and `WebSocketSession` through `java.lang.reflect.Proxy`, as in `MarketDataHubTickFailureTest`; call `stop()` first). Because the throttle reads `System.currentTimeMillis()`, wait just over `BOOK_MIN_MILLIS` between the two ticks.
+
+### AUTO-20261130-1 — AdviceGuard: «It’s time to buy» with a typographic apostrophe is advice too
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/AdviceGuard.java`, `backend/application/src/test/java/application/assistant/AdviceGuardApostropheTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test shows `isAdvice("It’s time to buy SILK.")` (U+2019) and `isAdvice("It‘s time to sell.")` (U+2018) are true (they were false before the fix), the ASCII `"It's time to buy SILK."` stays true, and `"It’s time to review your plan."` stays false; `AdviceGuardTest`, `TemplateAndFallbackTest` and every other existing test unchanged and green
+- source: docs/backlog/proposals/2026-11-30-analyst.md#1
+- added: 2026-11-30
+- priority: bug
+
+Why: the guard exists because «the model is told not to advise; this guard does not trust it» (`backend/application/src/main/java/application/assistant/AdviceGuard.java:6-7`, ADR-0013; CLAUDE.md «No investment advice in assistant output»). Its English rule spells the apostrophe as ASCII only — `it'?s\s+time\s+to` (`AdviceGuard.java:18`) — but a language model's English, and any phone keyboard with smart punctuation, writes `’` (U+2019). `It’s time to buy SILK.` then passes: between `it` and `s` stands a character the rule does not allow. LE-164 (queued) adds phrasings like "I'd buy FORGE here", which will have the same hole.
+
+Read `AdviceGuard.java` and `AdviceGuardTest.java`. Write the new test first and see it fail. Then, in `isAdvice` and
+`asksForAdvice`, compare against a copy of the text in which the typographic apostrophes `’` (U+2019), `‘` (U+2018),
+`ʼ` (U+02BC) and the prime `′` (U+2032) are replaced by `'` — one private static helper, used by both methods, so every
+present and future rule sees one apostrophe. Do not change any regex or any existing test. If LE-163/LE-164 landed
+first, keep their rules as they are; the normalisation sits in front of all of them.
+
+### AUTO-20261130-2 — Assistant: «What’s a spread?» typed with a typographic apostrophe is a term question
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/TermQuestionApostropheTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test shows `What’s a spread?` (U+2019) and `what‘s spread` (U+2018) with the glossary get `Spread — The difference between the best ask and the best bid.` (they got the ordinary numbers answer before the fix), `What's a spread?` (ASCII) still does, and `What’s my result?` gives the same answer as `new TemplateAssistant()`; existing tests unchanged and green
+- source: docs/backlog/proposals/2026-11-30-analyst.md#2
+- added: 2026-11-30
+- priority: bug
+
+Why: `TERM_QUESTION` lists `what's` with an ASCII apostrophe only (`backend/application/src/main/java/application/assistant/TemplateAssistant.java:29`). iOS and many Android keyboards turn `'` into `’` as you type, so a newcomer asking from the mobile app («Ветрило») never gets the glossary definition for «What’s …?». `termAsked` (`TemplateAssistant.java:115`) lower-cases the text but does not touch apostrophes.
+
+Use `TemplateDefinitionTest.GLOSSARY` and `TemplateDefinitionTest.FACTS` as `TermQuestionLeadInTest` does. Write the
+test first and see it fail. Fix it in `termAsked`: before matching, replace `’`, `‘`, `ʼ` and `′` with `'` (one small
+private helper). Do not change the regex itself, `AdviceGuard`, the glossary or any existing test. If
+AUTO-20261129-4 changed `termAsked` already, build on it.
+
+### AUTO-20261130-3 — Assistant: «Объясни, что такое спред» and «Explain what a spread is» get the definition
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/TermQuestionNestedTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test shows «Объясни, что такое спред?», «Объясни, что значит спред», «Explain what a spread is», «Can you explain what spread means?» with the glossary get the spread definition (each got the ordinary numbers answer before the fix); «Объясни, как прошла сессия» and «Explain what my result is» give the same answer as `new TemplateAssistant()` and no «Этого слова я пока не знаю» / «I don't know that word» line; existing tests unchanged and green
+- source: docs/backlog/proposals/2026-11-30-analyst.md#3
+- added: 2026-11-30
+- priority: bug
+
+Why: «объясни» is a question word (`TemplateAssistant.java:29`), so for «Объясни, что такое спред?» `termAsked` returns `что такое спред`. `lookUp` (`TemplateAssistant.java:127-135`) only tries prefixes of that phrase (`что такое спред`, `что такое`, `что`), never `спред`, and `looksLikeATerm` rejects it because it starts with «что» (`STARTS_WITH_QUESTION_WORD`, `TemplateAssistant.java:33-34`). So the most ordinary Russian way to ask, and its English twin «Explain what a spread is», get no definition. Only «объясните» is a lead-in word (AUTO-20261127-1), which is why «Объясните, пожалуйста, что такое спред» works and «Объясни, что такое спред» does not.
+
+Write the test first and see it fail. In `termAsked`, after the asked phrase is cleaned, peel one nested question
+once: a leading `что такое` / `что значит` / `что означает` / `what is` / `what's` / `what are` / `what does` / `what`
+is removed, and then a trailing `is` / `are` / `means` / `mean` / `значит` / `означает`, then the leading article
+(`a|an|the`) as today. Keep the two word lists as named constants next to `LEAD_IN_WORDS`. Do not peel «как»,
+«почему», «how», «why» — «объясни, как прошла сессия» must stay an ordinary question (LE-406). If AUTO-20261129-4
+landed first, build on it. Do not change `AdviceGuard`, the glossary or existing tests.
+
+### AUTO-20261130-4 — Mobile: the achievements screen does not name the game (intent 02: the app knows nothing about the game)
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/en.json`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/test/no-game-words.test.mjs`
+- verify: `cd clients/mobile && node --test test/no-game-words.test.mjs test/i18n-script.test.mjs test/i18n-placeholders.test.mjs test/i18n.test.mjs`
+- expect: green; the new test fails on today's `achievements.intro` and passes after the change: no value in `en.json` or `ru.json` contains «Летопись Ветров», «Chronicle of Winds», or a word starting with `game` / `игр` (case-insensitive)
+- source: docs/backlog/proposals/2026-11-30-analyst.md#4
+- added: 2026-11-30
+
+Why: `intent/02-platform.md:14-17` says the mobile app is «a plain learning bank for people who skip the game: real-world terms only, it knows nothing about the game»; ADR-0012 (`docs/adr/0012-dual-naming-catalogue.md:19`) and `docs/prompts/claude-design-mobile.md:6` repeat it. Yet `clients/mobile/src/i18n/ru.json:535` says «Общие с игрой «Летопись Ветров»: тот же счёт, те же события.» and `en.json:535` (LE-029, merged today) «Shared with the game «Chronicle of Winds»: …». LE-029 only translated the title; the sentence itself breaks the intent. No test keeps game words out of the app's catalogues.
+
+Change `achievements.intro` in both files to a real-terms sentence about the account, e.g. ru «Отметки вашего учебного
+счёта: что вы уже сделали на рынке.» / en «Milestones of your practice account: what you have already done on the
+market.» (a copy draft; it is one catalogue line, no `DECISIONS.md` entry needed). Keep the key, so
+`src/app/achievements.tsx` does not change. Write `test/no-game-words.test.mjs` in the style of
+`test/i18n-script.test.mjs` (flatten both JSON files, collect offending keys, `assert.deepEqual(bad, [])`). Do not edit
+existing tests.
+
+### AUTO-20261130-5 — Web: English has no Cyrillic and Russian is not left in English, like mobile
+- status: todo
+- size: S
+- paths: `clients/web/src/i18n/en.json`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/script.test.ts`, `DECISIONS.md`
+- verify: `cd clients/web && npx vitest run src/i18n`
+- expect: green; the new `script.test.ts` fails on today's `en.json` (`lang.ru` is «Русский») and passes after the change; it also checks that a ru value equal to its en value is allowed only for keys on a short allow-list (today only `lang.en`, «English»), and that the allow-list has no stale keys
+- source: docs/backlog/proposals/2026-11-30-analyst.md#5
+- added: 2026-11-30
+
+Why: LE-029 gave the mobile client this check (`clients/mobile/test/i18n-script.test.mjs`) and, to pass it, renamed the switch's Russian to «Russian» in English (`clients/mobile/src/i18n/en.json:87`, `DECISIONS.md:885`). The web client has neither the check nor the same words: `clients/web/src/i18n/en.json:87` still says «Русский», so the two clients of one exchange name the same button differently and the web catalogue can drift into Cyrillic unnoticed (ADR-0014 «each language is really in its language»). решено без Айки: the language switch shows each language in its own name (endonyms) or in the current language (exonyms)?; options (a) web follows mobile — exonyms in en, (b) both clients go back to endonyms, (c) leave the clients different; chosen (a) because mobile's rule is pinned by an existing test that the gate keeps, (b) would need that test edited, and (c) leaves the drift unguarded; undo by putting «Русский» back in `clients/web/src/i18n/en.json` `lang.ru` and adding `lang.ru` to an allow-list in `script.test.ts`.
+
+Read `clients/mobile/test/i18n-script.test.mjs` and copy its three checks into `clients/web/src/i18n/script.test.ts`
+in vitest form (see `placeholders.test.ts` for the import style and flattening). Set web `en.json` `lang.ru` to
+«Russian». Write the decision above as one bullet under `## Backlog run (December 2026)` in `DECISIONS.md`. Do not
+touch `LangSwitch.tsx` or any existing test; the e2e tests click `lang-ru` / `lang-en` by test id, not by text.
+
+### AUTO-20261130-6 — DECISIONS: LE-092 names all five existing tests it edited
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `for t in TemplateAndFallbackTest TemplateDefinitionTest TemplateWordsExplainedTest TermQuestionShapeTest M4ContractTest; do grep -A8 '^- LE-092: ' DECISIONS.md | grep -q "$t" || { echo "missing $t"; exit 1; }; done`
+- expect: exit 0, no `missing` line: the bullet that starts `- LE-092: ` (today `DECISIONS.md:842`) names all five edited test files; `git diff` touches only that bullet
+- source: docs/backlog/proposals/2026-11-30-analyst.md#6
+- added: 2026-11-30
+
+Why: «existing tests are only added to» (`docs/backlog/README.md`, intent 01) is the rule Aika will check first when she is back, so every exception must be written down. Commit 9ce78fd (#203) edited five existing test files — `TemplateAndFallbackTest`, `TemplateDefinitionTest`, `TemplateWordsExplainedTest`, `TermQuestionShapeTest` and `M4ContractTest` (`git show --stat 9ce78fd`) — but the LE-092 bullet (`DECISIONS.md:842-847`) says «three existing asserts … were edited» and names only three; `TemplateDefinitionTest.java` and `TermQuestionShapeTest.java` («3 заявок» → «3 заявки», per the commit message) are missing.
+
+Run `git show 9ce78fd -- backend/application/src/test backend/app/src/test` to see the five one-line changes. Edit only
+the LE-092 bullet: «five existing asserts», and list the two missing files with their change in the same style as the
+other three. Change nothing else in `DECISIONS.md` and no code.
+
+### AUTO-20261130-7 — "Pattern:" comments of six classes link their ADR
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/web/AssistantController.java`, `backend/app/src/main/java/app/ws/BookThrottle.java`, `backend/application/src/main/java/application/SessionReviewProjection.java`, `backend/application/src/main/java/application/economy/FundProjection.java`, `backend/application/src/main/java/application/MarketListener.java`, `backend/application/src/main/java/application/CandleProjection.java`
+- verify: `for f in backend/app/src/main/java/app/web/AssistantController.java backend/app/src/main/java/app/ws/BookThrottle.java backend/application/src/main/java/application/SessionReviewProjection.java backend/application/src/main/java/application/economy/FundProjection.java backend/application/src/main/java/application/MarketListener.java backend/application/src/main/java/application/CandleProjection.java; do grep -q 'docs/adr/0' "$f" || { echo "missing: $f"; exit 1; }; done; ./gradlew :backend:app:compileJava :backend:application:compileJava`
+- expect: no `missing:` line, exit 0, both modules compile; only doc comments changed (`git diff` shows comment lines only)
+- source: docs/backlog/proposals/2026-11-30-analyst.md#7
+- added: 2026-11-30
+
+Why: CLAUDE.md: «A class/module implementing a named pattern starts with a doc comment: `Pattern: <name> — <one line why>. See docs/adr/NNNN-….md`». These six have the `Pattern:` line but cite no ADR (checked with `grep -L 'adr/'` over every main-code file that contains `Pattern:`): `AssistantController.java` («Adapter (driving side)»), `BookThrottle.java` («Throttle»), `SessionReviewProjection.java`, `FundProjection.java`, `CandleProjection.java` («Event Sourcing projection»), `MarketListener.java` («Observer»). The code is teaching material; the link is how Aika gets from the class to the reasoning. LE-049 only reports gaps, it does not fill them.
+
+Add `See docs/adr/NNNN-….md.` to each `Pattern:` paragraph, and the missing «— <one line why>» where the line has
+none. ADRs that fit (check each file exists): adapters → `0002-hexagonal-architecture.md`; projections and
+`MarketListener` → `0005-event-sourcing-journal.md` (`FundProjection` → `0022-dividend-dates-funds-and-trade-journal.md`
+if it explains funds better); `BookThrottle` → the ADR that describes market-data publishing if one does (grep
+`docs/adr` for "market data"), else `0002-hexagonal-architecture.md`. Comments only; no code, no tests.
+
+### AUTO-20261130-8 — Web stop form: warn before a stop that fires at once or sells more than I hold
+- status: todo
+- size: S
+- paths: `clients/web/src/stopWarnings.ts`, `clients/web/src/stopWarnings.test.ts`, `clients/web/src/components/StopForm.tsx`, `clients/web/src/components/M2aPanels.tsx`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`
+- verify: `cd clients/web && npm ci && npx vitest run src/stopWarnings.test.ts && npm test`
+- expect: green; the new test shows a SELL stop with trigger ≥ last trade price → `firesNow`, a BUY stop with trigger ≤ last → `firesNow`, a SELL stop for more than the available base → `moreThanHeld`, a normal stop → no warnings, no last price → no `firesNow`
+- source: docs/backlog/proposals/2026-11-30-user.md#1
+- added: 2026-11-30
+
+Why: on the web client (port 5173), SILK at 101,31, I placed «Стоп-маркет · Продать · стоп 200,00 · 5». The form answered «Условная заявка №4: Ожидает» (`stops.placed`) and the list then showed «Исполнена · 101,31 · 5 / 5»: a sell stop above the market fires on the next trade and sells at market. Through the API, a sell stop for 5000 SILK with 1000 SILK held was also accepted (`POST /conditional-orders`, conditional 2, `WAITING`); it can only be refused when it fires — exactly when the person counted on it. The hint `ckindHint.STOP_MARKET` «Когда последняя сделка дойдёт до стоп-цены…» does not say "on it or below" for a sell, as the mobile `stops.hintSL` does.
+
+Decided without Aika: warn or refuse? Options (a) a warning in the client, the order can still be placed; (b) the
+engine refuses a stop on the wrong side; (c) nothing. Chosen (a): it touches no engine invariant and teaches; a
+wrong-side stop is a legitimate tool for someone who knows. Undo by deleting the warning line from `StopForm.tsx`.
+
+Add `src/stopWarnings.ts` with a pure `stopWarnings({ kind, side, triggerPrice, qty, lastPrice, availableBase })`
+returning a list of `'firesNow' | 'moreThanHeld'` (only for kinds with a trigger: STOP_LIMIT, STOP_MARKET, TP_SL;
+`moreThanHeld` only for SELL; `availableBase` null → no `moreThanHeld`). Pass `book` from `M2aPanels.tsx` to
+`StopForm` (as `Margin` already gets it) and read `available` of the base from the existing balances hook. Show each
+warning as a `<p className="error">` above the submit button, from new keys `stops.warnFiresNow`
+(ru «Стоп-цена {{trigger}} уже {{dir}} последней сделки ({{last}}): стоп сработает на ближайшей сделке и {{verb}} по рынку.» — pick plain words, both languages)
+and `stops.warnMoreThanHeld`. Also make `ckindHint.STOP_LIMIT` / `STOP_MARKET` say the side rule like the mobile
+`stops.hintSL` («продажа — на ней или ниже, покупка — на ней или выше»). Import only with `import type` from
+`src/api/client.ts`. Do not change `className` or `styles.css`. No advice in the texts: they describe what will happen.
+
+### AUTO-20261130-9 — Mobile stop ticket: the same warnings before a stop that fires at once or sells more than I hold
+- status: todo
+- size: S
+- paths: `clients/mobile/src/stopWarnings.ts`, `clients/mobile/test/stop-warnings.test.mjs`, `clients/mobile/src/components/StopTicket.tsx`, `clients/mobile/src/app/instrument.tsx`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test covers the same cases as the web one: SELL trigger ≥ last → `firesNow`, BUY trigger ≤ last → `firesNow`, SELL qty > available base → `moreThanHeld`, a normal stop and no last price → nothing
+- source: docs/backlog/proposals/2026-11-30-user.md#2
+- added: 2026-11-30
+
+Why: the mobile `StopTicket.tsx` builds the request from what is typed and sends it; the hint `stops.hintSL` explains the side rule, but a stop-loss «Продажа · стоп-цена» above the last trade is placed without a word and sells at once (seen through the API today: conditional 3, trigger 999 999,99, `FILLED` at 100,63 on the next trade). A sell stop for more than I hold is accepted too and is refused only when it fires.
+
+Same decision as the web proposal (warn, do not refuse; undo by removing the caption). Add `src/stopWarnings.ts` with
+the pure function (no runtime imports; tests import it with the `.ts` extension like `test/finance.test.mjs`), give
+`StopTicket` a `lastPrice` and the available base from `instrument.tsx` (it already has the book and balances), and
+show each warning as a `Caption` in the negative colour above the «Поставить» button, keys `stops.warnFiresNow` and
+`stops.warnMoreThanHeld` in ru and en (the existing i18n tests check parity and placeholders). Do not change styles.
+If LE-253 has already moved the body out to `src/stopTicket.ts`, keep this in its own file anyway.
+
+### AUTO-20261130-10 — Web and mobile: «placed» does not show a state that is already stale
+- status: todo
+- size: S
+- paths: `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/web/src/components/StopForm.tsx`, `clients/mobile/src/components/StopTicket.tsx`
+- verify: `cd clients/web && npm ci && npm test && cd ../mobile && npm ci && npm test`
+- expect: green; `stops.placed` has only `{{id}}` (no `{{state}}`) in all four files, and both components call it without `state`
+- source: docs/backlog/proposals/2026-11-30-user.md#3
+- added: 2026-11-30
+
+Why: web, today: «Условная заявка №4: Ожидает» stayed in green under the form while the list beside it already said «Исполнена». The state in the reply of `POST /conditional-orders` is the state at that instant; a stop fires on the next trade, a second later. The message reads like a promise that it is waiting.
+
+Change `stops.placed` to ru «Условная заявка №{{id}} принята — что с ней сейчас, видно в списке.» / en «Conditional
+order #{{id}} accepted — its current state is in the list.» (web and mobile alike), and drop the `state` argument in
+`StopForm.tsx` and `StopTicket.tsx`. Nothing else.
+
+### AUTO-20261130-11 — Web margin: leverage starts at ×1, not at the maximum
+- status: todo
+- size: S
+- paths: `clients/web/src/marginDefaults.ts`, `clients/web/src/marginDefaults.test.ts`, `clients/web/src/components/Margin.tsx`
+- verify: `cd clients/web && npm ci && npx vitest run src/marginDefaults.test.ts && npm test`
+- expect: green; the test shows `defaultLeverage({ maxLeverage: 4 })` is 1 and `defaultLeverage({ maxLeverage: 1 })` is 1
+- source: docs/backlog/proposals/2026-11-30-user.md#4
+- added: 2026-11-30
+
+Why: `clients/web/src/components/Margin.tsx:14` `useState(instrument.maxLeverage)` — on AMBER the «Позиции с плечом» tab opens with ×4 already pressed and «Открыть позицию» one click away. Through the API, ×4 on 10 AMBER put down 1 248,62 SPARK and borrowed 3 738,37; the stop-out price was 436,26 against 498,45 — a 12% move closes it by force. A newcomer who opens the tab to look should not start at the riskiest setting.
+
+Decided without Aika: the default leverage; options ×1 / ×2 / the maximum (today). Chosen ×1, because the person then
+picks leverage on purpose and ×1 is the safest; undo by returning `instrument.maxLeverage` from `defaultLeverage`.
+Add `src/marginDefaults.ts` with `defaultLeverage(instrument)` returning 1 and use it in `Margin.tsx`. Import types
+only. Do not change `className` or `styles.css`.
+
+### AUTO-20261130-12 — Web margin: the preview of a short says the bank lends the coins, not SPARK
+- status: todo
+- size: S
+- paths: `clients/web/src/components/Margin.tsx`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`
+- verify: `cd clients/web && npm ci && npm test`
+- expect: green; a new key `margin.previewShort` exists in ru and en with `{{qty}}` and `{{base}}`, and `Margin.tsx` uses it when `side === 'SELL'`
+- source: docs/backlog/proposals/2026-11-30-user.md#5
+- added: 2026-11-30
+
+Why: `Margin.tsx` shows for both sides `margin.preview` «Обеспечение ≈ … SPARK, заём банка ≈ {{loan}} SPARK (объём ÷ плечо)». For a short the bank lends the base: the API answered position 2 (SELL 10 AMBER ×2) with `loanQuote: 0, loanBase: 10`, and the table row already shows «10 AMBER». The preview contradicts the row a second later.
+
+Add `margin.previewShort`: ru «Обеспечение ≈ {{collateral}} {{quote}}; банк даёт в долг {{qty}} {{base}}, вы их
+продаёте и потом возвращаете» / en «Collateral ≈ {{collateral}} {{quote}}; the bank lends you {{qty}} {{base}}, you
+sell them and give them back later». In `Margin.tsx` pick it when `side === 'SELL'` (qty = the typed quantity).
+
+### AUTO-20261130-13 — Web and mobile: «not open» and «not yours» do not say «заявка» about a deposit or a position
+- status: todo
+- size: S
+- paths: `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`
+- verify: `cd clients/web && npm ci && npm test && cd ../mobile && npm ci && npm test`
+- expect: green; `errors.NOT_OPEN` and `errors.NOT_OWNER` in all four files no longer contain «заявк» / «order»
+- source: docs/backlog/proposals/2026-11-30-user.md#6
+- added: 2026-11-30
+
+Why: through the API, closing savings deposit 1 a second time answered `NOT_OPEN`, closing another person's deposit `NOT_OWNER`; margin and paper positions use the same codes. Both clients show them through `t(\`errors.${code}\`)` (web `Savings.tsx:19`, `Margin.tsx:23`, `RealWorldPanel.tsx:38`; mobile `deposits.tsx:32`, `real.tsx:32`) as «Заявка уже не активна» / «Это не ваша заявка» — about a deposit I never called an order.
+
+Decided without Aika: per-screen keys or one neutral text? Options (a) neutral wording of the two codes; (b)
+`errors.deposit.NOT_OPEN` etc. per screen. Chosen (a): four strings, no code; undo by restoring the old strings.
+ru `NOT_OPEN` «Уже закрыто или исполнено — обновите список», `NOT_OWNER` «Это принадлежит другому счёту»; en «Already
+closed or done — refresh the list», «This belongs to another account».
+
+### AUTO-20261130-14 — Game: the trade plan says what ATR is, and the Anchor says what its limit is
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tools/test_plan_words.py`
+- verify: `python3 -m unittest discover -s game3d/tools -p 'test_*.py' && python3 game3d/tools/check_data.py`
+- expect: green; the new test checks that `PLAN_ATR` and `PLAN_ATR_NONE` in ru and en contain a plain explanation (ru «размах», en «range») and that `HALL_ANCHOR_DONE` / `HALL_ANCHOR_SET` keep their `%s` count
+- source: docs/backlog/proposals/2026-11-30-user.md#7
+- added: 2026-11-30
+
+Why: walking the first day: after provisions, Mara's plan is the second step. On day one the plan always shows `PLAN_ATR_NONE` «ATR ещё не готов — стоп на 2% ниже входа» (ATR needs 15 daily candles; the web said today «4 of 15»), and later `PLAN_ATR` «ATR(14) = %s; стоп предложен на 2 ATR ниже входа». The first thing a newcomer learns about ATR is that it is "not ready", and never what it is. Then the goal says «Поставь Якорь (стоп-лосс)», the button «Поставить стоп-лосс», and the result `HALL_ANCHOR_DONE` «Стоп-лимит поставлен на %s.» with `HALL_ANCHOR_SET` «стоп %s, лимит %s» — a second word and a second price nobody introduced.
+
+Change only the text, keep every `%s` / `%%`: `PLAN_ATR` ru «Средний дневной размах цены, ATR(14) = %s; стоп предложен
+на 2 таких размаха ниже входа» / en «Average daily price range, ATR(14) = %s; stop suggested 2 ranges under the entry»;
+`PLAN_ATR_NONE` ru «Средний дневной размах (ATR) появится после 15 торговых дней — пока стоп на 2% ниже входа» / en
+«The average daily range (ATR) appears after 15 trading days — until then the stop is 2% under the entry»;
+`HALL_ANCHOR_DONE` ru «Якорь брошен: стоп-лосс на %s (стоп-лимит: при срабатывании продаёт не дешевле лимита).» / en
+«Anchor dropped: stop-loss at %s (a stop-limit: when it fires it sells no lower than the limit).». Write the test in
+the style of `game3d/tools/test_moon_word.py`. No scene, shader or art changes.

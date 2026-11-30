@@ -94,7 +94,7 @@ class QueueTest(unittest.TestCase):
     def test_wip_limit_via_cli(self):
         import json, io, contextlib
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-            json.dump(state(*[(f"claude/x{i}", "open", False, ()) for i in range(3)]), f)
+            json.dump(state(*[(f"claude/x{i}", "open", False, ()) for i in range(b.MAX_OPEN_AGENT_PRS)]), f)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = b.main(["next", "--state", f.name])
@@ -133,8 +133,7 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(self.decide(snap(1, "claude/le-001", ci="pending"))[0], "NOTHING")
 
     def test_wip_limit(self):
-        prs = [snap(i, h, ci="pending") for i, h in enumerate(
-            ["claude/le-001", "claude/proposals-user-2026-12-03", "claude/summary-2026-12-03"])]
+        prs = [snap(i, f"claude/summary-2026-12-{10 + i:02d}", ci="pending") for i in range(b.MAX_OPEN_AGENT_PRS)]
         self.assertEqual(self.decide(*prs)[0], "WIP-LIMIT")
 
     def test_parked_and_foreign_prs_are_ignored(self):
@@ -571,6 +570,19 @@ class AutomergeTest(unittest.TestCase):
         self.assertFalse(merged)
         self.assertTrue(any(m == "PUT" and p.endswith("update-branch") for m, p, _ in calls))
         self.assertIn(("POST", "repos/o/r/actions/workflows/ci.yml/dispatches", {"ref": "claude/le-001"}), calls)
+
+    def test_behind_and_red_updates_branch(self):
+        b.POLL_DELAY = 0
+        merged, calls = self.run_one({
+            ("GET", "repos/o/r/pulls/7/files"): self.files,
+            ("GET", "repos/o/r/compare/main...abc1234"): {"behind_by": 3},
+            ("GET", "repos/o/r/commits/abc1234/check-runs"): {"check_runs": [
+                {"name": "test", "status": "completed", "conclusion": "failure", "completed_at": "t"}]},
+            ("GET", "repos/o/r/pulls/7"): {"head": {"sha": "def5678"}},
+        })
+        self.assertFalse(merged)
+        # behind wins over red CI: update the branch (rebase), do not just report "CI red"
+        self.assertTrue(any(m == "PUT" and p.endswith("update-branch") for m, p, _ in calls))
 
     def test_no_ci_up_to_date_dispatches_ci(self):
         _, calls = self.run_one({
