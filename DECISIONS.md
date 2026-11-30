@@ -923,6 +923,10 @@ Build and CI
   colour, newest-first reports, chart dividend marks, dividend status, insider side, dash for a missing amount and
   the localised name into `src/company.ts`. The screens show the same values. Not taken: adding day grouping or a
   next-event highlight (changes the screens). решено без Айки — отменяется так: add them in a new task.
+- LE-035: number format in the English design canvases S05–S08 — chosen: English style (`4,760.0`, `100,000 UKZT`)
+  to match `lang="en"`; strings without an exact match in `en.json` translated by hand (e.g. `Waiting`, `Triggered`,
+  `Submitted` follow `cstate.*`). Not taken: keeping the Russian `4 760,0`. Markup and styles are byte-for-byte the
+  originals except `lang` and text. «решено без Айки — отменяется так: replace the numbers in `S0[5-8]-*.en.dc.html`».
 - AUTO-20261128-11: the task extends `MarketStream.valid_trades`, which lives only in the unmerged LE-041 PR (#170,
   review passed). Chosen: build this branch on top of LE-041 (merge `origin/claude/le-041`) so the side check sits in
   the one validation rule, not a second copy on `main`. Not taken: a separate check in `dispatch` or `ladder.gd`
