@@ -41,6 +41,16 @@ class WebSocketTest {
                 .buildAsync(URI.create("ws://localhost:" + port + "/ws?token=" + b), new WebSocket.Listener() {
                     final StringBuilder buf = new StringBuilder();
 
+                    // Unbounded demand: the client drains the socket as fast as frames arrive, so it never applies
+                    // back-pressure. With per-message demand (request(1)) a CPU-starved listener on a loaded CI
+                    // runner reads slowly, the server's bounded send buffer fills, and the hub drops this client as
+                    // "too slow" (ConcurrentWebSocketSessionDecorator → MarketDataHub.write) — then the trade never
+                    // arrives. This test checks the contract, not the client's flow control, so demand it all.
+                    @Override
+                    public void onOpen(WebSocket w) {
+                        w.request(Long.MAX_VALUE);
+                    }
+
                     @Override
                     public CompletionStage<?> onText(WebSocket w, CharSequence data, boolean last) {
                         buf.append(data);
@@ -48,7 +58,6 @@ class WebSocketTest {
                             inbox.add(buf.toString());
                             buf.setLength(0);
                         }
-                        w.request(1);
                         return null;
                     }
                 }).get(5, TimeUnit.SECONDS);
