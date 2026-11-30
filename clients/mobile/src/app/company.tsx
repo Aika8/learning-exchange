@@ -9,6 +9,7 @@ import { Line } from '../components/Field';
 import { PriceChart } from '../components/PriceChart';
 import { TabBar } from '../components/TabBar';
 import { useFmt } from '../components/format';
+import { dividendMarks, dividendStatus, insiderSide, localName, orDash, pastReports as newestFirst, reportTone, surpriseTone } from '../company';
 
 /** Company card (M2b): key metrics, last report vs consensus, earnings calendar, gap-risk warning, insider trades, price chart with ex-dates. */
 export default function CompanyScreen() {
@@ -21,7 +22,7 @@ export default function CompanyScreen() {
   const instrument = useInstrument(id).data;
   const now = useClock().data?.now ?? 0;
   const ps = instrument?.priceScale ?? 2;
-  const m = (v: number | null | undefined) => (v == null ? '—' : f.money(v, ps));
+  const m = (v: number | null | undefined) => orDash(v, (x) => f.money(x, ps));
 
   if (!card.data) {
     return (
@@ -33,7 +34,7 @@ export default function CompanyScreen() {
   }
   const { company: co, name, gapWarning } = card.data;
   const r = co.lastReport;
-  const pastReports = co.reports.slice().sort((a, b) => b.ts - a.ts);
+  const pastReports = newestFirst(co.reports);
 
   return (
     <Screen
@@ -46,7 +47,7 @@ export default function CompanyScreen() {
         </>
       }
     >
-      <Title>{f.lang.startsWith('ru') ? name.ru : name.en}</Title>
+      <Title>{localName(name, f.lang)}</Title>
       <Caption>
         {t('company.subtitle')} · {co.instrument}
       </Caption>
@@ -77,11 +78,7 @@ export default function CompanyScreen() {
 
       <Title>{t('company.chart')}</Title>
       <Card>
-        <PriceChart candles={candles} priceScale={ps} exDates={co.dividends.flatMap((d) => [
-            { at: d.exDate, perShare: d.perShare, kind: 'ex' as const },
-            ...(d.recordDate != null ? [{ at: d.recordDate, perShare: d.perShare, kind: 'record' as const }] : []),
-            ...(d.payDate != null ? [{ at: d.payDate, perShare: d.perShare, kind: 'pay' as const }] : []),
-          ])} />
+        <PriceChart candles={candles} priceScale={ps} exDates={dividendMarks(co.dividends)} />
       </Card>
 
       <Title>{t('company.lastReport')}</Title>
@@ -96,7 +93,7 @@ export default function CompanyScreen() {
             </View>
             <Line label={t('company.eps')} value={`${m(r.eps)} / ${m(r.consensusEps)}`} />
             {co.surpriseBps != null && (
-              <Line label={t('company.surprise')} value={f.signed(co.surpriseBps)} color={co.surpriseBps >= 0 ? c.positive : c.negative} testID="co-surprise" />
+              <Line label={t('company.surprise')} value={f.signed(co.surpriseBps)} color={c[surpriseTone(co.surpriseBps)]} testID="co-surprise" />
             )}
             <Line label={t('company.revenue')} value={m(r.revenue)} />
             <Line label={t('company.netProfit')} value={m(r.netProfit)} />
@@ -123,7 +120,7 @@ export default function CompanyScreen() {
         <Caption>{t('company.pastReports')}</Caption>
         {pastReports.length === 0 && <Caption>{t('company.noReport')}</Caption>}
         {pastReports.map((p) => (
-          <Line key={p.ts} label={`${t('company.season', { season: p.season })} · ${f.date(p.ts)}`} value={`${m(p.eps)} / ${m(p.consensusEps)}`} color={p.eps >= p.consensusEps ? c.positive : c.negative} />
+          <Line key={p.ts} label={`${t('company.season', { season: p.season })} · ${f.date(p.ts)}`} value={`${m(p.eps)} / ${m(p.consensusEps)}`} color={c[reportTone(p)]} />
         ))}
       </Card>
 
@@ -134,7 +131,7 @@ export default function CompanyScreen() {
           <View key={d.exDate} testID="dividend-row" style={{ gap: 2, borderBottomWidth: 1, borderBottomColor: c.border, paddingBottom: 6 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Body bold num>{m(d.perShare)}</Body>
-              <Caption color={d.paid ? c.positive : c.warning}>{t(d.paid ? 'company.paid' : 'company.planned')}</Caption>
+              <Caption color={c[dividendStatus(d.paid).tone]}>{t(dividendStatus(d.paid).key)}</Caption>
             </View>
             <Line label={t('company.exDate')} value={f.when(d.exDate)} color={c.info} />
             <Line label={t('company.recordDate')} value={d.recordDate == null ? '—' : f.when(d.recordDate)} />
@@ -153,8 +150,8 @@ export default function CompanyScreen() {
             <Caption>
               {t(`role.${it.role}`)} · {f.date(it.ts)}
             </Caption>
-            <Caption color={it.side === 'BUY' ? c.bid : c.ask}>
-              {t(it.side === 'BUY' ? 'company.insiderBuy' : 'company.insiderSell')} {it.qty} × {m(it.price)}
+            <Caption color={c[insiderSide(it.side).tone]}>
+              {t(insiderSide(it.side).key)} {it.qty} × {m(it.price)}
             </Caption>
           </View>
         ))}

@@ -5479,3 +5479,560 @@ Why: `backend/app/src/main/java/app/review/SessionMistakes.java:28` — calls th
 In `SessionMistakes.find`, call `TradingMistakes.find(events, instruments, accountId, from, to, dayMillis, List.of(),
 TradingMistakes.afterLossWindow(dayMillis))` with `dayMillis = market.savingsProduct().dayMillis()`. Add a new test
 for it; do not change existing ones.
+
+### AUTO-20261127-1 — Assistant: «А что такое спред?» and «Can you explain spread?» are term questions again
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/TermQuestionLeadInTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test (`а что такое спред?`, `скажи, что такое спред?`, `Объясните, пожалуйста, что такое спред`, `объясните спред`, `So what is a spread?`, `Can you explain spread?` all get the glossary definition) failed before the fix; `TermQuestionShapeTest` and the other existing tests stay green unchanged
+- source: docs/backlog/proposals/2026-11-27-analyst.md#1
+- added: 2026-11-27
+- priority: bug
+
+Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.java:23-25` — since LE-406 the question words must start the text (`[^\p{L}\p{N}]*` before them, matched with `matches()` at `:110-111`), so a one-word lead-in («а», «скажи», «so», «can you») or the polite «объясните» (the pattern has only «объясни» followed by a non-letter) makes `termAsked` empty and the person gets no definition. Before LE-406 (`.*?` in front) «а что такое спред?» was answered from the glossary — a regression of LE-406. Checked with the regex alone: none of the six examples above matches, while «что такое спред?» does. Решено без Айки: how to allow a lead-in; options (a) a fixed list of lead-in words, (b) any one or two words before the question words, (c) back to «anywhere»; chosen (a) because (b) and (c) bring back «…, объясни, как прошла сессия» cases LE-406 removed; undo by reverting this commit in `TemplateAssistant.java` and deleting `TermQuestionLeadInTest.java`.
+
+Read `TemplateAssistant.java` (`TERM_QUESTION`, `termAsked`, `looksLikeATerm`, `aboutMe`) and `TermQuestionShapeTest.java` first;
+the decision bullets LE-096 and LE-406 in `DECISIONS.md` say why the pattern is anchored.
+
+Write the new test first (same setup as `TermQuestionShapeTest`: `new TemplateAssistant(TemplateDefinitionTest.GLOSSARY)`)
+and see it fail. Then change `TERM_QUESTION` so that, after optional punctuation, zero or more lead-in words from a
+fixed list may come before the question words, each followed by spaces/punctuation: ru «а», «ну», «и», «так»,
+«скажи», «скажите», «подскажи», «подскажите», «пожалуйста», «объясните»; en «so», «and», «ok», «okay», «please»,
+«can you», «could you», «tell me». Add «объясните» to the question words too («объясните спред»). Keep the list a named
+constant with a one-line comment. Also add to the test that «Объясните, как прошла сессия» and «So what is my result?»
+still get no «I don't know that word» line (they must stay ordinary questions, as LE-406 wants). Do not change
+existing tests, `AdviceGuard` or the glossary. One bullet in `DECISIONS.md` under `## Backlog run (December 2026)`
+with the list and «решено без Айки — отменяется так: …».
+
+### AUTO-20261127-2 — ArchUnit: the engine also never reads ZonedDateTime/OffsetDateTime/LocalTime now, Math.random, ThreadLocalRandom, SecureRandom or UUID.randomUUID
+- status: todo
+- size: S
+- paths: `backend/app/src/test/java/app/arch/EngineMoreNondeterminismTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.arch.EngineMoreNondeterminismTest' --tests 'app.arch.EngineDeterminismTest'`
+- expect: green; the new rules list every source named here; temporarily adding `java.util.UUID.randomUUID()` to any `engine` class makes the new test red (check by hand, do not commit it)
+- source: docs/backlog/proposals/2026-11-27-analyst.md#2
+- added: 2026-11-27
+
+Why: `docs/backlog/tech-debt/2026-11-27-LE-013-2.md` (written as prose, so the intake cannot take it) — `backend/app/src/test/java/app/arch/EngineDeterminismTest.java:29-41` checks `Instant/LocalDate/LocalDateTime.now`, `Clock.system*`, `System.currentTimeMillis/nanoTime` and `new Random()` only; CLAUDE.md says the engine is deterministic (no `Instant.now()`) and intent 02 invariant 4 needs replay to give the same state. Today `grep` finds none of the other sources in `backend/engine/src/main/java`, so the rule is green from the start.
+
+Read `EngineDeterminismTest.java` first and copy its style (`@AnalyzeClasses(packages = "engine", importOptions =
+ImportOption.DoNotIncludeTests.class)`, `noClasses().that().resideInAPackage("engine..")`, the `owner + name("now")`
+pattern, a `because(...)`). New file only — `EngineDeterminismTest.java` is an existing test and is not changed.
+Rules: no call to `now` on `ZonedDateTime`, `OffsetDateTime`, `LocalTime`, `Year`, `YearMonth`, `MonthDay`; no call to
+`Math.random`, `StrictMath.random`; no call to `ThreadLocalRandom.current`; no constructor of `SecureRandom`; no call to
+`UUID.randomUUID`. A short class doc comment says it completes LE-013 and names the tech-debt file.
+
+### AUTO-20261127-3 — ArchUnit: money is never a double in the API DTOs and the bots either
+- status: todo
+- size: S
+- paths: `backend/app/src/test/java/app/arch/MoneyTypesAppAndBotsTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.arch.MoneyTypes*'`
+- expect: green; the new rule covers packages `app..` and `bots..` with the same money-name pattern as `MoneyTypesTest`; a temporary `double price` field in `app.web.Dto` makes it red (check by hand, do not commit)
+- source: docs/backlog/proposals/2026-11-27-analyst.md#3
+- added: 2026-11-27
+
+Why: CLAUDE.md «Money and prices are integer minor units (long); never double for money», but `backend/app/src/test/java/app/arch/MoneyTypesTest.java:20,34` analyses only `engine` and `application`. The JSON the clients read is built in `app.web` (`Dto`), and the bots (`backend/bots`) put prices on the book; neither is checked. Today `bots` has doubles only in non-money names (`activity`, `volatilityBps`, `skewPerUnit`, `marketShare`), so the rule is green from the start.
+
+Read `MoneyTypesTest.java` and the LE-014 bullet in `DECISIONS.md` first. Write a new test class (do not change
+`MoneyTypesTest`) with `@AnalyzeClasses(packages = {"app", "bots"}, importOptions = ImportOption.DoNotIncludeTests.class)`
+and the same rule: fields and record components whose name matches `(?i).*(price|amount|balance|fee|cash|qty|money).*`
+must not be `double`, `float`, `Double`, `Float` or `BigDecimal`, with an empty ratio allow-list map (one-line reason
+per future entry). If some field does match today, do not change main code: list it in the allow-list with the reason
+"existing, see tech debt" and add a tech-debt file in the proposal format (`docs/backlog/TECH-DEBT.md`).
+
+### AUTO-20261127-4 — ArchUnit: production code never calls the five-sim-minute overloads of TradingMistakes.find
+- status: todo
+- size: S
+- paths: `backend/app/src/test/java/app/arch/AfterLossWindowCallersTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.arch.AfterLossWindowCallersTest'`
+- expect: green; the rule names the two old overloads (6 and 7 parameters); temporarily switching `app.review.SessionMistakes` back to the 7-parameter call makes it red (check by hand, do not commit)
+- source: docs/backlog/proposals/2026-11-27-analyst.md#4
+- added: 2026-11-27
+
+Why: `backend/application/src/main/java/application/review/TradingMistakes.java:75-86` — LE-405 kept the old overloads with the default `AFTER_LOSS_WINDOW = 5 * SIM_MINUTE` (five bank days at `day-millis=60000`) so old tests stay green; the production call was fixed only afterwards by AUTO-20261126-11 (`backend/app/src/main/java/app/review/SessionMistakes.java:29`). Any new caller (AUTO-20261126-10 moves this call into a read model; LE-399 adds `measures`) that picks the shorter overload silently brings the five-day window back, and no test would notice.
+
+Read the LE-405 and AUTO-20261126-11 bullets in `DECISIONS.md` and `TradingMistakes.find` first. New ArchUnit test,
+`@AnalyzeClasses(packages = {"app", "application", "bots"}, importOptions = ImportOption.DoNotIncludeTests.class)`:
+no class other than `application.review.TradingMistakes` itself calls
+`TradingMistakes.find(List, List, String, long, long, long)` or `TradingMistakes.find(List, List, String, long, long, long, List)`
+(use `callMethod(TradingMistakes.class, "find", …parameter classes)`), `because` the default window is not one bank day
+(LE-405). Tests are not analysed, so the old tests keep using them. Do not change main code.
+
+### AUTO-20261127-5 — Assistant cache: an answer the template gave because Claude failed is not kept
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/CachingAssistant.java`, `backend/application/src/test/java/application/assistant/CachingAssistantKeepTest.java`, `backend/app/src/main/java/app/assistant/AssistantConfig.java`, `backend/app/src/test/java/app/assistant/AssistantCacheKeepWiringTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.CachingAssistant*' && ./gradlew :backend:app:test --tests 'app.assistant.*'`
+- expect: green; with a primary configured, a TEMPLATE answer that is not guarded is answered again by the delegate on the next identical call (the new test); with no primary every answer is cached as before; `CachingAssistantTest` stays green unchanged
+- source: docs/backlog/proposals/2026-11-27-analyst.md#5
+- added: 2026-11-27
+- depends: LE-350
+
+Why: LE-350 (`docs/backlog/QUEUE.md`, «put `CachingAssistant` outermost, around the `FallbackAssistant`») + `backend/application/src/main/java/application/assistant/FallbackAssistant.java:29` (a Claude failure returns the template answer) + `CachingAssistant.java:59-63` (every non-null answer is kept, no expiry): one network hiccup with a key set pins the template answer for that question until the account's numbers change, though Claude is back. LE-015's decision («a failed (exception) delegate call is not cached») meant the opposite. Решено без Айки: options (a) a keep-predicate on the cache, set by `AssistantConfig` when Claude is configured, (b) put the cache inside the fallback around Claude only (then guarded answers are not cached, against LE-015's tests), (c) leave it; chosen (a), the smallest change that keeps LE-015 and LE-350 as they are; undo by passing the keep-all predicate in `AssistantConfig`.
+
+Read `CachingAssistant`, `FallbackAssistant`, `AssistantConfig` (as LE-350 left it) and the LE-015 and LE-350 bullets
+in `DECISIONS.md` first. Add a constructor `CachingAssistant(Assistant delegate, int maxEntries, Predicate<Answer> keep)`;
+the existing constructors pass `a -> true`, so nothing changes for them. An answer is put into the cache only when
+`keep` holds. In `AssistantConfig`, when a Claude primary is built, pass
+`a -> a.source() == Assistant.Source.CLAUDE || a.guarded()`; with the template only, keep all. New tests only; do not
+change the `Assistant` port, `FallbackAssistant` or the contract. One bullet in `DECISIONS.md`.
+
+### AUTO-20261127-6 — Assistant cache: two identical questions at the same moment reach the delegate once
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/CachingAssistant.java`, `backend/application/src/test/java/application/assistant/CachingAssistantConcurrencyTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.CachingAssistant*'`
+- expect: green; the new test (two threads ask the same question with the same facts while the delegate is held on a latch; the delegate is called exactly once and both get the same answer) failed before the fix; `CachingAssistantTest` stays green unchanged
+- source: docs/backlog/proposals/2026-11-27-analyst.md#6
+- added: 2026-11-27
+
+Why: `backend/application/src/main/java/application/assistant/CachingAssistant.java:12` promises «the same question about the same numbers does not reach the delegate (the LLM) twice», but `:53-63` checks the map under the lock, releases it, calls the delegate and only then stores — a double tap in the mobile app or the web sends two requests and both go to the paid model. Решено без Айки: options (a) an in-flight map of `CompletableFuture` per key so the second caller waits for the first, (b) call the delegate under the cache lock (serialises every account's questions behind one slow LLM call), (c) change the comment; chosen (a); undo by reverting the commit in `CachingAssistant.java`.
+
+Read `CachingAssistant.java` and `CachingAssistantTest.java` first. Write the test first with a delegate that counts
+calls and waits on a `CountDownLatch` (no `Thread.sleep`; finish within a few seconds with timeouts on every wait).
+Then keep a `Map<Key, CompletableFuture<Answer>>` of calls in flight: the first caller for a key creates the future and
+calls the delegate outside the lock; others with the same key wait for it. On an exception or a `null` answer remove the
+in-flight entry and cache nothing (as now: the waiting caller gets the same exception or `null`). Different keys never
+wait for each other. LRU size and the key stay as they are. One bullet in `DECISIONS.md`.
+
+### AUTO-20261127-7 — Login with a Cyrillic name works: the dev token is ASCII
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/web/DevAuth.java`, `backend/app/src/test/java/app/DevAuthNonAsciiNameTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.DevAuthNonAsciiNameTest' --tests 'app.ContractTest' --tests 'app.WebSocketTest'`
+- expect: green; the new test logs in as «Асель», gets a token of ASCII characters only, and `GET /api/v1/me` with that token answers 200 with name «Асель»; a Latin name («Aika») still gets exactly `dev-acc-aika`
+- source: docs/backlog/proposals/2026-11-27-user.md#1
+- added: 2026-11-27
+- priority: bug
+
+Why: `POST /api/v1/auth/dev-login {"name":"Асель"}` answers 200 with `"token":"dev-acc-асель"`. A browser cannot put that in a header: `fetch` throws «Cannot convert argument to a ByteString … greater than 255» before the request leaves, so the mobile home shows «Добрый день, …» and «Сервер недоступен», and the web ticket says «Сервер недоступен — запущен ли make dev?» — while the server runs. `curl` with the same token gets `UNAUTHORIZED` «missing or unknown dev token». Nothing on the login screen says «Latin letters only», and a newcomer here has a Cyrillic name.
+
+Read `DevAuth.java` first. `tokenFor(accountId)` returns `PREFIX + URLEncoder.encode(accountId, UTF_8)`;
+`accountId(headerOrToken)` takes the part after `PREFIX`, decodes it with `URLDecoder.decode(…, UTF_8)` (an
+`IllegalArgumentException` from a broken `%` sequence → `Unauthorized`), then looks the account up as now. An ASCII
+id like `acc-aika` encodes to itself, so every existing token, journal and bot keeps working; account ids do not
+change (they stay `acc-асель`). The WebSocket hub (`MarketDataHub`) already URL-decodes the `?token=` value once
+and clients `encodeURIComponent` it, so the encoded token survives that path; do not change the hub. Clients and the
+contract are unchanged (the token is an opaque string). The new test is a `@SpringBootTest` like `ContractTest`:
+login «Асель», assert every char of the token is < 128, `GET /me` with it → 200; plus a unit check that
+`tokenFor("acc-aika")` is `dev-acc-aika`. In `DECISIONS.md`: «решено без Айки: Cyrillic names broke login; options
+(a) percent-encode the token, (b) refuse non-Latin names, (c) transliterate the id; chosen (a): no new refusal, ids and
+old tokens unchanged; undo by reverting DevAuth».
+
+### AUTO-20261127-8 — Depositing an asset nobody trades is refused
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/web/ApiController.java`, `backend/app/src/test/java/app/DepositUnknownAssetContractTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.DepositUnknownAssetContractTest' --tests 'app.ContractTest' --tests 'app.M2bContractTest' --tests 'app.M2cContractTest'`
+- expect: green; `POST /me/deposits {"asset":"USD","amount":100}` answers 404 `UNKNOWN_INSTRUMENT` and `/me` has no `USD` line; `{"asset":"SPARK",…}`, `SILK`, `FORGE`, `HBND` deposits still answer 200
+- source: docs/backlog/proposals/2026-11-27-user.md#2
+- added: 2026-11-27
+- priority: bug
+
+Why: on the API walk `POST /api/v1/me/deposits {"asset":"USD","amount":100}` answered 200 and `/me` then showed `{"asset":"USD","available":100}`; the statement lists «DEPOSIT USD 100». A newcomer who types the real currency they know now owns a balance no instrument can trade or sell — money that is there and useless, with no message.
+
+In `ApiController.deposit` (line ~59), before `market.deposit(…)`: if `body.asset()` is neither the `base` nor the
+`quote` of any of `market.instruments()`, throw the same rejection the controller uses for an unknown instrument
+(`UNKNOWN_INSTRUMENT`, mapped by `ApiErrors`). Do it in the web adapter, not in the engine: bots (`BotFactory`) and
+journal replay call `deposit` too, and must not change. No new problem code, so the contract and the clients stay
+as they are. The new test follows `M2bContractTest` (`call(...)` validated against `api/openapi.yaml`). In
+`DECISIONS.md`: «решено без Айки: which code for an unknown deposit asset; options UNKNOWN_INSTRUMENT / INVALID_AMOUNT
+/ a new UNKNOWN_ASSET; chosen UNKNOWN_INSTRUMENT: no contract change and the amount is not what is wrong; undo by
+removing the check».
+
+### AUTO-20261127-9 — Mobile: the order ticket shows what you have, and an old refusal goes away when you change the order
+- status: todo
+- size: S
+- paths: `clients/mobile/src/components/OrderTicket.tsx`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/ticket-available.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test finds `ticket.available` in ru and en and finds in `OrderTicket.tsx` that `setResult(null)` runs when the type, price or quantity changes
+- source: docs/backlog/proposals/2026-11-27-user.md#3
+- added: 2026-11-27
+
+Why: in the mobile ticket («Покупка SILK») I typed too much and got «Недостаточно средств». The ticket shows «Сумма ≈ 999 999,00 SPARK» but not what I have, so I did not know by how much I was over. Then I switched to «Рыночная» and lowered the amount to ≈ 101,96 SPARK — the red «Недостаточно средств» stayed under the new, affordable order until I sent it.
+
+In `OrderTicket.tsx`: under «Сумма» / «Комиссия» add one row `ticket.available` — ru «Доступно», en «Available» —
+with the available balance from the `['me']` query that the ticket's screen already loads (for a buy: the quote
+asset, e.g. SPARK; for a sell: the base asset, e.g. SILK), formatted like the other rows. Clear `result`
+(`setResult(null)`) whenever side, type, price or quantity change (`watch` is already there). Change no refusal text
+(that is LE-099 / AUTO-20261125-5 territory). The new test reads the files as text like `test/i18n.test.mjs` does.
+
+### AUTO-20261127-10 — Mobile: a filled order says how much was bought and where its price is
+- status: todo
+- size: S
+- paths: `clients/mobile/src/components/OrderTicket.tsx`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/ticket-placed.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test finds `ticket.placedFilled` in ru and en, each with `{{qty}}` and `{{asset}}`, and the ru text names «Выписк»
+- source: docs/backlog/proposals/2026-11-27-user.md#4
+- added: 2026-11-27
+
+Why: after a market buy the ticket said only «Заявка №55503: Исполнена». The first question of a newcomer is «what did I pay?»; the answer (1 × 101,96, комиссия 0,10, спред 0,11) is in «Выписка», two screens away, and nothing says so. The order the API returns has `filledQty` but no average price (`price` is 0 for a market order), so the ticket cannot show the price itself.
+
+When the placed order has `filledQty > 0`, show `ticket.placedFilled` instead of `ticket.placed`: ru «Заявка №{{id}}:
+{{status}} — {{qty}} {{asset}}. Цена, комиссия и спред — в Выписке.», en «Order #{{id}}: {{status}} — {{qty}}
+{{asset}}. Price, fee and spread are in the Statement.» (`qty` formatted with the instrument's `qtyScale`, `asset` =
+the base). An order with nothing filled keeps `ticket.placed`. Words only; no new navigation.
+
+### AUTO-20261127-11 — Game: while sailing, the goal says how to come back, not «sail out» again
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/goals.gd`, `game3d/i18n/strings.csv`, `game3d/tests/unit/test_goal_at_sea.gd`
+- verify: `make test-game3d && python3 game3d/tools/check_data.py`
+- expect: all GUT tests pass; the new test: `Goals.next(GameFlow.State.SAILING, {...})` has id `BACK_TO_PORT`, place "ship", action `GameFlow.State.PORT`, and `GOAL_BACK_TO_PORT` has ru and en
+- source: docs/backlog/proposals/2026-11-27-user.md#5
+- added: 2026-11-27
+- needs: godot
+
+Why: walking the first day, at the wheel the goal is `GOAL_SAIL_OR_STAY` «Реши у штурвала «Попутчика»: выйти в рейс или остаться в Гавани.» I choose to sail. Now I am at sea (`goals.gd` `_S.SAILING`) and the goal is the same sentence again — «выйти в рейс или остаться» — although I already went out. I would not know that the next step is to come back to port and then go to the Chronicler.
+
+In `goals.gd` append `BACK_TO_PORT` at the **end** of `enum Id` (do not reorder) and make `_S.SAILING` return
+`_goal(Id.BACK_TO_PORT, "ship", _S.PORT)`. Add `GOAL_BACK_TO_PORT` to `strings.csv`: ru «Ты в рейсе: время идёт,
+груз (позиция) остаётся открытым. Вернись к причалу у штурвала — вечером Летописец покажет итог дня.» / en «You are
+at sea: time passes and your cargo (position) stays open. Steer back to the pier — in the evening the Chronicler
+shows how the day went.» The first-day walk in `test_first_day.gd` still reaches the chronicle (the goal's action
+is PORT, as before). Text and goal logic only; nothing about how it is shown. Do not edit existing tests. Mark the
+text in `DECISIONS.md` as "copy draft, Aika reviews".
+
+### AUTO-20261127-12 — Game: the first-order goal says what an order is
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tools/test_first_order_words.py`
+- verify: `python3 -m unittest discover -s game3d/tools -p 'test_*.py' && python3 game3d/tools/check_data.py`
+- expect: green; the new test finds «сколько» and «цен» in ru `GOAL_FIRST_ORDER` and «how many» and «price» in en
+- source: docs/backlog/proposals/2026-11-27-user.md#6
+- added: 2026-11-27
+
+Why: `GOAL_FIRST_ORDER` «Поставь первую заявку на Лестнице (стакан заявок) в зале Биржи.» explains the Ladder but not «заявка» itself. As a newcomer I do not know that an order is «what to buy or sell, how many, at what price», so I would stand at the Ladder not knowing what to type.
+
+Change only that one row: ru «Поставь первую заявку (что купить или продать, сколько и по какой цене) на Лестнице
+(стакан заявок) в зале Биржи.» / en «Place your first order (what to buy or sell, how many, at what price) on the
+Ladder (order book) in the Exchange hall.» Do not name an instrument and do not say which side to take (no advice;
+LE-238 checks that hints never name an instrument). The test reads `strings.csv` with `csv.DictReader`, stdlib only.
+Log it in `DECISIONS.md` as "copy draft, Aika reviews".
+
+### AUTO-20261127-13 — Mobile: the currency account is not counted in «шт.»
+- status: todo
+- size: S
+- paths: `clients/mobile/src/app/home.tsx`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/home-currency.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test finds that the `balance-AMBER` row in `home.tsx` does not use `home.pcs`, and that ru and en `home.fxUnit` exist and name the real currency («доллар» / «dollar»)
+- source: docs/backlog/proposals/2026-11-27-user.md#7
+- added: 2026-11-27
+
+Why: on the home screen: «Валютный счёт — AMBER · 0 шт.» Money is not counted in pieces, and AMBER is not explained here; only the instrument list, two screens later, says «Валютная пара AMBER/SPARK (как USD/KZT)». Rule: the lore name always next to the real term.
+
+In `home.tsx` the AMBER row uses a new key `home.fxUnit`: ru «{{amount}} AMBER (учебный доллар)», en «{{amount}}
+AMBER (practice dollar)», with `amount` formatted like the other balances (not `home.pcs`). `home.pcs` stays for
+shares (SILK). Words only.
+
+### AUTO-20261127-14 — Mobile: the trade-journal example is not trader jargon
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/journal-placeholder.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test checks that `journal.whyPlaceholder` contains neither «пробой» nor «breakout» and is not empty in ru and en
+- source: docs/backlog/proposals/2026-11-27-user.md#8
+- added: 2026-11-27
+
+Why: the first thing in the ticket's «Дневник сделки» is the field «Почему вхожу» with the example «например, пробой диапазона» (en «e.g. breakout above the range»). A newcomer does not know what a range breakout is, and the example should show *how to write a reason*, not teach a trading signal.
+
+Change only `journal.whyPlaceholder`: ru «например, хочу проверить, как исполняется лимитная заявка», en «e.g. I want to
+see how a limit order gets filled». It names a learning reason, not a market signal, so it cannot read as advice.
+
+### AUTO-20261128-1 — Market data: a failing book snapshot or one broken client does not drop the tick's trades for everyone
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubTickFailureTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*' --tests 'app.WebSocketTest'`
+- expect: green; the new test (the core's `book(…)` throws for one instrument, and one subscriber's `sendMessage` throws an unchecked exception; after `onEvents(<one TradeExecuted>)` and one `tick()`, a second subscriber of `market.<instrument>.trades` still receives that trade and the owner's `account.<id>` nudge) failed before the fix; `BookThrottleTest` and `WebSocketTest` stay green unchanged
+- source: docs/backlog/proposals/2026-11-28-analyst.md#1
+- added: 2026-11-28
+- priority: bug
+
+Why: intent 02 invariant 2 («A trade is visible to every client within one market-data tick»). `backend/app/src/main/java/app/ws/MarketDataHub.java:149-216` — `tick()` first drains the whole inbox, then builds book snapshots (`market.book(instrument, 20)` at `:210`), and only after that broadcasts trades (`:216`) and nudges (`:217`). Any `RuntimeException` on the way (a book snapshot, JSON writing, or `ConcurrentWebSocketSessionDecorator`'s `SessionLimitExceededException`, which `write` at `:276` does not catch) is logged by `tickSafely` (`:141-145`) and the drained trades and nudges of that tick are gone for every client, never resent. The WebSocket flake of `docs/backlog/tech-debt/2026-11-27-LE-410-1.md` («the trade message is lost or never published») is this shape, though it is not proven to be this cause. Решено без Айки: how to keep a tick's trades; options (a) broadcast trades and nudges before the books, and catch per instrument / per client so one failure skips only itself, (b) put the drained events back into the inbox on failure (they would repeat to clients that already got them), (c) leave it; chosen (a): smallest, no message is sent twice; undo by reverting the commit in `MarketDataHub.java`.
+
+Read `MarketDataHub.java` and `WebSocketTest.java` first. In `tick()`: send trades and account nudges before the book section;
+wrap each instrument's book snapshot in its own `try/catch (RuntimeException)` that logs (warn) and goes on; in `write`
+catch `RuntimeException` as well as `IOException` and drop only that client (as today). Do not change the order or
+content of messages otherwise, the throttle, or the tick period. The new test lives in package `app.ws` (so it can call
+the package-private `tick()` and `stop()`; call `stop()` first so the scheduled tick does not race the manual one), builds
+the hub with a `java.lang.reflect.Proxy` of `TradingService` (`instruments()` → one instrument, `trades(…)` → empty,
+`book(…)` throws, `clock()` as needed) and two fake `WebSocketSession`s (Proxies: the first throws `SessionLimitExceededException` from `sendMessage`
+once it is subscribed, the second records every payload), subscribes both through
+`handleTextMessage`, then feeds one `Event.TradeExecuted` through `onEvents`. Do not change existing tests.
+
+### AUTO-20261128-2 — WebSocket: a Cyrillic name's token opens its own account channel, encoded or not
+- status: todo
+- size: S
+- paths: `backend/app/src/test/java/app/WebSocketNonAsciiTokenTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.WebSocketNonAsciiTokenTest' --tests 'app.DevAuthNonAsciiNameTest'`
+- expect: green; the new test logs in as «Асель», connects to `/ws?token=` twice (once with `URLEncoder.encode(token)`, as the clients' `encodeURIComponent` does, once with the raw ASCII token), subscribes to `account.acc-асель` and gets a snapshot, not an `UNAUTHORIZED` error; a subscribe to `account.acc-aika` on the same connection gets `UNAUTHORIZED`
+- source: docs/backlog/proposals/2026-11-28-analyst.md#2
+- added: 2026-11-28
+
+Why: AUTO-20261127-7 (`backend/app/src/main/java/app/web/DevAuth.java:27,41`) made the token percent-encoded and relies on the hub decoding `?token=` once more (`backend/app/src/main/java/app/ws/MarketDataHub.java:87`) before `DevAuth` decodes it again; its PR says «WebSocket hub, clients and contract unchanged», but `DevAuthNonAsciiNameTest` only covers REST, and `WebSocketTest.java:40` connects with ASCII tokens only. Nothing would notice if either decode went away (the account channel of every Cyrillic name would answer `UNAUTHORIZED` and the mobile nudges would stop).
+
+A `@SpringBootTest(webEnvironment = RANDOM_PORT)` like `WebSocketTest` (copy its connect and read helpers, do not
+change it). Log in through `POST /api/v1/auth/dev-login`, build both URIs, and read until the subscribe answer arrives
+(timeout 5 s). Test only; no production change is expected — if the test is red, say so in the PR and park.
+
+### AUTO-20261128-3 — ArchUnit: the application core and the bots never read the wall clock or unseeded randomness
+- status: todo
+- size: S
+- paths: `backend/app/src/test/java/app/arch/CoreDeterminismTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.arch.CoreDeterminismTest' --tests 'app.arch.EngineDeterminismTest'`
+- expect: green; the rules cover packages `application..` and `bots..`: no call of `now` on `java.time` types, no `Clock.system*`, `System.currentTimeMillis/nanoTime`, `new Random()` without a seed, `Math.random`, `ThreadLocalRandom`, `SecureRandom`, `UUID.randomUUID`; temporarily adding `System.currentTimeMillis()` to `application.ExchangeService` makes it red (check by hand, do not commit)
+- source: docs/backlog/proposals/2026-11-28-analyst.md#3
+- added: 2026-11-28
+
+Why: intent 02 invariant 4 («Replaying the journal from the start produces exactly the same state») and DECISIONS.md LE-401 («never the wall clock») need more than the engine to be deterministic: `application` builds the commands and read models that are replayed, the bots decide what to send from the sim clock. `backend/app/src/test/java/app/arch/EngineDeterminismTest.java:29-46` and the queued AUTO-20261127-2 check `engine..` only. Today `grep -rn "Instant.now\|currentTimeMillis\|nanoTime\|new Random()\|Math.random\|UUID.randomUUID" backend/application/src/main backend/bots/src/main` finds nothing, so the rule is green from the start.
+
+Copy the style of `EngineDeterminismTest` (`callMethodWhere(target(owner(assignableTo(…))).and(target(name(…))))`).
+If a class in those packages legitimately needs one of these (none today), it is a finding for the PR description, not
+an exclusion. New file only.
+
+### AUTO-20261128-4 — Web: the generated API types of both clients match api/openapi.yaml
+- status: todo
+- size: S
+- paths: `clients/web/src/api/schema.test.ts`
+- verify: `cd clients/web && npm test`
+- expect: green; the new test generates the types from `api/openapi.yaml` with `openapi-typescript` (already a devDependency, 7.13.0) and finds them equal to `clients/web/src/api/schema.d.ts` and `clients/mobile/src/api/schema.d.ts`; temporarily adding a property to a schema in `api/openapi.yaml` without `make gen-api` makes it red (check by hand, do not commit)
+- source: docs/backlog/proposals/2026-11-28-analyst.md#4
+- added: 2026-11-28
+
+Why: CLAUDE.md «Contract changes go to `api/*.yaml` first; clients are generated, never hand-edit generated code», but nothing checks it: `make test` (`Makefile:6`) and CI never run `gen-api` (`Makefile:95-97`) or compare its output. A contract edit that forgets `make gen-api`, or a hand edit of `schema.d.ts`, passes every gate. Checked today: `npx openapi-typescript ../../api/openapi.yaml` output equals both files byte for byte, so the test is green from the start.
+
+Use the library API (`openapiTS(new URL('../../../../api/openapi.yaml', import.meta.url))` and `astToString`), compare
+to the two files read with Vite's `?raw` import (the web client has no Node typings, so `node:fs` breaks `tsc -b`; see
+DECISIONS.md LE-099). The CLI output starts with a banner comment the API does not print: compare after stripping the
+leading comment block, or prepend the same banner — whichever makes today's files equal. Do not touch `package.json`
+or any config file.
+
+### AUTO-20261128-5 — Web: ru and en have the same placeholders and complete plural forms
+- status: todo
+- size: S
+- paths: `clients/web/src/i18n/placeholders.test.ts`
+- verify: `cd clients/web && npm test`
+- expect: green; for every key the set of `{{name}}` placeholders in `src/i18n/ru.json` equals the one in `en.json`, and wherever a key has a plural suffix ru has `_one/_few/_many/_other` and en `_one/_other`; renaming a placeholder in one locale by hand makes it red (do not commit)
+- source: docs/backlog/proposals/2026-11-28-analyst.md#5
+- added: 2026-11-28
+
+Why: LE-028 added exactly this check for mobile only (`clients/mobile/test/i18n-placeholders.test.mjs`); the web catalogue check `clients/web/src/i18n/keys.test.ts:13-21` compares keys and empty values, not placeholders, though web has 37 `{{…}}` values in each locale. A placeholder renamed in one language shows a raw `{{amount}}` to that language's users. Checked today: no web key differs, so it is green from the start.
+
+Mirror the mobile test's logic in vitest, importing the JSON like `keys.test.ts` does. New file only.
+
+### AUTO-20261128-6 — Mobile: an asset's decimals live in one place and agree with the server
+- status: todo
+- size: S
+- paths: `clients/mobile/src/app/home.tsx`, `clients/mobile/test/asset-scale.test.mjs`
+- verify: `cd clients/mobile && npm test`
+- expect: green; `home.tsx` has no `SCALE` table of its own and uses `scaleOf` from `src/statement.ts`; the new test reads `backend/app/src/main/java/app/web/Dto.java`, parses its `SCALE = Map.of(…)` and checks that `scaleOf(asset)` equals the server's number for every asset there, and that every asset in the mobile `SCALE` is in the server map
+- source: docs/backlog/proposals/2026-11-28-analyst.md#6
+- added: 2026-11-28
+
+Why: LE-030 moved the statement's `SCALE` into `clients/mobile/src/statement.ts:9`, but `clients/mobile/src/app/home.tsx:12` keeps a second copy, and both are hand copies of `backend/app/src/main/java/app/web/Dto.java:26` (which also has `FORGE`, `HBND`, `GBND`). If the server changes one scale, the home balance and the statement disagree with the server by a factor of 10ⁿ — a money display bug no test sees. Решено без Айки: where the one table lives; options (a) keep it in `statement.ts` (LE-030 put it there; its existing test already pins `scaleOf`), (b) a new `src/assets.ts` (would also touch `statement.ts` and its frozen test's import), (c) read `qtyScale`/`priceScale` from `/instruments` (bigger, needs a query on home); chosen (a); undo by restoring the `SCALE` line in `home.tsx`.
+
+Read `home.tsx` and `statement.ts`. Replace `SCALE[asset] ?? 0` in `home.tsx` with `scaleOf(asset)`; nothing else on
+the screen changes. The test reads `Dto.java` with `node:fs` relative to the test file and parses
+`"NAME", <int>` pairs from the `SCALE = Map.of(` line. Do not change `statement.ts` or the existing tests.
+
+### AUTO-20261128-7 — Web: an asset's decimals agree with the server
+- status: todo
+- size: S
+- paths: `clients/web/src/components/Balances.tsx`, `clients/web/src/components/assetScale.ts`, `clients/web/src/components/assetScale.test.ts`
+- verify: `cd clients/web && npm test`
+- expect: green; `Balances.tsx` uses `scaleOf` from the new `assetScale.ts`; the test reads `backend/app/src/main/java/app/web/Dto.java` through Vite's `?raw` import, parses its `SCALE = Map.of(…)` and checks `scaleOf` against every asset there
+- source: docs/backlog/proposals/2026-11-28-analyst.md#7
+- added: 2026-11-28
+
+Why: `clients/web/src/components/Balances.tsx:5` is a third hand copy of `backend/app/src/main/java/app/web/Dto.java:26` (see the mobile proposal above); nothing ties them together, so a changed scale shows balances off by 10ⁿ on the web.
+
+`assetScale.ts`: `export const SCALE` (the same three assets as today) and `export function scaleOf(asset)` (unknown → 0).
+Leave `Savings.tsx` (SPARK only, a constant 2) as it is. `?raw` of a file outside `clients/web` may need the path
+`../../../../backend/…` from `src/components`; if Vite refuses a file outside the root, compare against a copy of the
+numbers in the test and say so in the PR. Do not touch any config file.
+
+### AUTO-20261128-8 — Health: the event count stays right when the journal is read again after appends
+- status: todo
+- size: S
+- paths: `backend/app/src/test/java/app/HealthCountAfterReviewTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.HealthCountAfterReviewTest' --tests 'app.HealthContractTest'`
+- expect: green; the new test (in-memory journal) logs in, places an order, calls `GET /api/v1/session-review`, places another order, and after each step `GET /api/v1/health` `journalEvents` equals the size of the journal bean's `readAll()`
+- source: docs/backlog/proposals/2026-11-28-analyst.md#8
+- added: 2026-11-28
+
+Why: `backend/app/src/main/java/app/journal/CountingJournal.java:30-35` *sets* the count on every `readAll()`, and since LE-058 `backend/app/src/main/java/app/review/SessionMistakes.java:29` calls `journal.readAll()` on every session review — so the count is no longer "replay at start plus appends" as the class comment (`:13`) says, but whatever the last full read saw. Correct today; nothing pins it, and a change of `readAll` to `addAndGet` (it reads like an increment) would double-count after the first review. `HealthContractTest` checks only the shape and the count after start.
+
+`@SpringBootTest` with `exchange.journal=memory` like `HealthContractTest` (read it first; do not change it). Inject
+the `CountingJournal` bean to compare. Test only.
+
+### AUTO-20261127-15 — Give the mobile screens one balance lookup
+- status: todo
+- size: S
+- paths: `clients/mobile/src/balances.ts`, `clients/mobile/src/fx.ts`, `clients/mobile/src/app/deposits.tsx`, `clients/mobile/src/app/fx.tsx`, `clients/mobile/src/app/home.tsx`, `clients/mobile/src/app/plan.tsx`, `clients/mobile/src/app/instrument.tsx`, `clients/mobile/test/balances.test.mjs`
+- verify: `cd clients/mobile && npm test`
+- expect: green; `grep -rn "balances.find" clients/mobile/src/app` prints nothing
+- source: docs/backlog/tech-debt/2026-11-28-LE-031-1.md#1
+- added: 2026-11-27
+
+Why: `clients/mobile/src/app/home.tsx:20`, `plan.tsx:44`, `instrument.tsx:30` — each screen finds a balance by asset inline; LE-031 put `availableOf` in `src/fx.ts` (its paths allowed nothing shared), so the deposits screen imports a balance helper from the FX module; found by LE-031, executor, 2026-11-28
+
+Move `availableOf` from `src/fx.ts` to a new `src/balances.ts` (import-free, like `src/finance.ts`), add a variant
+that returns the whole balance row if home/plan/instrument need more than `available`, and call it from every screen
+instead of `me.balances.find(...)`. Do not change what the screens show.
+
+### AUTO-20261127-16 — Market data: close the session of a client the hub drops, so it reconnects
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubDropClosesTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*' --tests 'app.WebSocketTest'`
+- expect: green; the new test (a fake session whose `sendMessage` throws `SessionLimitExceededException` after subscribing; after one trade and `tick()`, its `close(…)` was called, e.g. with `CloseStatus.SESSION_NOT_RELIABLE`) failed before the fix; existing tests unchanged
+- source: issue#157#1
+- added: 2026-11-27
+- priority: bug
+
+Why: `backend/app/src/main/java/app/ws/MarketDataHub.java:283` — `write` only does `clients.remove(...)` on a send failure and never closes the session. After `ConcurrentWebSocketSessionDecorator` hits its buffer/time limit (`SessionLimitExceededException`, caught here since AUTO-20261128-1) the socket stays open, so the browser/app never gets `onclose`, never reconnects, and silently stops receiving trades and books (intent 02 invariant 2). Found by AUTO-20261128-1, reviewer, 2026-11-28.
+
+In `write`, after removing the client, close its session with `CloseStatus.SESSION_NOT_RELIABLE` inside its own `try/catch` (ignore any failure of the close). Do not change what is sent or the throttle. Test in package `app.ws` with `Proxy` fakes like `MarketDataHubTickFailureTest`, recording calls to `close`.
+
+### AUTO-20261128-9 — MarketDataHub.write: serialize outside the send-failure catch
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*' --tests 'app.WebSocketTest'`
+- expect: green; a new test with a payload whose serialization throws shows that the session is not closed or dropped (the failure is logged or propagates as a tick failure), and the test failed before the fix; existing tests unchanged
+- source: issue#163#1
+- added: 2026-11-28
+
+Why: `MarketDataHub.java:275` calls `json.writeValueAsString(payload)` inside `try { … } catch (IOException | RuntimeException e)`, which drops and (since AUTO-20261127-16) closes the client. A Jackson exception is a RuntimeException, so one DTO that fails to serialize would close every subscriber of that channel, again on each resubscribe (a reconnect loop), and the cause would be logged only at debug level. Serialize once before the try, so that only send failures drop a client. Found by the AUTO-20261127-16 deep reviewer, 2026-11-29.
+
+### AUTO-20261128-10 — Place the English canvases S05–S08 on the design canvas
+- status: todo
+- size: S
+- paths: `docs/design/canvas/canvas.json`, `clients/mobile/test/canvas-en.test.mjs`
+- verify: `cd clients/mobile && node --test test/canvas-en.test.mjs`
+- expect: green, with a new check that every `*.en.dc.html` has a board in `canvas.json`
+- source: issue#165#1
+- added: 2026-11-28
+
+Why: `docs/design/canvas/canvas.json` — boards list only `S05-Orders.dc.html` … `S08-Statement.dc.html`; the English copies added by LE-035 (PR #164) have no board, so they are not visible on the canvas next to their Russian originals; found by LE-035, reviewer, 2026-11-29
+
+Add a board for each `S0[5-8]-*.en.dc.html` in `canvas.json` (same `w`/`h` as the Russian board, placed next to it without overlapping other boards, title like `5 · Orders and stops (EN)`), and extend `canvas-en.test.mjs` with a check that every `*.en.dc.html` has an entry in `boards`. Do not change the Russian files or other boards' content.
+
+### AUTO-20261128-11 — Drop trades without an aggressor side before the 2D tape draws them
+- status: todo
+- size: S
+- paths: `game/scripts/market_stream.gd`, `game/tests/unit/test_trade_side_edges.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test (a trade without `aggressorSide`, or with a value other than BUY/SELL, is dropped with a warning) failed before the fix
+- source: issue#171#1
+- added: 2026-11-28
+- priority: bug
+
+Why: `game/scripts/ladder.gd:340` reads `t["aggressorSide"]` without checking it, and `MarketStream.valid_trades` (LE-041) checks only price and qty. A trade frame without the key passes validation and raises a script error when the tape is drawn. Found by the LE-041 reviewer (dim=task), 2026-11-29.
+
+In `valid_trades`, also require `aggressorSide` to be the string `BUY` or `SELL` (Trade in api/openapi.yaml). Otherwise drop the trade with `push_warning`. Add a new GUT test file; do not change existing tests.
+
+### AUTO-20261128-12 — Drop malformed book levels instead of erroring in the 2D game
+- status: todo
+- size: S
+- paths: `game/scripts/book_model.gd`, `game/tests/unit/test_book_model_edges.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test (a level without `qty`, a level with a string price) failed before the fix
+- source: docs/backlog/tech-debt/2026-11-29-LE-041-1.md#1
+- added: 2026-11-28
+- priority: bug
+
+Why: `game/scripts/book_model.gd:28` — `_levels` reads `l["price"]`, `l["qty"]`, `l["orders"]` without checking they exist or are numbers, so a malformed level raises a script error instead of being skipped; LE-041 hardened `market_stream.gd` but could not touch `book_model.gd` (outside its paths); found by LE-041, executor, 2026-11-29
+
+In `_levels`, skip (and `push_warning`) a level that is not a Dictionary with numeric `price`, `qty` and `orders`;
+keep the int conversion. Add a new GUT test file; do not change existing tests.
+
+### AUTO-20261128-13 — Treat a null or non-numeric `ts` / `lastPrice` in a 2D book snapshot as absent instead of erroring
+- status: todo
+- size: S
+- paths: `game/scripts/book_model.gd`, `game/tests/unit/test_book_snapshot_fields.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test (a snapshot with `"ts": null`, one with `"lastPrice": {}`, one with `"lastPrice": "x"`) failed before the fix
+- source: issue#176#1
+- added: 2026-11-28
+- priority: bug
+
+Why: `game/scripts/book_model.gd:19-21` — `from_snapshot` calls `int(lp)` for any non-null `lastPrice` and `int(data.get("ts", 0))` for `ts` without checking they are numbers, so a malformed snapshot raises "Nonexistent 'int' constructor" instead of falling back; AUTO-20261128-12 hardened only the levels; found by AUTO-20261128-12, reviewer, 2026-11-29
+
+In `from_snapshot`, use `last_price = int(lp)` only when `lp` is an int or float, otherwise -1; use `ts = int(v)` only when
+`ts` is an int or float, otherwise 0; `push_warning` on a present but non-numeric value. Add a new GUT test file; do not
+change existing tests.
+
+### AUTO-20261128-14 — Guard the 2D order form's notional and fee against int64 overflow
+- status: todo
+- size: S
+- paths: `game/scripts/order_draft.gd`, `game/scripts/money.gd`, `game/tests/unit/test_order_draft_overflow.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test (draft with qty 999999999999999999 at price 99999999.99) failed before the fix
+- source: issue#179#1
+- added: 2026-11-28
+- priority: bug
+
+Why: `game/scripts/order_draft.gd` `notional()` / `_spend()` and `game/scripts/money.gd:42` multiply in int64 without a check; `Money.parse` accepts up to 18 digits, so price × qty wraps (probe: 3477988010393345025) and `game/scripts/ladder.gd:311-313` shows a fee preview from the wrapped number; the balance check can also pass or fail wrongly. Found by LE-042, reviewer, 2026-11-29
+
+Make the draft invalid (a reason such as "qty" or a new "too_large") when price × qty (and × fee_bps) would exceed int64, the way the engine rejects such an order with INVALID_ORDER; then `notional()` returns -1 and no preview is shown. Add a test that fails before the fix.
+
+### AUTO-20261129-1 — 2D game: the market stream opens again after the server closes it
+- status: todo
+- size: S
+- paths: `game/scripts/market_stream.gd`, `game/tests/unit/test_stream_reopen.gd`
+- verify: `make test-game`
+- expect: green; the new test shows that a stream closed by the server (not by `close()`) is opened again with the same token and channels after about a second, re-sends every subscribe, and that one closed by `close()` stays closed
+- source: docs/backlog/proposals/2026-11-29-analyst.md#1
+- added: 2026-11-29
+- priority: bug
+
+Why: since AUTO-20261127-16 the hub closes a client it drops «so it reconnects» (`backend/app/src/main/java/app/ws/MarketDataHub.java:281-286`), and web and mobile do reconnect (`clients/web/src/api/socket.ts:50-51`, same in `clients/mobile/src/api/socket.ts`). The 2D game does not: on `STATE_CLOSED` `game/scripts/market_stream.gd:49-50` sets `_ws = null` and nothing ever calls `open` again (`game/scripts/ladder.gd:75` opens once). A dropped game shows «offline» until the scene is reloaded, so intent 02 invariant 2 («a trade is visible to every client within one market-data tick») fails for it for good.
+
+Read `game/scripts/market_stream.gd` and the two `socket.ts` files first. In `market_stream.gd` remember the last
+token and channels given to `open`, and a flag «closed on purpose» that `close()` sets and `open()` clears. When
+`_process` sees `STATE_CLOSED` and the flag is not set, keep the token and channels and schedule a new `open` about
+1 s later (a plain countdown in `_process` using `_delta`, no Timer node, so a test can drive it by calling
+`_process(0.5)` twice); `open` already clears `_sent`, so every channel is subscribed again. Keep the decision in a
+small static function (for example `static func should_reopen(closed_on_purpose: bool) -> bool`) and a method that
+advances the countdown, so the GUT test can check them without a server: closed by the server → reopened after
+1 s with the same channels; closed by `close()` → never reopened; `connection_changed(false)` is still emitted once.
+Do not change `ladder.gd` or any other file. Add one bullet to `DECISIONS.md` (1 s fixed delay, same as web/mobile;
+no backoff).
+
+### AUTO-20261129-2 — 2D game: a trade whose price or quantity is not a whole number is dropped, not truncated
+- status: todo
+- size: S
+- paths: `game/scripts/market_stream.gd`, `game/tests/unit/test_trade_whole_numbers.gd`
+- verify: `make test-game`
+- expect: green; the new test shows a trade with price `10150.5` or qty `1.5` is dropped with a warning (it was kept as `10150` / `1` before), `10150.0` and `10150` both pass as int `10150`, and the other trades of the same message still pass
+- source: docs/backlog/proposals/2026-11-29-analyst.md#2
+- added: 2026-11-29
+- priority: bug
+
+Why: `game/scripts/market_stream.gd:122-123` turns `price` and `qty` into `int(...)`, which truncates. Prices are integer minor units (CLAUDE.md «Money and prices are integer minor units»; `Trade` in `api/openapi.yaml` has integer `price`/`qty`), so a fractional value is a broken frame. Today `0.5` becomes `0` and is dropped by the `<= 0` rule, but `10150.7` becomes `10150` and is drawn on the tape at the wrong price — the same kind of frame LE-041 and AUTO-20261128-11 drop.
+
+In `valid_trades`, before the `int(...)`, drop the trade with `push_warning` when `price` or `qty` is a float whose
+value is not whole (`v is float and v != floor(v)`). A whole float (JSON gives `10150.0`) stays allowed. Do not
+touch the `aggressorSide` rule or other fields. The new GUT file follows `game/tests/unit/test_trade_side_edges.gd`
+(same helpers, `MarketStream.valid_trades` called directly). Note the rule in the doc comment of `valid_trades`.
+
+### AUTO-20261129-3 — Market data: a client the hub drops is logged at WARN with its cause
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubDropLogTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*'`
+- expect: green; the new test (Spring Boot's `OutputCaptureExtension`) shows one `WARN` line naming the session id and the exception class when a send fails, and no WARN when every send works
+- source: docs/backlog/proposals/2026-11-29-analyst.md#3
+- added: 2026-11-29
+
+Why: the `WebSocketTest` flake (`backend/app/src/test/java/app/WebSocketTest.java:110`, tech debt `docs/backlog/tech-debt/2026-11-27-LE-410-1.md`) parked six PRs on 2026-11-28 (`docs/backlog/summaries/2026-11-28.md`), and its note suspects the trade message «is lost … for this subscriber». A dropped client is exactly that, but `MarketDataHub.java:279` logs the drop at `debug`, so the CI log of a failing run cannot say whether it happened. A WARN line turns the next CI failure into evidence; it changes no behaviour.
+
+Change only the log call in `write` (`log.debug("dropping client …")`) to `log.warn` with the session id and
+`e.toString()`; do not log the payload. If AUTO-20261128-9 has already moved serialization out of that `try`,
+keep its shape and change only the log level. The new test builds the hub like
+`backend/app/src/test/java/app/ws/MarketDataHubDropClosesTest.java` (Proxy core and Proxy session whose
+`sendMessage` throws after subscribing) and asserts on the captured output. Do not touch `WebSocketTest` or any
+existing test. One bullet in `DECISIONS.md`: why WARN (a drop is rare and is the first thing to look for in the flake).

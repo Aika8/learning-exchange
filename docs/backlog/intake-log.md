@@ -26,3 +26,47 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261126-9 ← docs/backlog/proposals/2026-11-26-user.md#6 «Mobile: ru and en name the same thing, and the currency tab is not called «Exchange»»
 - accepted: AUTO-20261126-10 ← issue#113#1 «Session review and its mistakes come from one sequencer call»
 - accepted: AUTO-20261126-11 ← docs/backlog/tech-debt/2026-11-27-LE-405-1.md#1 «Make the session review use the one-bank-day "after a loss" window»
+
+## 2026-11-27
+- accepted: AUTO-20261127-1 ← docs/backlog/proposals/2026-11-27-analyst.md#1 «Assistant: «А что такое спред?» and «Can you explain spread?» are term questions again»
+- accepted: AUTO-20261127-2 ← docs/backlog/proposals/2026-11-27-analyst.md#2 «ArchUnit: the engine also never reads ZonedDateTime/OffsetDateTime/LocalTime now, Math.random, ThreadLocalRandom, SecureRandom or UUID.randomUUID»
+- accepted: AUTO-20261127-3 ← docs/backlog/proposals/2026-11-27-analyst.md#3 «ArchUnit: money is never a double in the API DTOs and the bots either»
+- accepted: AUTO-20261127-4 ← docs/backlog/proposals/2026-11-27-analyst.md#4 «ArchUnit: production code never calls the five-sim-minute overloads of TradingMistakes.find»
+- accepted: AUTO-20261127-5 ← docs/backlog/proposals/2026-11-27-analyst.md#5 «Assistant cache: an answer the template gave because Claude failed is not kept»
+- accepted: AUTO-20261127-6 ← docs/backlog/proposals/2026-11-27-analyst.md#6 «Assistant cache: two identical questions at the same moment reach the delegate once»
+- accepted: AUTO-20261127-7 ← docs/backlog/proposals/2026-11-27-user.md#1 «Login with a Cyrillic name works: the dev token is ASCII»
+- accepted: AUTO-20261127-8 ← docs/backlog/proposals/2026-11-27-user.md#2 «Depositing an asset nobody trades is refused»
+- accepted: AUTO-20261127-9 ← docs/backlog/proposals/2026-11-27-user.md#3 «Mobile: the order ticket shows what you have, and an old refusal goes away when you change the order»
+- accepted: AUTO-20261127-10 ← docs/backlog/proposals/2026-11-27-user.md#4 «Mobile: a filled order says how much was bought and where its price is»
+- accepted: AUTO-20261127-11 ← docs/backlog/proposals/2026-11-27-user.md#5 «Game: while sailing, the goal says how to come back, not «sail out» again»
+- accepted: AUTO-20261127-12 ← docs/backlog/proposals/2026-11-27-user.md#6 «Game: the first-order goal says what an order is»
+- accepted: AUTO-20261127-13 ← docs/backlog/proposals/2026-11-27-user.md#7 «Mobile: the currency account is not counted in «шт.»»
+- accepted: AUTO-20261127-14 ← docs/backlog/proposals/2026-11-27-user.md#8 «Mobile: the trade-journal example is not trader jargon»
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-27-LE-410-1.md#1 «Make WebSocketTest's trade message arrive reliably (the flake is back)»: not size S
+
+## 2026-11-28
+- accepted: AUTO-20261128-1 ← docs/backlog/proposals/2026-11-28-analyst.md#1 «Market data: a failing book snapshot or one broken client does not drop the tick's trades for everyone»
+- accepted: AUTO-20261128-2 ← docs/backlog/proposals/2026-11-28-analyst.md#2 «WebSocket: a Cyrillic name's token opens its own account channel, encoded or not»
+- accepted: AUTO-20261128-3 ← docs/backlog/proposals/2026-11-28-analyst.md#3 «ArchUnit: the application core and the bots never read the wall clock or unseeded randomness»
+- accepted: AUTO-20261128-4 ← docs/backlog/proposals/2026-11-28-analyst.md#4 «Web: the generated API types of both clients match api/openapi.yaml»
+- accepted: AUTO-20261128-5 ← docs/backlog/proposals/2026-11-28-analyst.md#5 «Web: ru and en have the same placeholders and complete plural forms»
+- accepted: AUTO-20261128-6 ← docs/backlog/proposals/2026-11-28-analyst.md#6 «Mobile: an asset's decimals live in one place and agree with the server»
+- accepted: AUTO-20261128-7 ← docs/backlog/proposals/2026-11-28-analyst.md#7 «Web: an asset's decimals agree with the server»
+- accepted: AUTO-20261128-8 ← docs/backlog/proposals/2026-11-28-analyst.md#8 «Health: the event count stays right when the journal is read again after appends»
+- accepted: AUTO-20261127-15 ← docs/backlog/tech-debt/2026-11-28-LE-031-1.md#1 «Give the mobile screens one balance lookup»
+- not taken (not a small checkable task): issue#155#1 «Mobile: one helper for "is the locale Russian"»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261127-16 ← issue#157#1 «Market data: close the session of a client the hub drops, so it reconnects»
+- accepted: AUTO-20261128-9 ← issue#163#1 «MarketDataHub.write: serialize outside the send-failure catch»
+- accepted: AUTO-20261128-10 ← issue#165#1 «Place the English canvases S05–S08 on the design canvas»
+- accepted: AUTO-20261128-11 ← issue#171#1 «Drop trades without an aggressor side before the 2D tape draws them»
+- accepted: AUTO-20261128-12 ← docs/backlog/tech-debt/2026-11-29-LE-041-1.md#1 «Drop malformed book levels instead of erroring in the 2D game»
+- accepted: AUTO-20261128-13 ← issue#176#1 «Treat a null or non-numeric `ts` / `lastPrice` in a 2D book snapshot as absent instead of erroring»
+- accepted: AUTO-20261128-14 ← issue#179#1 «Guard the 2D order form's notional and fee against int64 overflow»
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-29-LE-042-1.md#1 «Show why the 2D order form cannot send: wire the balance into OrderDraft»: kind 'feature' is not bug, debt or proposal
+- not taken (not a small checkable task): issue#182#1 «SessionFacts: no test pins that unfilled plans stay out of expectancy on a mixed day»: description empty or longer than ~1500 tokens
+
+## 2026-11-29
+- accepted: AUTO-20261129-1 ← docs/backlog/proposals/2026-11-29-analyst.md#1 «2D game: the market stream opens again after the server closes it»
+- accepted: AUTO-20261129-2 ← docs/backlog/proposals/2026-11-29-analyst.md#2 «2D game: a trade whose price or quantity is not a whole number is dropped, not truncated»
+- accepted: AUTO-20261129-3 ← docs/backlog/proposals/2026-11-29-analyst.md#3 «Market data: a client the hub drops is logged at WARN with its cause»
+- not taken (not a small checkable task): issue#188#1 «Run the ADR index check in make test / CI»: path Makefile is protected, visual, or build/test/contract configuration; path .github/workflows/ is protected, visual, or build/test/contract configuration; description empty or longer than ~1500 tokens

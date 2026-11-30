@@ -36,7 +36,7 @@ class TermQuestionShapeTest {
     void thePhraseInTheMiddleOfAQuestionDoesNotMakeItATermQuestion() {
         String t = ask(withGlossary, "Скажи честно, что такое со мной сегодня было на рынке?", "ru");
         assertFalse(t.contains("Этого слова я пока не знаю"), t);
-        assertTrue(t.startsWith("3 заявок, 1 в плюсе;"), t);
+        assertTrue(t.startsWith("3 заявки, 1 в плюсе;"), t);
     }
 
     @Test
