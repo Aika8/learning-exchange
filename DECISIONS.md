@@ -857,6 +857,14 @@ Build and CI
   expenses): crates next to me. Then the plan.» (148) — both keep LE-407's «рядом со мной» / "next to me"; «тут» and
   "the … right here" dropped to fit 150. Решено без Айки — отменяется так: поменять слова строки `TALK_MARA_FIRST_6`
   в `talk.csv` и перегенерировать `comic-script.md`.
+- AUTO-20261127-1: lead-in words before a term question (a regression of LE-406). After optional punctuation, any
+  number of words from a fixed list (`LEAD_IN_WORDS` in `TemplateAssistant.java`) may come before the question words,
+  each followed by spaces/punctuation: ru «а», «ну», «и», «так», «скажи», «скажите», «подскажи», «подскажите»,
+  «пожалуйста», «объясните»; en «so», «and», «ok», «okay», «please», «can you», «could you», «tell me». «объясните» is
+  also a question word («объясните спред»). Options not taken: any one or two words before the question words, or
+  back to «anywhere» — both bring back «…, объясни, как прошла сессия» cases LE-406 removed. A word not on the list
+  («Скажи честно, что такое…») still makes it an ordinary question. Решено без Айки — отменяется так: revert this
+  commit in `TemplateAssistant.java` and delete `TermQuestionLeadInTest.java`.
 - AUTO-20261127-8: `POST /me/deposits` of an asset that is neither the base nor the quote of any instrument (e.g.
   `USD`) is refused in the web adapter (`ApiController.deposit`), not in the engine — bots and journal replay deposit
   through the same port and stay as they are. Which code: options UNKNOWN_INSTRUMENT / INVALID_AMOUNT / a new
