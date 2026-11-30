@@ -95,3 +95,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261130-13 ← docs/backlog/proposals/2026-11-30-user.md#6 «Web and mobile: «not open» and «not yours» do not say «заявка» about a deposit or a position»
 - accepted: AUTO-20261130-14 ← docs/backlog/proposals/2026-11-30-user.md#7 «Game: the trade plan says what ATR is, and the Anchor says what its limit is»
 - not taken (not a small checkable task): issue#222#1 «Run the game3d tools' Python unit tests in CI»: path Makefile is protected, visual, or build/test/contract configuration
+- not taken (not a small checkable task): issue#223#1 «check_data: take the island tongue catalogues from one place»: description empty or longer than ~1500 tokens
