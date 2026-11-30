@@ -5449,7 +5449,7 @@ Set exactly: `tabs.fx` en «Currency»; `size.long` ru «Покупка (лон�
 these values. Do not touch the web client or any component. Log in `DECISIONS.md` as "copy draft, Aika reviews".
 
 ### AUTO-20261126-10 — Session review and its mistakes come from one sequencer call
-- status: todo
+- status: dropped
 - size: S
 - paths: `backend/app/src/main/java/app/review/**`, `backend/app/src/test/java/app/review/SessionMistakesConsistencyTest.java`
 - verify: `./gradlew :backend:app:test --tests 'app.review.*'`
