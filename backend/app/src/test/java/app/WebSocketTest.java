@@ -19,7 +19,8 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** The stream side of the contract: messages match {@code Ws*Message} schemas and a trade arrives within a tick or two. */
+/** The stream side of the contract: a trade and its book/account updates reach subscribers and match the
+ * {@code Ws*Message} schemas, and another account's channel is refused. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"exchange.journal=memory", "exchange.bots-enabled=false"})
 class WebSocketTest {
