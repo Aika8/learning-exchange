@@ -933,6 +933,12 @@ Build and CI
   (two rules for one trade), or parking until #170 merges. A trade whose `aggressorSide` is missing or not exactly
   `BUY`/`SELL` (lower case too) is dropped with `push_warning`; the other trades of the message pass. Решено без
   Айки — отменяется так: drop the `aggressorSide` check in `valid_trades` and the file `test_trade_side_edges.gd`.
+- LE-044: `VoyagePlan` is a trade plan with no destination and no day, so two cases were read this way — «a voyage
+  to the island the captain is on»: the ship's chart (`FlightChartPanel.offer`) never lists the island she lies at;
+  «a plan across a day boundary»: a plan saved through JSON in the evening is the same plan (risk, size, Mara's
+  verdict) next morning, and the clock rolls over midnight forward. Not taken: adding a destination or day field to
+  `VoyagePlan` (widens the task). No code changed, tests only. Решено без Айки — отменяется так: delete
+  `game3d/tests/unit/test_voyage_clock_edges.gd`.
 - LE-042: the 2D client has no level-update message (the stream sends whole `BookSnapshot`s) and the order draft
   knew no balance. Smallest reading: `BookModel.apply_level(side, price, qty)` — qty ≤ 0 removes the level, otherwise
   sets it, sides stay sorted; `OrderDraft.available` (minor units of the reserved asset, -1 = unknown, no check) and
