@@ -77,3 +77,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - not taken (not a small checkable task): issue#214#1 «Make game3d GUT fail when a test script does not load»: path Makefile is protected, visual, or build/test/contract configuration
 - accepted: AUTO-20261129-5 ← docs/backlog/tech-debt/2026-11-28-LE-022-1.md#1 «Split the captain fuzz of test_world_walk.gd into one test per island»
 - not taken (not a small checkable task): docs/backlog/tech-debt/2026-11-30-LE-022-2.md#1 «Declare docs/lore as an input of backend/app's test task»: path backend/app/build.gradle is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261129-6 ← issue#216#1 «Market data: a book snapshot that failed is retried on the next tick, not lost until the next change»
