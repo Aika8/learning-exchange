@@ -6756,3 +6756,33 @@ Why: `scripts/docs/*.py` (check_adr_index, check_teaching_links, pattern_comment
 
 Write stdlib `unittest` tests next to the scripts, building fixture trees in a temporary directory. Wiring them into
 `make test` needs a `Makefile` change, which is gated: propose that separately rather than doing it here.
+
+### AUTO-20261130-23 — Share one "start a throwaway exchange, run, stop" helper between smoke and scenarios
+- status: todo
+- size: S
+- paths: `scripts/smoke/run-local.sh`, `scripts/scenarios/run-local.sh`, `scripts/local-exchange.sh`
+- verify: `scripts/smoke/run-local.sh && scripts/scenarios/run-local.sh`
+- expect: both print their ok line (`smoke: ok`, `scenario: newcomer ok`) and nothing is left on port 8091
+- source: docs/backlog/tech-debt/2026-12-01-LE-050-1.md#1
+- added: 2026-11-30
+
+Why: `scripts/smoke/run-local.sh:28` and `scripts/scenarios/run-local.sh:28` — two copies of the same lifecycle (lock, port check, `make dev`, health wait, trap with `make stop`); the smoke one always runs `smoke.sh`, so it could not be reused; found by LE-050, executor, 2026-12-01
+
+Move the lifecycle into one script that takes the command to run against the base URL (e.g.
+`scripts/local-exchange.sh CMD…`, appending `http://localhost:$PORT`), keep every safety rule of the smoke runner,
+and make both `run-local.sh` files thin callers of it.
+
+### AUTO-20261130-24 — Let the template assistant answer "what is a stop order?"
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/application/src/main/java/application/assistant/**`, `backend/application/src/test/java/application/assistant/StopOrderQuestionTest.java`
+- verify: `./gradlew :backend:application:test --tests '*StopOrderQuestionTest*'`
+- expect: the new test failed before the fix; "what is a stop order?" (en) and «что такое стоп-заявка?» (ru) get the stop-loss definition, not «I don't know that word yet»
+- source: docs/backlog/tech-debt/2026-12-01-LE-050-2.md#1
+- added: 2026-11-30
+- priority: bug
+
+Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.java:82` — the newcomer scenario (LE-050) asked "what is a stop order?" and got "I don't know that word yet — here are your numbers"; the glossary only knows "Stop-loss" (`docs/lore/glossary.yaml:25`), while "stop order" is the everyday name a newcomer uses and the app itself has conditional (stop) orders; found by LE-050, executor, 2026-12-01
+
+Give the glossary lookup a way to match common synonyms of a term (e.g. "stop order", "стоп-заявка" → stop-loss),
+in one place (the glossary data or the lookup, not both), and test both languages.
