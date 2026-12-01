@@ -116,3 +116,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261201-6 ← docs/backlog/proposals/2026-12-01-analyst.md#6 «Every "Pattern:" comment in the backend links an ADR, and a test keeps it so»
 - accepted: AUTO-20261201-7 ← docs/backlog/proposals/2026-12-01-analyst.md#7 «Mobile: the product name in app.json, config.ts and the footer agree, and the Latin spelling lives in config.ts too»
 - accepted: AUTO-20261201-8 ← docs/backlog/proposals/2026-12-01-analyst.md#8 «DECISIONS: the AUTO-20261129-6 bullet says how the parked PR landed»
+- accepted: AUTO-20261130-21 ← docs/backlog/tech-debt/2026-12-01-AUTO-20261129-7-1.md#1 «Retire WebSocketTest's trade scenario now that WebSocketTradeWaitTest covers it»
