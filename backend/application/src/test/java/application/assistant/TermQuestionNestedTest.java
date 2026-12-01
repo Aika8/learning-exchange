@@ -22,7 +22,9 @@ class TermQuestionNestedTest {
             "Объясни, что такое спред?|ru|Спред — Разница между лучшей ценой продажи и лучшей ценой покупки.",
             "Объясни, что значит спред|ru|Спред — Разница между лучшей ценой продажи и лучшей ценой покупки.",
             "Explain what a spread is|en|Spread — The difference between the best ask and the best bid.",
-            "Can you explain what spread means?|en|Spread — The difference between the best ask and the best bid."})
+            "Can you explain what spread means?|en|Spread — The difference between the best ask and the best bid.",
+            "Объясни, что такое, пожалуйста, спред|ru|Спред — Разница между лучшей ценой продажи и лучшей ценой покупки.",
+            "Explain what is, please, a spread|en|Spread — The difference between the best ask and the best bid."})
     void aNestedTermQuestionGetsTheDefinition(String text, String lang, String definition) {
         assertEquals(definition, ask(withGlossary, text, lang));
     }

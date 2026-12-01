@@ -139,6 +139,8 @@ public final class TemplateAssistant implements Assistant {
         Matcher nested = NESTED_QUESTION.matcher(rest);
         if (nested.matches()) {
             rest = nested.group(1) != null ? nested.group(1) : nested.group(2);
+            // «что такое, пожалуйста, спред»: the politeness word reaches an end of the phrase only after the peel.
+            rest = POLITENESS_AT_ENDS.matcher(rest).replaceAll("").trim();
         }
         rest = rest.replaceFirst("^(a|an|the)\\s+", "");
         return rest.isEmpty() ? Optional.empty() : Optional.of(rest);
