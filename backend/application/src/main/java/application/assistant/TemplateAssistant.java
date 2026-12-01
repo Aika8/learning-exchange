@@ -28,6 +28,19 @@ public final class TemplateAssistant implements Assistant {
     private static final Pattern POLITENESS_AT_ENDS = Pattern.compile(
             "^(?:(?:" + POLITENESS_WORDS + ")(?:\\s+|$))+|(?:(?:^|\\s+)(?:" + POLITENESS_WORDS + "))+$");
 
+    /**
+     * AUTO-20261130-3: the question words of a question nested after «объясни» / «explain»: «объясни, что такое спред».
+     * Bare «what» counts only with a trailing word ({@link #NESTED_QUESTION_TAIL}): «explain what happened» stays ordinary.
+     * «как», «почему», «how», «why» are not here: «объясни, как прошла сессия» is an ordinary question (LE-406).
+     * «what's» is matched as «what s»: the asked phrase has its apostrophes turned into spaces by then.
+     */
+    private static final String NESTED_QUESTION_WORDS = "что такое|что значит|что означает|what is|what s|what are|what does";
+    /** AUTO-20261130-3: the words that close a nested term question: «explain what a spread is», «what spread means». */
+    private static final String NESTED_QUESTION_TAIL = "is|are|means|mean|значит|означает";
+    private static final Pattern NESTED_QUESTION = Pattern.compile(
+            "^(?:(?:" + NESTED_QUESTION_WORDS + ")\\s+(.+?)(?:\\s+(?:" + NESTED_QUESTION_TAIL + "))?"
+            + "|what\\s+(.+?)\\s+(?:" + NESTED_QUESTION_TAIL + "))$");
+
     /** «What is X?» in ru and en, the question words starting the question after lead-ins; group 1 is what follows them. */
     private static final Pattern TERM_QUESTION = Pattern.compile(
             "(?s)[^\\p{L}\\p{N}]*(?:(?:" + LEAD_IN_WORDS + ")[^\\p{L}\\p{N}]+)*"
@@ -123,6 +136,10 @@ public final class TemplateAssistant implements Assistant {
         }
         String rest = m.group(1).replaceAll("[^\\p{L}\\p{N}\\s-]", " ").trim().replaceAll("\\s+", " ");
         rest = POLITENESS_AT_ENDS.matcher(rest).replaceAll("").trim();
+        Matcher nested = NESTED_QUESTION.matcher(rest);
+        if (nested.matches()) {
+            rest = nested.group(1) != null ? nested.group(1) : nested.group(2);
+        }
         rest = rest.replaceFirst("^(a|an|the)\\s+", "");
         return rest.isEmpty() ? Optional.empty() : Optional.of(rest);
     }
