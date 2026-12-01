@@ -1003,6 +1003,15 @@ Build and CI
   решено без Айки — отменяется так: move the test method into `MarketDataHubTickFailureTest` in a task with an
   `edits-tests` exception, and delete the new file.
 
+- LE-050: how `scripts/scenarios/run-local.sh` starts and stops the exchange — `scripts/smoke/run-local.sh` is not
+  reusable (it always runs `smoke.sh`) and lies outside the task's paths, so the scenario runner has its own short
+  start/wait/stop with the same safety rules (port lock, busy-port refusal, stop only the server it started) and a
+  tech-debt file asks for one shared helper. The newcomer speaks English by default (`SCENARIO_LANG=ru` for Russian);
+  rejections are shown through the mobile app's own `clients/mobile/src/i18n/<lang>.json`, not a second copy of the
+  texts. Not taken: editing the smoke runner (outside `paths`), printing the raw `message` (developer text).
+  решено без Айки — отменяется так: replace the runner's lifecycle with the shared helper once it exists, or change
+  the `SCENARIO_LANG` default.
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
