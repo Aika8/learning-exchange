@@ -984,6 +984,12 @@ Build and CI
   dimming of a locked row and the date-or-«progress/target» caption into `src/achievements.ts`. The screens show the
   same values. Not taken: a client-side win rate or sorting (changes the screens). решено без Айки — отменяется так:
   add them in a new task, or inline the helpers back and delete the two files and their tests.
+- AUTO-20261129-1: the 2D game's `MarketStream` opens a stream the server closed again after a fixed 1 s
+  (`REOPEN_DELAY`), with the same token and channels, re-subscribing every channel — same as web and mobile, no
+  backoff. A stream closed by `close()` stays closed. A `connect_to_url` that fails at once is treated like a server
+  close (retried after 1 s), so a failed reopen does not end the retries — web does the same through `onclose`.
+  «решено без Айки — отменяется так: remove the countdown in `game/scripts/market_stream.gd` (`on_closed`,
+  `advance_reopen`).»
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
