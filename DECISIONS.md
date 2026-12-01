@@ -997,6 +997,16 @@ Build and CI
   one line: the catch in `MarketDataHub.tick()` marks the book dirty again, so the next allowed tick retries it.
   решено без Айки — отменяется так: move the test method into `MarketDataHubTickFailureTest` in a task with an
   `edits-tests` exception, and delete the new file.
+- AUTO-20261129-7 (WebSocketTest waits for the trade): the two CI failures of 2026-11-29 ran the old test (3 s window,
+  only `data[0]` checked, book snapshot sent before the trades); #156 and #207 have since put the trades first and
+  given the test 15 s, and neither the old nor the current test failed in 6 runs each under a full CPU load here. So
+  the fix is test-only: `app.support.WsProbe` waits for each expected message with a bounded timeout and prints every
+  message it saw on failure, and `WebSocketTradeWaitTest` finds its own trade by id (newer than the last trade before
+  its orders), so resting orders left by other classes in the shared Spring context cannot hide it. It trades at a
+  price other than the book's current `lastPrice`, because the hub never repeats an identical book (M4) and an empty
+  book at the same last price would look unchanged. Options not taken: change production code (no fault found),
+  edit `WebSocketTest` (frozen; retiring it is tech debt `docs/backlog/tech-debt/2026-12-01-AUTO-20261129-7-1.md`).
+  решено без Айки — отменяется так: delete `WebSocketTradeWaitTest.java` and `app/support/WsProbe.java`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
