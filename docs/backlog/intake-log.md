@@ -106,3 +106,13 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - not taken (not a small checkable task): issue#246#1 «Assistant: «Explain what this is» gets «I don't know that word» after the nested-question peel»: description empty or longer than ~1500 tokens
 - accepted: AUTO-20261130-20 ← docs/backlog/tech-debt/2026-12-01-AUTO-20261130-3-1.md#1 «Keep everyday nested questions («explain what this is», «что значит этот результат») ordinary»
 - not taken (not a small checkable task): issue#250#1 «Unit-test the docs checker scripts and run them in make test»: path Makefile is protected, visual, or build/test/contract configuration
+
+## 2026-12-01
+- accepted: AUTO-20261201-1 ← docs/backlog/proposals/2026-12-01-analyst.md#1 «game3d: the «E — open the Exchange» prompt is one CSV cell again, and check_data counts the cells of every row»
+- accepted: AUTO-20261201-2 ← docs/backlog/proposals/2026-12-01-analyst.md#2 «2D game: a book level whose price or quantity is not a positive whole number is dropped, like a trade»
+- accepted: AUTO-20261201-3 ← docs/backlog/proposals/2026-12-01-analyst.md#3 «Assistant: «Что такое спреды?» and «What is stop-losses?» find the term instead of «I don't know that word»»
+- accepted: AUTO-20261201-4 ← docs/backlog/proposals/2026-12-01-analyst.md#4 «game/ and game3d: English has no Cyrillic, and the language switch says «Russian» in English, as in the apps»
+- accepted: AUTO-20261201-5 ← docs/backlog/proposals/2026-12-01-analyst.md#5 «make test runs the two docs checkers, through a JUnit test»
+- accepted: AUTO-20261201-6 ← docs/backlog/proposals/2026-12-01-analyst.md#6 «Every "Pattern:" comment in the backend links an ADR, and a test keeps it so»
+- accepted: AUTO-20261201-7 ← docs/backlog/proposals/2026-12-01-analyst.md#7 «Mobile: the product name in app.json, config.ts and the footer agree, and the Latin spelling lives in config.ts too»
+- accepted: AUTO-20261201-8 ← docs/backlog/proposals/2026-12-01-analyst.md#8 «DECISIONS: the AUTO-20261129-6 bullet says how the parked PR landed»
