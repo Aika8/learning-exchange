@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Order: ATR and journal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.num{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#8C969F;font-family:'Golos Text',sans-serif;display:flex;flex-direction:column;justify-content:flex-end">
+<div style="background:#FFFFFF;color:#14202B;border-radius:20px 20px 0 0;padding:12px 16px 20px;display:flex;flex-direction:column;gap:10px">
+  <div style="width:36px;height:4px;border-radius:2px;background:#D3DAE1;margin:0 auto"></div>
+  <div style="font-size:17px;font-weight:600">Stop and trade journal</div>
+  <div style="display:flex;background:#EAEEF2;border-radius:12px;padding:4px"><button style="flex:1;height:40px;border:0;background:transparent;font:500 14px 'Golos Text';color:#526170">Manual</button><button style="flex:1;height:40px;border:0;border-radius:8px;background:#FFFFFF;font:600 14px 'Golos Text';color:#14202B">From volatility</button></div>
+  <div class="num" style="background:#EAEEF2;border-radius:12px;padding:10px 12px;font-size:14px;display:flex;justify-content:space-between"><span>2 × ATR (ATR 125.0)</span><span>Stop 4,760.0</span></div>
+  <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#526170">Why I enter · required<textarea style="height:64px;border:2px solid #1D5C7A;border-radius:12px;padding:8px 10px;font:15px 'Golos Text';resize:none">Breakout above 5,000 on volume</textarea></label>
+  <div style="font-size:12px;color:#526170">Market state</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:13px"><span style="padding:8px 12px;border-radius:999px;background:#1D5C7A;color:#FFFFFF">Uptrend</span><span style="padding:8px 12px;border-radius:999px;background:#EAEEF2">Range</span><span style="padding:8px 12px;border-radius:999px;background:#EAEEF2">Downtrend</span></div>
+  <div style="font-size:12px;color:#526170">Mood</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:13px"><span style="padding:8px 12px;border-radius:999px;background:#EAEEF2">Calm</span><span style="padding:8px 12px;border-radius:999px;background:#1D5C7A;color:#FFFFFF">Confident</span><span style="padding:8px 12px;border-radius:999px;background:#EAEEF2">Anxious</span><span style="padding:8px 12px;border-radius:999px;background:#EAEEF2">Revenge</span></div>
+  <button style="height:48px;border:0;border-radius:12px;background:#1D5C7A;color:#FFFFFF;font:600 15px 'Golos Text'">Save and continue</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals(){ return {}; } }
+</script>
+</body>
+</html>
