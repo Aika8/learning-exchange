@@ -1002,6 +1002,10 @@ Build and CI
   one line: the catch in `MarketDataHub.tick()` marks the book dirty again, so the next allowed tick retries it.
   решено без Айки — отменяется так: move the test method into `MarketDataHubTickFailureTest` in a task with an
   `edits-tests` exception, and delete the new file.
+- LE-390: `MARA_OK` no longer says Mara "approved" the plan (lesson A7: there is no "approved", only "no known reason
+  not to") — ru «План записан: вход, Якорь, размер.», en «The plan is written: entry, Anchor, size.». The 2D client's
+  `game/i18n/strings.csv` had no such wording, so it is unchanged; key names (`MARA_APPROVED`) stay. Copy draft —
+  решено без Айки, отменяется правкой одной строки CSV.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
