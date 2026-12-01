@@ -129,7 +129,7 @@ fixes the plural). The new test also asserts `new AdviceGuard().isAdvice(text)` 
 `DECISIONS.md` as "copy draft, Aika reviews".
 
 ### LE-092 — Assistant: correct Russian plural for orders («1 заявка, 3 заявки, 5 заявок»)
-- status: todo
+- status: done
 - depends: LE-089
 - size: S
 - edits-tests: `backend/application/src/test/java/application/assistant/TemplateAndFallbackTest.java`, `backend/app/src/test/java/app/M4ContractTest.java`, `backend/application/src/test/java/application/assistant/TemplateWordsExplainedTest.java`
@@ -6070,7 +6070,7 @@ test, which the merge gate refuses for agents, so it needs Aika's go-ahead.
 ### AUTO-20261129-6 — Market data: a book snapshot that failed is retried on the next tick, not lost until the next change
 - status: todo
 - size: S
-- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubTickFailureTest.java`
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubTickFailureTest.java`, `backend/app/src/test/java/app/ws/MarketDataHubBookRetryTest.java`
 - verify: `./gradlew :backend:app:test --tests 'app.ws.*' --tests 'app.WebSocketTest'`
 - expect: green. A new test fails before the fix: `book(…)` throws once and then succeeds. After `onEvents(<one TradeExecuted>)`, the first `tick()` and then, more than `BOOK_MIN_MILLIS` later, a second `tick()` with no new events, the subscriber of `market.<instrument>.book` receives the snapshot. `BookThrottleTest` and `WebSocketTest` stay green unchanged.
 - source: issue#216#1
