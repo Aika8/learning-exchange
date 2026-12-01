@@ -6367,3 +6367,18 @@ Make the test match the runtime. Scripts that run outside a session (the main me
 Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.java:32-35,28-29` — `TERM_QUESTION`'s repeated lead-in group and `POLITENESS_AT_ENDS` recurse once per repetition in `java.util.regex`, so ~1000 repeated «please» (~7 KB) throws `StackOverflowError`. Only `AssistantController.java:46` (500-char cap) protects it today; any other caller of `Assistant.answer` would crash; found by AUTO-20261129-4, reviewer, 2026-12-01
 
 Make `termAsked` safe on any input length without changing answers for inputs up to 500 chars: e.g. return `Optional.empty()` for text longer than a named constant (500, matching `api/openapi.yaml` `maxLength`), or rewrite the repeated groups as possessive/atomic loops. Write the test first and see it fail. Do not change existing tests, the API contract or `AdviceGuard`.
+
+### AUTO-20261130-17 — Stop the Gradle daemon that `make dev` leaves behind after `make stop`
+- status: todo
+- size: S
+- paths: `scripts/exchange-procs.sh`
+- verify: `make dev PORT=8091 JOURNAL=memory & sleep 90; make stop PORT=8091; sleep 5; pgrep -f GradleDaemon`
+- expect: no Gradle daemon started by that `make dev` is left running, or `make ps` lists it so it can be stopped
+- source: docs/backlog/tech-debt/2026-11-28-LE-026-1.md#1
+- added: 2026-11-30
+
+Why: `Makefile:64` — `make dev` runs `./gradlew … bootRun`, which starts a Gradle daemon; `make stop` stops only the exchange and `make ps` does not list the daemon, so it lingers until it idles out. Found by LE-026, reviewer, 2026-11-28
+
+After `make stop`, a Gradle daemon started by `make dev` keeps running (it idles out by itself after a few hours).
+Either let `make ps` list Gradle daemons of this repo's checkouts, or have `make stop` stop the daemon it started
+(e.g. `./gradlew --stop` from that folder), without touching daemons of other folders.
