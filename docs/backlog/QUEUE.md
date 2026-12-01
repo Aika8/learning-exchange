@@ -6341,3 +6341,16 @@ Find out why the trade can take more than 3 s on a CI runner (the throttle, the 
 window). If production code is at fault, fix it there with a new test that fails before the fix. If it is only the
 window, add a new test or a support helper that waits for the expected message with a longer bounded timeout. Existing
 tests may not be edited (merge gate), so a test-only fix lands as a new test plus a tech-debt note to retire the old one.
+
+### AUTO-20261130-15 — game3d: check talk/amber keys against where they are loaded, not only that a row exists
+- status: todo
+- size: S
+- paths: `game3d/tests/unit/test_i18n_used_keys.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass. Without the fix, a probe `tr("COMIC_PAGE")` added to `scripts/ui/main_menu.gd` (or any script that runs outside a session) passes the test; with the fix it fails.
+- source: issue#234#1
+- added: 2026-11-30
+
+Why: `game3d/tests/unit/test_i18n_used_keys.gd:5`. The test accepts a key found in strings.csv, talk.csv or amber.csv. At runtime the `Locale` autoload (`game3d/shared/locale.gd:7,13`) loads only strings.csv, and talk.csv and amber.csv are added only in `scripts/session.gd:112-115` when a session starts. So a talk-only key used from the main menu passes the test and still shows the raw key on screen. Found by LE-046, reviewer (dim=deep), 2026-12-01.
+
+Make the test match the runtime. Scripts that run outside a session (the main menu and anything it loads before `session.gd`) may use only strings.csv keys. Scripts inside the session may also use talk.csv and amber.csv keys. The simplest version: an allow-list of script directories or files that run inside the session; every other script must find its literal `tr()` keys in strings.csv. Keep the existing guard test.
