@@ -115,6 +115,43 @@ def resolve(token: str, files: list[Path], root: Path) -> Path | None:
                                              f.as_posix()))[0]
 
 
+def strip_annotations(code: str) -> str:
+    """Remove Java annotations, including `@A(x = {"a", "b"})` spanning lines, so only real code is left."""
+    out, i = [], 0
+    while i < len(code):
+        m = re.compile(r"@\s*[\w.]+").match(code, i)
+        if not m or m.group(0).strip() == "@interface":
+            out.append(code[i])
+            i += 1
+            continue
+        i = m.end()
+        j = i
+        while j < len(code) and code[j] in " \t\n":
+            j += 1
+        if j < len(code) and code[j] == "(":
+            depth, quote = 0, None
+            while j < len(code):
+                c = code[j]
+                if quote:
+                    if c == "\\":
+                        j += 1
+                    elif c == quote:
+                        quote = None
+                elif c in "\"'":
+                    quote = c
+                elif c == "(":
+                    depth += 1
+                elif c == ")":
+                    depth -= 1
+                    if depth == 0:
+                        j += 1
+                        break
+                j += 1
+            i = j
+        out.append(" ")
+    return "".join(out)
+
+
 def class_comment(path: Path, root: Path) -> str:
     text = (root / path).read_text(encoding="utf-8")
     if path.suffix == ".gd":
@@ -133,7 +170,7 @@ def class_comment(path: Path, root: Path) -> str:
     start = before.rfind("/**", 0, end) if end >= 0 else -1
     if start < 0 or before[end + 2:].strip(" \t\n").startswith(("package", "import")):
         return ""
-    between = before[end + 2:]
+    between = strip_annotations(before[end + 2:])
     if re.search(r"[;{}]", between):  # code between the comment and the type: not its doc comment
         return ""
     return before[start:end]

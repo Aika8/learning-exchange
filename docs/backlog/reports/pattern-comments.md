@@ -59,7 +59,7 @@ index's column, for comparison.
 | 17 | Fallback / graceful degradation | `application/assistant/FallbackAssistant.java` | `backend/application/src/main/java/application/assistant/FallbackAssistant.java` | yes | yes | 0013 | yes | 0013 |
 | 17 | Fallback / graceful degradation | `core/chronicler.gd` | `game3d/scripts/core/chronicler.gd` | yes | yes | 0013, 0023 | yes | 0013 |
 | 18 | Throttle | `app/ws/BookThrottle.java` | `backend/app/src/main/java/app/ws/BookThrottle.java` | yes | yes | **none** | — | — (DECISIONS.md, M4) |
-| 19 | Contract first | `ContractTest` | `backend/app/src/test/java/app/ContractTest.java` | **no** | — | — | — | 0003, 0016 |
+| 19 | Contract first | `ContractTest` | `backend/app/src/test/java/app/ContractTest.java` | **no** | — | 0003 | yes | 0003, 0016 |
 
 ## Not a class / not found
 
