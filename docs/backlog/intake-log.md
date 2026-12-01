@@ -125,3 +125,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261201-14 ← docs/backlog/proposals/2026-12-01-user.md#6 «Mobile: the order book says which side sells and which side buys»
 - accepted: AUTO-20261201-15 ← docs/backlog/proposals/2026-12-01-user.md#7 «Web and mobile: «no opposite orders» and the statement's spread note in plain words»
 - accepted: AUTO-20261201-16 ← docs/backlog/proposals/2026-12-01-user.md#8 «Mobile assistant: the screen says it also explains words, and the quick question is not «заплатил»»
+- accepted: AUTO-20261130-22 ← docs/backlog/tech-debt/2026-12-01-LE-049-1.md#1 «Add unit tests for the docs checkers in `scripts/docs/`»
