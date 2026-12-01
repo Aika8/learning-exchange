@@ -1002,6 +1002,13 @@ Build and CI
   one line: the catch in `MarketDataHub.tick()` marks the book dirty again, so the next allowed tick retries it.
   решено без Айки — отменяется так: move the test method into `MarketDataHubTickFailureTest` in a task with an
   `edits-tests` exception, and delete the new file.
+- AUTO-20261130-3 (nested term question after «объясни» / «explain»): the task peels a bare leading «what» too;
+  peeled unconditionally, «Explain what happened today» would ask the word «happened today» and get «I don't know
+  that word». Chosen: «что такое / что значит / что означает / what is / what's / what are / what does» are peeled
+  always, a bare «what» only together with a trailing «is / are / means / mean»; the trailing word is peeled only
+  after a leading one, so direct questions («what does spread mean») are untouched. Not taken: peeling bare «what»
+  always. решено без Айки — отменяется так: make the tail optional in the `what` branch of `NESTED_QUESTION`
+  (`TemplateAssistant.java`) and drop «Explain what happened today» from `TermQuestionNestedTest`.
 
 - LE-050: how `scripts/scenarios/run-local.sh` starts and stops the exchange — `scripts/smoke/run-local.sh` is not
   reusable (it always runs `smoke.sh`) and lies outside the task's paths, so the scenario runner has its own short
