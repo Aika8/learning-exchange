@@ -59,6 +59,32 @@ public final class TemplateAssistant implements Assistant {
     /** The longest phrase (in words) tried as a term name; the glossary's longest names have four words. */
     private static final int MAX_TERM_WORDS = 4;
 
+    /**
+     * AUTO-20261201-3: singular forms to try for a word asked in the plural, in order — English drops a final «es»,
+     * then a final «s» (`stop-losses` → `stop-loss`, `fees` → `fee`); Russian drops a final «ы» or turns a final «и»
+     * into «я» or «а» (`спреды` → `спред`, `комиссии` → `комиссия`, `заявки` → `заявка`). Empty for any other ending.
+     * A crude rule on purpose: a wrong form simply finds nothing in the glossary.
+     */
+    static List<String> singulars(String word) {
+        List<String> out = new ArrayList<>();
+        if (word.endsWith("es")) {
+            out.add(word.substring(0, word.length() - 2));
+        }
+        if (word.endsWith("s")) {
+            out.add(word.substring(0, word.length() - 1));
+        }
+        if (word.endsWith("ы")) {
+            out.add(word.substring(0, word.length() - 1));
+        }
+        if (word.endsWith("и")) {
+            String stem = word.substring(0, word.length() - 1);
+            out.add(stem + "я");
+            out.add(stem + "а");
+        }
+        out.removeIf(String::isEmpty);
+        return out;
+    }
+
     private final GlossaryTerms glossary;
     /** False for the old constructor: a term question then gets the usual answer, with no «I don't know that word». */
     private final boolean hasGlossary;
@@ -153,7 +179,8 @@ public final class TemplateAssistant implements Assistant {
 
     /**
      * Tries the asked phrase from its longest start to its first word, so «спред и почему я теряю деньги» and
-     * «what does spread mean» still find «спред» / «spread», and «stop loss order» finds «stop loss».
+     * «what does spread mean» still find «спред» / «spread», and «stop loss order» finds «stop loss»; when nothing
+     * matches as typed, the same starts are tried with a singular last word («спреды», «stop-losses»).
      */
     private Optional<GlossaryTerms.Term> lookUp(String asked, String lang) {
         String[] words = asked.split(" ");
@@ -161,6 +188,16 @@ public final class TemplateAssistant implements Assistant {
             Optional<GlossaryTerms.Term> term = glossary.find(String.join(" ", Arrays.copyOf(words, n)), lang);
             if (term.isPresent()) {
                 return term;
+            }
+        }
+        // AUTO-20261201-3: nothing as typed — once more with the last word of each start in a singular form.
+        for (int n = Math.min(words.length, MAX_TERM_WORDS); n >= 1; n--) {
+            String head = String.join(" ", Arrays.copyOf(words, n - 1));
+            for (String last : singulars(words[n - 1])) {
+                Optional<GlossaryTerms.Term> term = glossary.find(head.isEmpty() ? last : head + " " + last, lang);
+                if (term.isPresent()) {
+                    return term;
+                }
             }
         }
         return Optional.empty();
