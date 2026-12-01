@@ -25,10 +25,15 @@ public final class AdviceGuard {
             "\\bwhat\\s+to\\s+(buy|sell)\\b"), FLAGS);
 
     public boolean isAdvice(String text) {
-        return text != null && ADVICE.matcher(text).find();
+        return text != null && ADVICE.matcher(withPlainApostrophes(text)).find();
     }
 
     public boolean asksForAdvice(String question) {
-        return question != null && ASKS_ADVICE.matcher(question).find();
+        return question != null && ASKS_ADVICE.matcher(withPlainApostrophes(question)).find();
+    }
+
+    /** Smart punctuation writes ’ ‘ ʼ ′ where the rules spell '; every rule sees the one ASCII apostrophe. */
+    private static String withPlainApostrophes(String text) {
+        return text.replace('\u2019', '\'').replace('\u2018', '\'').replace('\u02BC', '\'').replace('\u2032', '\'');
     }
 }
