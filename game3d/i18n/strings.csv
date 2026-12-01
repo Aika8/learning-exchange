@@ -193,7 +193,7 @@ MARA_BUSY,Мара: «План уже есть. Сначала исполни е
 MARA_NO_ANCHOR,Нет стоп-лосса (Якоря).,No stop-loss (Anchor).
 MARA_NO_CAPITAL,Нет капитала.,No capital.
 MARA_NO_QTY,Не указан объём.,No size.
-MARA_OK,Мара одобрила план.,Mara approved the plan.
+MARA_OK,"План записан: вход, Якорь, размер.","The plan is written: entry, Anchor, size."
 MARA_PROVISIONS_FIRST,"Мара: «Без провизии на шесть лун (финансовой подушки) в рейс не пойдёшь. Ящики с провизией — тут, рядом со мной.»","Mara: «No voyage without provisions for six moons (an emergency fund). The provision crates are right here next to me.»"
 MARA_TOO_MUCH_RISK,Риск больше 1% капитала — уменьши объём или придвинь стоп.,Risk is over 1% of capital — cut the size or move the stop.
 OLVA_CONSENSUS,"Ольва Перо: «Консенсус по Кузне: EPS %s, выручка %s. Рынок торгует сюрприз — разницу с этим числом.»","Olva Quill: «Forge consensus: EPS %s, revenue %s. The market trades the surprise — the difference from this number.»"
