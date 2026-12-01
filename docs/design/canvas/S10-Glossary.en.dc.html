@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glossary</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F4F6F8;color:#14202B;font-family:'Golos Text',sans-serif;padding:20px 16px;display:flex;flex-direction:column;gap:12px">
+  <div style="font-size:22px;font-weight:600">Glossary</div>
+  <label><span style="position:absolute;left:-9999px">Search</span><input placeholder="Find a term" style="width:100%;box-sizing:border-box;height:44px;border:1px solid #D3DAE1;border-radius:12px;padding:0 12px;font:15px 'Golos Text'"></label>
+  <sc-for list="{{terms}}" as="t" hint-placeholder-count="5">
+    <div style="background:#FFFFFF;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px">
+      <div style="font-size:15px;font-weight:600">{{t.n}}</div>
+      <div style="font-size:14px">{{t.d}}</div>
+      <div style="font-size:12px;color:#526170">{{t.e}}</div>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { terms:[
+{n:'Spread',d:'The gap between the buy price and the sell price.',e:'Yours: 12.11 exchange UKZT → UUSD, spread 210 UKZT.'},
+{n:'Order book',d:'The list of buy and sell orders by price.',e:'Yours: you looked at the TKR order book on 11.11.'},
+{n:'Stop-loss',d:'An order that closes the position at a set price.',e:'Yours: TKR stop at 4,760.0.'},
+{n:'Limit order',d:'A trade only at your price or better.',e:'Yours: UUSD limit at 505.00 until 18.11.'},
+{n:'Gap',d:'A jump in price between the close and the open.',e:'Yours: the QRS stop was not filled because of a gap.'}
+]};
+}
+}
+</script>
+</body>
+</html>
