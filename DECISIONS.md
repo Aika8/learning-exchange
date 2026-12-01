@@ -1007,6 +1007,23 @@ Build and CI
   choice still wins. The rule is `initialLanguage(saved, navigatorLanguage)` in `clients/web/src/i18n/i18n.ts`.
   решено без Айки — отменяется так: одной строкой в i18n.ts (return `'ru'` only for «ru…», `'en'` otherwise) and
   the test `default-language.test.ts` updated to match.
+- AUTO-20261129-7 (WebSocketTest waits for the trade): the two CI failures of 2026-11-29 ran the old test (3 s window,
+  only `data[0]` checked, book snapshot sent before the trades); #156 and #207 have since put the trades first and
+  given the test 15 s, and neither the old nor the current test failed in 6 runs each under a full CPU load here. So
+  the fix is test-only: `app.support.WsProbe` waits for each expected message with a bounded timeout and prints every
+  message it saw on failure, and `WebSocketTradeWaitTest` finds its own trade by id (newer than the last trade before
+  its orders), so resting orders left by other classes in the shared Spring context cannot hide it. It trades at a
+  price other than the book's current `lastPrice`, because the hub never repeats an identical book (M4) and an empty
+  book at the same last price would look unchanged. Options not taken: change production code (no fault found),
+  edit `WebSocketTest` (frozen; retiring it is tech debt `docs/backlog/tech-debt/2026-12-01-AUTO-20261129-7-1.md`).
+  решено без Айки — отменяется так: delete `WebSocketTradeWaitTest.java` and `app/support/WsProbe.java`.
+- AUTO-20261130-3 (nested term question after «объясни» / «explain»): the task peels a bare leading «what» too;
+  peeled unconditionally, «Explain what happened today» would ask the word «happened today» and get «I don't know
+  that word». Chosen: «что такое / что значит / что означает / what is / what's / what are / what does» are peeled
+  always, a bare «what» only together with a trailing «is / are / means / mean»; the trailing word is peeled only
+  after a leading one, so direct questions («what does spread mean») are untouched. Not taken: peeling bare «what»
+  always. решено без Айки — отменяется так: make the tail optional in the `what` branch of `NESTED_QUESTION`
+  (`TemplateAssistant.java`) and drop «Explain what happened today» from `TermQuestionNestedTest`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 

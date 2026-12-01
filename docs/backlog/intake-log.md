@@ -104,3 +104,24 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261130-19 ← docs/backlog/tech-debt/2026-12-01-AUTO-20261129-6-1.md#1 «Make the Index Isle fountain coin test independent of wall-clock timing»
 - not taken (not a small checkable task): issue#245#1 «Run the teaching-index link check in CI»: path Makefile is protected, visual, or build/test/contract configuration; path .github/workflows/ci.yml is protected, visual, or build/test/contract configuration
 - not taken (not a small checkable task): issue#246#1 «Assistant: «Explain what this is» gets «I don't know that word» after the nested-question peel»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261130-20 ← docs/backlog/tech-debt/2026-12-01-AUTO-20261130-3-1.md#1 «Keep everyday nested questions («explain what this is», «что значит этот результат») ordinary»
+- not taken (not a small checkable task): issue#250#1 «Unit-test the docs checker scripts and run them in make test»: path Makefile is protected, visual, or build/test/contract configuration
+
+## 2026-12-01
+- accepted: AUTO-20261201-1 ← docs/backlog/proposals/2026-12-01-analyst.md#1 «game3d: the «E — open the Exchange» prompt is one CSV cell again, and check_data counts the cells of every row»
+- accepted: AUTO-20261201-2 ← docs/backlog/proposals/2026-12-01-analyst.md#2 «2D game: a book level whose price or quantity is not a positive whole number is dropped, like a trade»
+- accepted: AUTO-20261201-3 ← docs/backlog/proposals/2026-12-01-analyst.md#3 «Assistant: «Что такое спреды?» and «What is stop-losses?» find the term instead of «I don't know that word»»
+- accepted: AUTO-20261201-4 ← docs/backlog/proposals/2026-12-01-analyst.md#4 «game/ and game3d: English has no Cyrillic, and the language switch says «Russian» in English, as in the apps»
+- accepted: AUTO-20261201-5 ← docs/backlog/proposals/2026-12-01-analyst.md#5 «make test runs the two docs checkers, through a JUnit test»
+- accepted: AUTO-20261201-6 ← docs/backlog/proposals/2026-12-01-analyst.md#6 «Every "Pattern:" comment in the backend links an ADR, and a test keeps it so»
+- accepted: AUTO-20261201-7 ← docs/backlog/proposals/2026-12-01-analyst.md#7 «Mobile: the product name in app.json, config.ts and the footer agree, and the Latin spelling lives in config.ts too»
+- accepted: AUTO-20261201-8 ← docs/backlog/proposals/2026-12-01-analyst.md#8 «DECISIONS: the AUTO-20261129-6 bullet says how the parked PR landed»
+- accepted: AUTO-20261130-21 ← docs/backlog/tech-debt/2026-12-01-AUTO-20261129-7-1.md#1 «Retire WebSocketTest's trade scenario now that WebSocketTradeWaitTest covers it»
+- accepted: AUTO-20261201-9 ← docs/backlog/proposals/2026-12-01-user.md#1 «Assistant: a term is found by its abbreviation and its short name — EPS, TER, YTM, ИПН, ETF, «стакан», «депозит», «налог»»
+- accepted: AUTO-20261201-10 ← docs/backlog/proposals/2026-12-01-user.md#2 «Glossary: the words of the first screen — share, base and reserve currency, market index, trade journal»
+- accepted: AUTO-20261201-11 ← docs/backlog/proposals/2026-12-01-user.md#3 «Glossary: «position», «bid», «ask» and «reserved» get an entry (lore names decided without Aika)»
+- accepted: AUTO-20261201-12 ← docs/backlog/proposals/2026-12-01-user.md#4 «Assistant: a newcomer with no orders gets the first step, not a row of zeros»
+- accepted: AUTO-20261201-13 ← docs/backlog/proposals/2026-12-01-user.md#5 «Game: the Chronicler and the evening goal say when the review opens»
+- accepted: AUTO-20261201-14 ← docs/backlog/proposals/2026-12-01-user.md#6 «Mobile: the order book says which side sells and which side buys»
+- accepted: AUTO-20261201-15 ← docs/backlog/proposals/2026-12-01-user.md#7 «Web and mobile: «no opposite orders» and the statement's spread note in plain words»
+- accepted: AUTO-20261201-16 ← docs/backlog/proposals/2026-12-01-user.md#8 «Mobile assistant: the screen says it also explains words, and the quick question is not «заплатил»»
