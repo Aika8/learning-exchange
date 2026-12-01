@@ -129,7 +129,7 @@ fixes the plural). The new test also asserts `new AdviceGuard().isAdvice(text)` 
 `DECISIONS.md` as "copy draft, Aika reviews".
 
 ### LE-092 — Assistant: correct Russian plural for orders («1 заявка, 3 заявки, 5 заявок»)
-- status: todo
+- status: done
 - depends: LE-089
 - size: S
 - edits-tests: `backend/application/src/test/java/application/assistant/TemplateAndFallbackTest.java`, `backend/app/src/test/java/app/M4ContractTest.java`, `backend/application/src/test/java/application/assistant/TemplateWordsExplainedTest.java`
@@ -6070,7 +6070,7 @@ test, which the merge gate refuses for agents, so it needs Aika's go-ahead.
 ### AUTO-20261129-6 — Market data: a book snapshot that failed is retried on the next tick, not lost until the next change
 - status: todo
 - size: S
-- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubTickFailureTest.java`
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubTickFailureTest.java`, `backend/app/src/test/java/app/ws/MarketDataHubBookRetryTest.java`
 - verify: `./gradlew :backend:app:test --tests 'app.ws.*' --tests 'app.WebSocketTest'`
 - expect: green. A new test fails before the fix: `book(…)` throws once and then succeeds. After `onEvents(<one TradeExecuted>)`, the first `tick()` and then, more than `BOOK_MIN_MILLIS` later, a second `tick()` with no new events, the subscriber of `market.<instrument>.book` receives the snapshot. `BookThrottleTest` and `WebSocketTest` stay green unchanged.
 - source: issue#216#1
@@ -6341,3 +6341,29 @@ Find out why the trade can take more than 3 s on a CI runner (the throttle, the 
 window). If production code is at fault, fix it there with a new test that fails before the fix. If it is only the
 window, add a new test or a support helper that waits for the expected message with a longer bounded timeout. Existing
 tests may not be edited (merge gate), so a test-only fix lands as a new test plus a tech-debt note to retire the old one.
+
+### AUTO-20261130-15 — game3d: check talk/amber keys against where they are loaded, not only that a row exists
+- status: todo
+- size: S
+- paths: `game3d/tests/unit/test_i18n_used_keys.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass. Without the fix, a probe `tr("COMIC_PAGE")` added to `scripts/ui/main_menu.gd` (or any script that runs outside a session) passes the test; with the fix it fails.
+- source: issue#234#1
+- added: 2026-11-30
+
+Why: `game3d/tests/unit/test_i18n_used_keys.gd:5`. The test accepts a key found in strings.csv, talk.csv or amber.csv. At runtime the `Locale` autoload (`game3d/shared/locale.gd:7,13`) loads only strings.csv, and talk.csv and amber.csv are added only in `scripts/session.gd:112-115` when a session starts. So a talk-only key used from the main menu passes the test and still shows the raw key on screen. Found by LE-046, reviewer (dim=deep), 2026-12-01.
+
+Make the test match the runtime. Scripts that run outside a session (the main menu and anything it loads before `session.gd`) may use only strings.csv keys. Scripts inside the session may also use talk.csv and amber.csv keys. The simplest version: an allow-list of script directories or files that run inside the session; every other script must find its literal `tr()` keys in strings.csv. Keep the existing guard test.
+
+### AUTO-20261130-16 — Bound the question length inside TemplateAssistant so its regexes cannot overflow the stack
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/TermQuestionLongInputTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test (`"please ".repeat(5000) + "explain x"` and `"explain " + "please ".repeat(5000) + "x"` passed to `TemplateAssistant.termAsked` and to `answer`) throws no `StackOverflowError` and failed before the fix; existing tests stay green unchanged
+- source: issue#236#1
+- added: 2026-11-30
+
+Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.java:32-35,28-29` — `TERM_QUESTION`'s repeated lead-in group and `POLITENESS_AT_ENDS` recurse once per repetition in `java.util.regex`, so ~1000 repeated «please» (~7 KB) throws `StackOverflowError`. Only `AssistantController.java:46` (500-char cap) protects it today; any other caller of `Assistant.answer` would crash; found by AUTO-20261129-4, reviewer, 2026-12-01
+
+Make `termAsked` safe on any input length without changing answers for inputs up to 500 chars: e.g. return `Optional.empty()` for text longer than a named constant (500, matching `api/openapi.yaml` `maxLength`), or rewrite the repeated groups as possessive/atomic loops. Write the test first and see it fail. Do not change existing tests, the API contract or `AdviceGuard`.

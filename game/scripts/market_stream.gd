@@ -7,34 +7,45 @@ signal trades_received(trades: Array)
 signal account_changed(reasons: Array)
 signal connection_changed(live: bool)
 
+## A stream the server closes (it drops a slow client «so it reconnects») is opened again after this many seconds,
+## with the same token and channels; one closed by `close()` stays closed. Same fixed delay as web and mobile.
+const REOPEN_DELAY := 1.0
+
 var url: String = "ws://localhost:8080/ws"
 var _ws: WebSocketPeer = null
+var _token := ""
 var _channels: Array[String] = []
 var _sent: Array[String] = []
 var _live := false
+var _closed_on_purpose := true
+var _reopen_in := -1.0
 
 
 func open(token: String, channels: Array[String]) -> void:
 	close()
-	_channels = channels
+	_closed_on_purpose = false
+	_token = token
+	_channels = channels.duplicate()
 	_sent.clear()
 	_ws = WebSocketPeer.new()
 	_ws.inbound_buffer_size = 1 << 20
 	var err := _ws.connect_to_url(url + ("?token=" + token if not token.is_empty() else ""))
 	if err != OK:
-		_ws = null
-		_set_live(false)
+		on_closed()
 
 
 func close() -> void:
+	_closed_on_purpose = true
+	_reopen_in = -1.0
 	if _ws != null:
 		_ws.close()
 	_ws = null
 	_set_live(false)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _ws == null:
+		advance_reopen(delta)
 		return
 	_ws.poll()
 	match _ws.get_ready_state():
@@ -47,8 +58,32 @@ func _process(_delta: float) -> void:
 			while _ws.get_available_packet_count() > 0:
 				dispatch(parse_message(_ws.get_packet().get_string_from_utf8()))
 		WebSocketPeer.STATE_CLOSED:
-			_ws = null
-			_set_live(false)
+			on_closed()
+
+
+## The socket closed without `close()`: drop it and, unless closed on purpose, count down to a reopen.
+func on_closed() -> void:
+	_ws = null
+	_set_live(false)
+	if should_reopen(_closed_on_purpose):
+		_reopen_in = REOPEN_DELAY
+
+
+static func should_reopen(closed_on_purpose: bool) -> bool:
+	return not closed_on_purpose
+
+
+## Advances the reopen countdown by `delta` seconds; returns true when it opened the stream again. `open` clears
+## `_sent`, so every channel is subscribed again once the new socket is open.
+func advance_reopen(delta: float) -> bool:
+	if _reopen_in < 0.0:
+		return false
+	_reopen_in -= delta
+	if _reopen_in > 0.0:
+		return false
+	_reopen_in = -1.0
+	open(_token, _channels)
+	return true
 
 
 func _set_live(v: bool) -> void:
@@ -106,7 +141,9 @@ func dispatch(m: Dictionary) -> void:
 
 ## Trades from a `market.*.trades` message (Trade in api/openapi.yaml), numbers as int (JSON gives floats; exact
 ## below 2^53). A trade without a positive price and quantity, or without aggressorSide BUY/SELL (the tape reads it),
-## is impossible from the engine: logged and dropped.
+## is impossible from the engine: logged and dropped. Prices and quantities are integer minor units, so a price or qty
+## that is a float with a fractional part (10150.5) is a broken frame: dropped, not truncated; a whole float (10150.0)
+## passes as int.
 static func valid_trades(raw: Variant) -> Array:
 	var out: Array = []
 	if not (raw is Array):
@@ -118,6 +155,9 @@ static func valid_trades(raw: Variant) -> Array:
 			continue
 		if t.get("aggressorSide") not in ["BUY", "SELL"]:
 			push_warning("stream: trade without aggressorSide BUY/SELL dropped: %s" % str(t))
+			continue
+		if _is_fractional(t["price"]) or _is_fractional(t["qty"]):
+			push_warning("stream: trade with a fractional price or qty dropped: %s" % str(t))
 			continue
 		var price := int(t["price"])
 		var qty := int(t["qty"])
@@ -132,6 +172,10 @@ static func valid_trades(raw: Variant) -> Array:
 				trade[k] = int(trade[k])
 		out.append(trade)
 	return out
+
+
+static func _is_fractional(v: Variant) -> bool:
+	return v is float and v != floor(v)
 
 
 static func _is_number(v: Variant) -> bool:

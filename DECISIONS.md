@@ -963,6 +963,12 @@ Build and CI
   file next to the game folder with a small line reader (no YAML dependency), not the BFF. Not taken: a local copy of
   the glossary in `game3d/` (a second source to drift). Решено без Айки — отменяется так: удалить
   `game3d/tests/unit/test_lessons_glossary.gd`.
+- LE-047: an ADR's status kind is the first word of its `- Status:` line (Accepted / Proposed / Superseded); the
+  rest (milestone, "amended by", "part superseded by 0018") is free text, so 0006 counts as Accepted and 0033 as
+  Superseded. Only the `## ADRs (all)` paragraph of `docs/STATUS.md` is checked; the older `## ADRs` section below
+  the `---` is history and left as it was. The README row of 0013 said Proposed while the file says Accepted (M4):
+  the row follows the file. Решено без Айки — отменяется так: delete `scripts/docs/check_adr_index.py` and revert
+  the two lines.
 - LE-040: "every key exists in talk.csv" read together with ADR-0028 — a talk marked `"speak": "fr"` takes its
   words from `i18n/amber.csv` (French plus a ru and en gloss), every other talk from `i18n/talk.csv` (ru and en); a
   cast name is checked in the catalogue of the talks that show that person. "Emotions that have portraits" is the six
@@ -978,6 +984,12 @@ Build and CI
   dimming of a locked row and the date-or-«progress/target» caption into `src/achievements.ts`. The screens show the
   same values. Not taken: a client-side win rate or sorting (changes the screens). решено без Айки — отменяется так:
   add them in a new task, or inline the helpers back and delete the two files and their tests.
+- AUTO-20261129-1: the 2D game's `MarketStream` opens a stream the server closed again after a fixed 1 s
+  (`REOPEN_DELAY`), with the same token and channels, re-subscribing every channel — same as web and mobile, no
+  backoff. A stream closed by `close()` stays closed. A `connect_to_url` that fails at once is treated like a server
+  close (retried after 1 s), so a failed reopen does not end the retries — web does the same through `onclose`.
+  «решено без Айки — отменяется так: remove the countdown in `game/scripts/market_stream.gd` (`on_closed`,
+  `advance_reopen`).»
 - AUTO-20261129-6 (a failed book snapshot is retried): the task's `paths` name the test file
   `MarketDataHubTickFailureTest.java`, but that file already exists and existing tests are never changed. The test
   went into a new file `app/ws/MarketDataHubBookRetryTest.java` instead (same fakes, same package); the merge gate refuses it as outside `paths`, so the PR is parked until the
