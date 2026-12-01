@@ -23,6 +23,11 @@ public final class TemplateAssistant implements Assistant {
     private static final String LEAD_IN_WORDS = "а|ну|и|так|скажи|скажите|подскажи|подскажите|пожалуйста|объясните"
             + "|so|and|ok|okay|please|can\\s+you|could\\s+you|tell\\s+me";
 
+    /** AUTO-20261129-4: politeness words dropped from both ends of the asked phrase: «объясни, пожалуйста» asks no term. */
+    private static final String POLITENESS_WORDS = "пожалуйста|please";
+    private static final Pattern POLITENESS_AT_ENDS = Pattern.compile(
+            "^(?:(?:" + POLITENESS_WORDS + ")(?:\\s+|$))+|(?:(?:^|\\s+)(?:" + POLITENESS_WORDS + "))+$");
+
     /** «What is X?» in ru and en, the question words starting the question after lead-ins; group 1 is what follows them. */
     private static final Pattern TERM_QUESTION = Pattern.compile(
             "(?s)[^\\p{L}\\p{N}]*(?:(?:" + LEAD_IN_WORDS + ")[^\\p{L}\\p{N}]+)*"
@@ -117,6 +122,7 @@ public final class TemplateAssistant implements Assistant {
             return Optional.empty();
         }
         String rest = m.group(1).replaceAll("[^\\p{L}\\p{N}\\s-]", " ").trim().replaceAll("\\s+", " ");
+        rest = POLITENESS_AT_ENDS.matcher(rest).replaceAll("").trim();
         rest = rest.replaceFirst("^(a|an|the)\\s+", "");
         return rest.isEmpty() ? Optional.empty() : Optional.of(rest);
     }
