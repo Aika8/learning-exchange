@@ -100,3 +100,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261130-15 ← issue#234#1 «game3d: check talk/amber keys against where they are loaded, not only that a row exists»
 - accepted: AUTO-20261130-16 ← issue#236#1 «Bound the question length inside TemplateAssistant so its regexes cannot overflow the stack»
 - accepted: AUTO-20261130-17 ← docs/backlog/tech-debt/2026-11-28-LE-026-1.md#1 «Stop the Gradle daemon that `make dev` leaves behind after `make stop`»
+- accepted: AUTO-20261130-18 ← issue#241#1 «Rate-limit the warn log of a book snapshot that keeps failing»
