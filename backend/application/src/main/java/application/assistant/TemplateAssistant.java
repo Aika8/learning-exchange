@@ -130,7 +130,7 @@ public final class TemplateAssistant implements Assistant {
         if (text == null) {
             return Optional.empty();
         }
-        Matcher m = TERM_QUESTION.matcher(text.toLowerCase(Locale.ROOT));
+        Matcher m = TERM_QUESTION.matcher(plainApostrophes(text).toLowerCase(Locale.ROOT));
         if (!m.matches()) {
             return Optional.empty();
         }
@@ -144,6 +144,11 @@ public final class TemplateAssistant implements Assistant {
         }
         rest = rest.replaceFirst("^(a|an|the)\\s+", "");
         return rest.isEmpty() ? Optional.empty() : Optional.of(rest);
+    }
+
+    /** AUTO-20261130-2: phone keyboards type «What’s»; the typographic apostrophes become the ASCII one before matching. */
+    private static String plainApostrophes(String text) {
+        return text.replaceAll("[\u2019\u2018\u02BC\u2032]", "'");
     }
 
     /**
