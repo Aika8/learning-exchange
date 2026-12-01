@@ -1006,6 +1006,13 @@ Build and CI
   not to") — ru «План записан: вход, Якорь, размер.», en «The plan is written: entry, Anchor, size.». The 2D client's
   `game/i18n/strings.csv` had no such wording, so it is unchanged; key names (`MARA_APPROVED`) stay. Copy draft —
   решено без Айки, отменяется правкой одной строки CSV.
+- AUTO-20261130-3 (nested term question after «объясни» / «explain»): the task peels a bare leading «what» too;
+  peeled unconditionally, «Explain what happened today» would ask the word «happened today» and get «I don't know
+  that word». Chosen: «что такое / что значит / что означает / what is / what's / what are / what does» are peeled
+  always, a bare «what» only together with a trailing «is / are / means / mean»; the trailing word is peeled only
+  after a leading one, so direct questions («what does spread mean») are untouched. Not taken: peeling bare «what»
+  always. решено без Айки — отменяется так: make the tail optional in the `what` branch of `NESTED_QUESTION`
+  (`TemplateAssistant.java`) and drop «Explain what happened today» from `TermQuestionNestedTest`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
