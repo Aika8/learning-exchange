@@ -104,3 +104,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261130-19 ← docs/backlog/tech-debt/2026-12-01-AUTO-20261129-6-1.md#1 «Make the Index Isle fountain coin test independent of wall-clock timing»
 - not taken (not a small checkable task): issue#245#1 «Run the teaching-index link check in CI»: path Makefile is protected, visual, or build/test/contract configuration; path .github/workflows/ci.yml is protected, visual, or build/test/contract configuration
 - not taken (not a small checkable task): issue#246#1 «Assistant: «Explain what this is» gets «I don't know that word» after the nested-question peel»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261130-20 ← docs/backlog/tech-debt/2026-12-01-AUTO-20261130-3-1.md#1 «Keep everyday nested questions («explain what this is», «что значит этот результат») ordinary»
