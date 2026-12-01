@@ -1002,6 +1002,11 @@ Build and CI
   one line: the catch in `MarketDataHub.tick()` marks the book dirty again, so the next allowed tick retries it.
   решено без Айки — отменяется так: move the test method into `MarketDataHubTickFailureTest` in a task with an
   `edits-tests` exception, and delete the new file.
+- LE-391: the web client starts in ru for any device language that is not English («kk», «de», empty), as ADR-0014
+  names ru the fallback and the mobile app already does; en only when the device language starts with «en»; a saved
+  choice still wins. The rule is `initialLanguage(saved, navigatorLanguage)` in `clients/web/src/i18n/i18n.ts`.
+  решено без Айки — отменяется так: одной строкой в i18n.ts (return `'ru'` only for «ru…», `'en'` otherwise) and
+  the test `default-language.test.ts` updated to match.
 - LE-390: `MARA_OK` no longer says Mara "approved" the plan (lesson A7: there is no "approved", only "no known reason
   not to") — ru «План записан: вход, Якорь, размер.», en «The plan is written: entry, Anchor, size.». The 2D client's
   `game/i18n/strings.csv` had no such wording, so it is unchanged; key names (`MARA_APPROVED`) stay. Copy draft —
