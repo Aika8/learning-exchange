@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fund</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.num{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F4F6F8;color:#14202B;font-family:'Golos Text',sans-serif;padding:20px 16px;display:flex;flex-direction:column;gap:12px">
+  <div style="font-size:22px;font-weight:600">Fund “Broad Market”</div>
+  <div style="background:#1D5C7A;color:#FFFFFF;border-radius:20px;padding:16px;display:flex;justify-content:space-between;align-items:flex-end">
+    <div><div style="font-size:13px">Fund expenses (TER)</div><div class="num" style="font-size:34px;font-weight:700">0.10%</div></div>
+    <div style="font-size:12px;text-align:right">a year of your<br>investment</div>
+  </div>
+  <div style="background:#FFFFFF;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px">
+    <div style="font-size:15px;font-weight:600">What is inside</div>
+    <sc-for list="{{inside}}" as="r" hint-placeholder-count="4"><div class="num" style="display:flex;justify-content:space-between;font-size:14px"><span>{{r.k}}</span><span>{{r.v}}</span></div></sc-for>
+  </div>
+  <div style="background:#FFFFFF;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px">
+    <div style="font-size:15px;font-weight:600">20 years: 0.1% vs 2% expenses</div>
+    <svg viewBox="0 0 330 90" style="width:100%;height:90px" role="img" aria-label="Growth compared at 0.1% and 2% expenses"><polyline points="0,85 66,75 132,62 198,46 264,27 330,5" fill="none" stroke="#1D5C7A" stroke-width="2.5"></polyline><polyline points="0,85 66,78 132,69 198,58 264,46 330,32" fill="none" stroke="#B8621B" stroke-width="2.5" stroke-dasharray="6 4"></polyline></svg>
+    <div class="num" style="font-size:13px">— 0.1%: 1,000,000 → 3,780,000 UKZT</div>
+    <div class="num" style="font-size:13px">┄ 2%: 1,000,000 → 2,650,000 UKZT</div>
+    <div style="font-size:12px;color:#526170">At 7% a year before expenses. The difference is 1.13 mn UKZT.</div>
+  </div>
+  <div style="background:#FFFFFF;border-radius:16px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;min-height:44px"><span style="font-size:15px">Rebalancing reminder</span><span style="font-size:14px;color:#1D5C7A;font-weight:600">every six months ›</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { inside:[{k:'Shares of 120 companies',v:'70%'},{k:'Bonds',v:'25%'},{k:'Cash',v:'5%'},{k:'Largest holding',v:'TKR · 6.2%'}] };
+}
+}
+</script>
+</body>
+</html>
