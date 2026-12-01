@@ -6786,3 +6786,17 @@ Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.
 
 Give the glossary lookup a way to match common synonyms of a term (e.g. "stop order", "стоп-заявка" → stop-loss),
 in one place (the glossary data or the lookup, not both), and test both languages.
+
+### AUTO-20261130-25 — Skip a leading demonstrative when looking up a term («что значит этот спред»)
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/TermQuestionDemonstrativeTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test shows «Что значит этот спред?» (ru) and «What does this spread mean?» (en) with the glossary answer with the spread definition (they failed before the fix); «Explain what this is» and «Объясни, что значит этот результат» still give the ordinary answer with no unknown-word line
+- source: issue#259#1
+- added: 2026-11-30
+- priority: bug
+
+Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.java` `lookUp` — the asked phrase «этот спред» is tried as «этот спред», «этот» and misses the glossary, so a real term after a demonstrative gets no definition; found by AUTO-20261130-20, reviewer, 2026-12-01
+
+In `lookUp` (or `termAsked`), when the asked phrase starts with one of `NOT_A_TERM_WORDS` (this, that, these, those, этот, эта, это, эти, то) followed by more words, also try the lookup without that first word. Keep the existing `NOT_A_TERM` gate for the unknown-word line. Existing tests are not changed.

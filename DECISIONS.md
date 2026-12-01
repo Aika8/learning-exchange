@@ -1007,6 +1007,10 @@ Build and CI
   choice still wins. The rule is `initialLanguage(saved, navigatorLanguage)` in `clients/web/src/i18n/i18n.ts`.
   решено без Айки — отменяется так: одной строкой в i18n.ts (return `'ru'` only for «ru…», `'en'` otherwise) and
   the test `default-language.test.ts` updated to match.
+- LE-390: `MARA_OK` no longer says Mara "approved" the plan (lesson A7: there is no "approved", only "no known reason
+  not to") — ru «План записан: вход, Якорь, размер.», en «The plan is written: entry, Anchor, size.». The 2D client's
+  `game/i18n/strings.csv` had no such wording, so it is unchanged; key names (`MARA_APPROVED`) stay. Copy draft —
+  решено без Айки, отменяется правкой одной строки CSV.
 - AUTO-20261129-7 (WebSocketTest waits for the trade): the two CI failures of 2026-11-29 ran the old test (3 s window,
   only `data[0]` checked, book snapshot sent before the trades); #156 and #207 have since put the trades first and
   given the test 15 s, and neither the old nor the current test failed in 6 runs each under a full CPU load here. So

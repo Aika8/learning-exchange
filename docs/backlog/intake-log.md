@@ -129,3 +129,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - not taken (not a small checkable task): issue#256#1 «Give the scenario and smoke HTTP calls a timeout»: description empty or longer than ~1500 tokens
 - accepted: AUTO-20261130-23 ← docs/backlog/tech-debt/2026-12-01-LE-050-1.md#1 «Share one "start a throwaway exchange, run, stop" helper between smoke and scenarios»
 - accepted: AUTO-20261130-24 ← docs/backlog/tech-debt/2026-12-01-LE-050-2.md#1 «Let the template assistant answer "what is a stop order?"»
+- accepted: AUTO-20261130-25 ← issue#259#1 «Skip a leading demonstrative when looking up a term («что значит этот спред»)»
