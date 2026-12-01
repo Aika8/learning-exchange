@@ -6409,3 +6409,20 @@ Why: `game3d/tests/unit/test_index_isle.gd:94` — compares `coin.visible` (set 
 
 Add a new test that drives the coin through the scene's own time source (or reads the time the scene used for its last
 update) instead of the global clock, so the check cannot straddle the boundary. Existing test files are not changed.
+
+### AUTO-20261130-20 — Keep everyday nested questions («explain what this is», «что значит этот результат») ordinary
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/TermQuestionPronounTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test shows «Explain what this is», «Explain what the problem is», «Explain what does it mean», «Explain what's going on», «Объясни, что значит этот результат», «What is happening?» with the glossary give the same answer as `new TemplateAssistant()` and no «Этого слова я пока не знаю» / «I don't know that word» line (they failed before the fix); «Объясни, что такое спред» still gets the definition
+- source: docs/backlog/tech-debt/2026-12-01-AUTO-20261130-3-1.md#1
+- added: 2026-11-30
+- priority: bug
+
+Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.java` `looksLikeATerm` — after the nested-question peel (AUTO-20261130-3) such phrases peel to «this» / «problem» / «it» / «going on» / «этот результат» and, with a glossary, get the false «I don't know that word» line before the numbers; the direct form «What is happening?» already did on main. Found by AUTO-20261130-3, reviewer (task and deep rounds), 2026-12-01
+
+Add a short stop-word list (pronouns and demonstratives: this, that, it, these, those, going on, happening, problem;
+этот, эта, это, эти, то, происходит) checked in `looksLikeATerm`, so a phrase made of them (optionally followed by a
+noun such as «результат» / «problem») stays an ordinary question. Keep the list a named constant next to the other
+word lists. Existing tests are not changed.
