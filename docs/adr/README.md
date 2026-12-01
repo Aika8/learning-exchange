@@ -23,7 +23,7 @@ superseding ADR explaining why reality differed.
 | [0010](0010-mobile-stack-expo.md) | Mobile: React Native + Expo + TypeScript | — | Accepted (M1) |
 | [0011](0011-game-engine-godot.md) | Game: Godot 4 | — | Accepted |
 | [0012](0012-dual-naming-catalogue.md) | Real names everywhere, lore names as flavour | Anti-corruption via BFF mapping | Accepted (M2b) |
-| [0013](0013-assistant-llm-with-fallback.md) | Assistant: LLM behind a port, rules fallback | Port, Fallback / Graceful degradation | Proposed |
+| [0013](0013-assistant-llm-with-fallback.md) | Assistant: LLM behind a port, rules fallback | Port, Fallback / Graceful degradation | Accepted (M4) |
 | [0014](0014-i18n-runtime-switch.md) | Russian + English, switchable at runtime | Message catalogues, Observer | Accepted (M1) |
 | [0015](0015-real-market-data-feed.md) | Real market data as a read-only feed + paper trading | Adapter, Circuit breaker, Cache | Accepted (M2b) |
 | [0016](0016-hand-written-server-adapter-with-contract-test.md) | Hand-written server adapter checked by a contract test (amends 0003) | Adapter, Contract test | Accepted |
