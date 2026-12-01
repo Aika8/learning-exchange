@@ -135,7 +135,8 @@ Updated: 2026-11-17, G3D looks, talk, Amber Cliff. Demos: `docs/demo/M4.md`, `do
 - iOS simulator / Maestro still not run (no Xcode); mobile checked in Expo web at 375×812.
 
 ## ADRs (all)
-Accepted: 0001–0012, 0013 (M4), 0014, 0015, 0016, 0018–0028. Superseded: 0017 (by 0019). Proposed: none.
+Accepted: 0001–0012, 0013 (M4), 0014, 0015, 0016, 0018–0028. Superseded: 0017 (by 0019), 0033 (by 0035).
+Proposed: 0029–0032, 0034–0039.
 
 ## Risks (M4)
 - The advice guard is regex-based: strict, may also drop harmless model text (template answers instead).
