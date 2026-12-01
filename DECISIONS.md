@@ -1012,6 +1012,13 @@ Build and CI
   book at the same last price would look unchanged. Options not taken: change production code (no fault found),
   edit `WebSocketTest` (frozen; retiring it is tech debt `docs/backlog/tech-debt/2026-12-01-AUTO-20261129-7-1.md`).
   решено без Айки — отменяется так: delete `WebSocketTradeWaitTest.java` and `app/support/WsProbe.java`.
+- AUTO-20261130-3 (nested term question after «объясни» / «explain»): the task peels a bare leading «what» too;
+  peeled unconditionally, «Explain what happened today» would ask the word «happened today» and get «I don't know
+  that word». Chosen: «что такое / что значит / что означает / what is / what's / what are / what does» are peeled
+  always, a bare «what» only together with a trailing «is / are / means / mean»; the trailing word is peeled only
+  after a leading one, so direct questions («what does spread mean») are untouched. Not taken: peeling bare «what»
+  always. решено без Айки — отменяется так: make the tail optional in the `what` branch of `NESTED_QUESTION`
+  (`TemplateAssistant.java`) and drop «Explain what happened today» from `TermQuestionNestedTest`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
