@@ -6533,3 +6533,20 @@ Add `APP_NAME_LATIN` to `config.ts` (one line, no other change; nothing has to i
 Why: `DECISIONS.md:998-1003` still says the PR «is parked until the task's `paths` name the new file». It was not left parked: commit 93fee5f (#238) widened the task's paths by a push to `main` outside the gate — which paused the whole run (`4f6e260 backlog: pause — push to main outside the gate (93fee5f)`) — and the fix then merged as #227 (`101941e`). Aika reads `DECISIONS.md` first when she is back; the one decision that tripped the guard should say so where it is written down.
 
 Run `git show --stat 93fee5f 4f6e260 101941e` to confirm. Append one sentence to the end of the bullet: the paths were widened in 93fee5f (#238), that push paused the run (4f6e260) until it was resumed (38af1df), and the fix merged as #227. Change nothing else.
+
+### AUTO-20261130-21 — Retire WebSocketTest's trade scenario now that WebSocketTradeWaitTest covers it
+- status: todo
+- size: S
+- paths: `backend/app/src/test/java/app/WebSocketTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.WebSocket*'`
+- expect: green; `WebSocketTest` keeps only what `WebSocketTradeWaitTest` does not check (or is deleted), and no
+- source: docs/backlog/tech-debt/2026-12-01-AUTO-20261129-7-1.md#1
+- added: 2026-11-30
+
+`--tests 'app.WebSocketTest'` in `docs/backlog/QUEUE.md` verify lines is left pointing at a removed test
+- why: `backend/app/src/test/java/app/WebSocketTest.java:102` — the old scenario recognises its trade by price 10200
+  and its book update by `lastPrice == 10200`, so it depends on the state other classes leave in the shared Spring
+  context: if any earlier class leaves SILK-SPARK's book empty with last price 10200, the trade changes nothing
+  visible, the hub sends no repeat book (M4) and `sawFilledBook` fails (seen here when `WebSocketTradeWaitTest` first
+  traded at 10200 after it). `WebSocketTradeWaitTest` checks the same stream by trade id with a bounded wait. Retiring
+  the old scenario needs the `edits-tests` exception; found by AUTO-20261129-7, executor, 2026-12-01

@@ -1006,6 +1006,16 @@ Build and CI
   not to") — ru «План записан: вход, Якорь, размер.», en «The plan is written: entry, Anchor, size.». The 2D client's
   `game/i18n/strings.csv` had no such wording, so it is unchanged; key names (`MARA_APPROVED`) stay. Copy draft —
   решено без Айки, отменяется правкой одной строки CSV.
+- AUTO-20261129-7 (WebSocketTest waits for the trade): the two CI failures of 2026-11-29 ran the old test (3 s window,
+  only `data[0]` checked, book snapshot sent before the trades); #156 and #207 have since put the trades first and
+  given the test 15 s, and neither the old nor the current test failed in 6 runs each under a full CPU load here. So
+  the fix is test-only: `app.support.WsProbe` waits for each expected message with a bounded timeout and prints every
+  message it saw on failure, and `WebSocketTradeWaitTest` finds its own trade by id (newer than the last trade before
+  its orders), so resting orders left by other classes in the shared Spring context cannot hide it. It trades at a
+  price other than the book's current `lastPrice`, because the hub never repeats an identical book (M4) and an empty
+  book at the same last price would look unchanged. Options not taken: change production code (no fault found),
+  edit `WebSocketTest` (frozen; retiring it is tech debt `docs/backlog/tech-debt/2026-12-01-AUTO-20261129-7-1.md`).
+  решено без Айки — отменяется так: delete `WebSocketTradeWaitTest.java` and `app/support/WsProbe.java`.
 - AUTO-20261130-3 (nested term question after «объясни» / «explain»): the task peels a bare leading «what» too;
   peeled unconditionally, «Explain what happened today» would ask the word «happened today» and get «I don't know
   that word». Chosen: «что такое / что значит / что означает / what is / what's / what are / what does» are peeled
