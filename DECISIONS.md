@@ -927,6 +927,11 @@ Build and CI
   to match `lang="en"`; strings without an exact match in `en.json` translated by hand (e.g. `Waiting`, `Triggered`,
   `Submitted` follow `cstate.*`). Not taken: keeping the Russian `4 760,0`. Markup and styles are byte-for-byte the
   originals except `lang` and text. «решено без Айки — отменяется так: replace the numbers in `S0[5-8]-*.en.dc.html`».
+- LE-036: English design canvases S09–S12 — as LE-035: English number style (`+1.4R`, `2,300 UKZT`,
+  `1,000,000 UKZT`), markup byte-for-byte the originals except `lang` and text; strings without an exact match in
+  `en.json` translated by hand. The placeholder `[КУРС]` becomes
+  `[RATE]`, «Нацбанк РК» becomes «National Bank of Kazakhstan», and «У вас:» in the glossary examples becomes
+  «Yours:». «решено без Айки — отменяется так: edit the strings in `S09`–`S12-*.en.dc.html`».
 - AUTO-20261128-11: the task extends `MarketStream.valid_trades`, which lives only in the unmerged LE-041 PR (#170,
   review passed). Chosen: build this branch on top of LE-041 (merge `origin/claude/le-041`) so the side check sits in
   the one validation rule, not a second copy on `main`. Not taken: a separate check in `dispatch` or `ladder.gd`
