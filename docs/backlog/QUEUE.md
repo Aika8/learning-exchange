@@ -6395,3 +6395,17 @@ Either let `make ps` list Gradle daemons of this repo's checkouts, or have `make
 Why: `backend/app/src/main/java/app/ws/MarketDataHub.java:220` — since AUTO-20261129-6 a failed book snapshot re-marks the book dirty, so a book that fails every time is retried every tick (`TICK_MILLIS` = 100 ms) and logs a warn with full stack trace ~10 times a second while anyone is subscribed. Found by AUTO-20261129-6, reviewer (dim=task), 2026-12-01.
 
 Keep the retry and the warn on the first failure; suppress repeats until a snapshot for that instrument succeeds (or log a count periodically). Do not change the throttle period or the order of messages.
+
+### AUTO-20261130-19 — Make the Index Isle fountain coin test independent of wall-clock timing
+- status: todo
+- size: S
+- paths: `game3d/tests/unit/test_index_isle_coin.gd`
+- verify: `make test-game3d`
+- expect: green 10 runs in a row; the new test does not read `Time.get_ticks_msec()` after the frames ran
+- source: docs/backlog/tech-debt/2026-12-01-AUTO-20261129-6-1.md#1
+- added: 2026-11-30
+
+Why: `game3d/tests/unit/test_index_isle.gd:94` — compares `coin.visible` (set by the scene on an earlier frame) with `coin_height` of the clock read *now*; when the coin crosses the water line between the two, the test fails ("the scene moves it": true expected to equal false). Seen once in `make test`, green on two reruns; found by AUTO-20261129-6 (rebase), executor, 2026-12-01
+
+Add a new test that drives the coin through the scene's own time source (or reads the time the scene used for its last
+update) instead of the global clock, so the check cannot straddle the boundary. Existing test files are not changed.
