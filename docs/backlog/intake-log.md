@@ -117,3 +117,11 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261201-7 ← docs/backlog/proposals/2026-12-01-analyst.md#7 «Mobile: the product name in app.json, config.ts and the footer agree, and the Latin spelling lives in config.ts too»
 - accepted: AUTO-20261201-8 ← docs/backlog/proposals/2026-12-01-analyst.md#8 «DECISIONS: the AUTO-20261129-6 bullet says how the parked PR landed»
 - accepted: AUTO-20261130-21 ← docs/backlog/tech-debt/2026-12-01-AUTO-20261129-7-1.md#1 «Retire WebSocketTest's trade scenario now that WebSocketTradeWaitTest covers it»
+- accepted: AUTO-20261201-9 ← docs/backlog/proposals/2026-12-01-user.md#1 «Assistant: a term is found by its abbreviation and its short name — EPS, TER, YTM, ИПН, ETF, «стакан», «депозит», «налог»»
+- accepted: AUTO-20261201-10 ← docs/backlog/proposals/2026-12-01-user.md#2 «Glossary: the words of the first screen — share, base and reserve currency, market index, trade journal»
+- accepted: AUTO-20261201-11 ← docs/backlog/proposals/2026-12-01-user.md#3 «Glossary: «position», «bid», «ask» and «reserved» get an entry (lore names decided without Aika)»
+- accepted: AUTO-20261201-12 ← docs/backlog/proposals/2026-12-01-user.md#4 «Assistant: a newcomer with no orders gets the first step, not a row of zeros»
+- accepted: AUTO-20261201-13 ← docs/backlog/proposals/2026-12-01-user.md#5 «Game: the Chronicler and the evening goal say when the review opens»
+- accepted: AUTO-20261201-14 ← docs/backlog/proposals/2026-12-01-user.md#6 «Mobile: the order book says which side sells and which side buys»
+- accepted: AUTO-20261201-15 ← docs/backlog/proposals/2026-12-01-user.md#7 «Web and mobile: «no opposite orders» and the statement's spread note in plain words»
+- accepted: AUTO-20261201-16 ← docs/backlog/proposals/2026-12-01-user.md#8 «Mobile assistant: the screen says it also explains words, and the quick question is not «заплатил»»
