@@ -6382,3 +6382,16 @@ Why: `Makefile:64` — `make dev` runs `./gradlew … bootRun`, which starts a G
 After `make stop`, a Gradle daemon started by `make dev` keeps running (it idles out by itself after a few hours).
 Either let `make ps` list Gradle daemons of this repo's checkouts, or have `make stop` stop the daemon it started
 (e.g. `./gradlew --stop` from that folder), without touching daemons of other folders.
+
+### AUTO-20261130-18 — Rate-limit the warn log of a book snapshot that keeps failing
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/ws/MarketDataHub.java`, `backend/app/src/test/java/app/ws/MarketDataHubBookLogTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.ws.*' --tests 'app.WebSocketTest'`
+- expect: green. A new test: `book(…)` always throws for a subscribed instrument; over several ticks the snapshot is still retried, but the warn is logged once per failure streak (or at most once per N seconds), not once per tick. Existing tests unchanged.
+- source: issue#241#1
+- added: 2026-11-30
+
+Why: `backend/app/src/main/java/app/ws/MarketDataHub.java:220` — since AUTO-20261129-6 a failed book snapshot re-marks the book dirty, so a book that fails every time is retried every tick (`TICK_MILLIS` = 100 ms) and logs a warn with full stack trace ~10 times a second while anyone is subscribed. Found by AUTO-20261129-6, reviewer (dim=task), 2026-12-01.
+
+Keep the retry and the warn on the first failure; suppress repeats until a snapshot for that instrument succeeds (or log a count periodically). Do not change the throttle period or the order of messages.
