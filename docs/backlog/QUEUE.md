@@ -6742,3 +6742,17 @@ not advise.»; `assistant.q.costs` ru «Сколько ушло на комис�
 такое спред?», en «What is a spread?» — both already get the definition on the server) to the `QUICK` array in
 `assistant.tsx`. Do not touch the web client's assistant panel (it has its own keys). Log in `DECISIONS.md` as "copy
 draft, Aika reviews".
+
+### AUTO-20261130-22 — Add unit tests for the docs checkers in `scripts/docs/`
+- status: todo
+- size: S
+- paths: `scripts/docs/test_pattern_comments.py`, `scripts/docs/test_check_adr_index.py`, `scripts/docs/test_check_teaching_links.py`
+- verify: `python3 -m unittest discover -s scripts/docs -p 'test_*.py'`
+- expect: green; each test builds a tiny tree in a temp dir and runs the checker with `--root` (or its functions), e.g. a Java class whose doc comment is followed by `@A(x = {"a", "b"})` still has its `Pattern:` line found
+- source: docs/backlog/tech-debt/2026-12-01-LE-049-1.md#1
+- added: 2026-11-30
+
+Why: `scripts/docs/*.py` (check_adr_index, check_teaching_links, pattern_comments) have no tests, and `Makefile` `test` discovers only `scripts/backlog/test_*.py`, so a regression in these docs tools goes unnoticed (LE-049 round 2 found such a bug by hand); found by LE-049, reviewer, 2026-12-01
+
+Write stdlib `unittest` tests next to the scripts, building fixture trees in a temporary directory. Wiring them into
+`make test` needs a `Makefile` change, which is gated: propose that separately rather than doing it here.
