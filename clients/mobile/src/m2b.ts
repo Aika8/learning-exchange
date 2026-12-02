@@ -15,8 +15,9 @@ export function showGapWarning(warning: { reportAt: number; conditionalIds: numb
 
 /** A value × 100 as a decimal string with up to two decimals, without floats: 1250 → "12.5", −305 → "−3.05". */
 export function formatX100(x100: number, decimalSep = '.'): string {
-  const neg = x100 < 0;
-  const a = Math.abs(Math.trunc(x100));
+  const t = Math.trunc(x100);
+  const neg = t < 0; // sign after truncating: −0.4 is "0", not "−0"
+  const a = Math.abs(t);
   const whole = Math.floor(a / 100);
   const frac = String(a % 100).padStart(2, '0').replace(/0+$/, '');
   return (neg ? '−' : '') + whole + (frac ? decimalSep + frac : '');
@@ -25,7 +26,7 @@ export function formatX100(x100: number, decimalSep = '.'): string {
 /** Basis points as a signed percent: 450 → "+4.5%", −1200 → "−12%", 0 → "0%". */
 export function signedPercent(bps: number, decimalSep = '.'): string {
   const body = formatX100(bps, decimalSep);
-  return (bps > 0 ? '+' : '') + body + '%';
+  return (Math.trunc(bps) > 0 ? '+' : '') + body + '%';
 }
 
 export type ChartCandle = { start: number; open: number; high: number; low: number; close: number };
