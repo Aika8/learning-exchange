@@ -1051,6 +1051,12 @@ Build and CI
   es» and «drop s» in that order, since `fees` needs the second and `losses` the first; a wrong form just misses.
   решено без Айки — отменяется так: delete `singulars` and the second loop in `lookUp`.
 
+- LE-392: the mobile order book's spread percent is `finance.spreadInfo` (integer bps of the mid, rounded half up,
+  shown with `bpsToPercent`) instead of a float against the best ask, so the book and FX show the same number. The
+  shown percent changes slightly (bid 9 950 / ask 10 050: 0.99% of the ask → 1% of the mid); a crossed book
+  (ask < bid) now shows «—» instead of a negative spread. решено без Айки — отменяется так: restore the float line in
+  `clients/mobile/src/components/OrderBook.tsx` (`git show` the LE-392 commit).
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
