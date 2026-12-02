@@ -22,7 +22,7 @@ import java.util.Set;
  * snapshots, {@link Quote}). B5 (buying before the open after a pre-open rise) is not detected: the simulation has no
  * pre-open phase in which prices move (see DECISIONS.md, LE-057). Third batch (LE-300): B9 entry in a storm, here;
  * B3 entry with no reason written and no exit planned, from {@link #missingPlan} (kept out of {@code find}, so its
- * output stays as it was). A pure function of the journalled events: no clock, no I/O, the same events give the same list.
+ * output stays as it was). LE-324: B8's other half, size after a winning streak. A pure function of the journalled events: no clock, no I/O, the same events give the same list.
  * It names what happened, it does not advise.
  *
  * <p>Only the person's own spot orders count (not margin sub-accounts, not orders a conditional generated). An
@@ -32,7 +32,7 @@ import java.util.Set;
 public final class TradingMistakes {
 
     public enum Code { B1_CHASING_A_MOVE, B2_BEFORE_REPORT, B4_WIDE_SPREAD, B6_AVERAGING_DOWN, B7_NO_EXIT_PLAN, B8_SIZE_AFTER_LOSS, B10_REVENGE,
-        B3_NO_REASON, B9_IN_STORM }
+        B3_NO_REASON, B9_IN_STORM, B8_SIZE_AFTER_STREAK }
 
     /** {@code at}: simulation time it happened (B7: the end of the session). {@code detail}: the numbers, key=value. */
     public record Mistake(Code code, String instrument, long at, String detail) {}
@@ -62,6 +62,11 @@ public final class TradingMistakes {
     static final long SIZE_FACTOR = 2;
     /** B8: below three earlier orders "usual size" means nothing. */
     static final int MIN_EARLIER_ORDERS = 3;
+    /**
+     * B8, streak half (LE-324): this many winning sales in a row make "a win streak". Counted over the person's own
+     * non-margin sales in journal order, any instrument; a loss resets it, a sale at exactly zero leaves it as it is.
+     */
+    static final int STREAK = 3;
     /** B2: the field guide's "within two sim days" of a scheduled report, in bank days. */
     static final long DAYS_BEFORE_REPORT = 2;
     /** B3: an exit rule placed within five sim minutes of the fill was planned with the entry, not later. */
@@ -147,6 +152,8 @@ public final class TradingMistakes {
         long lastLoss = 0;
         Map<String, Long> lastLossAtByInstrument = new HashMap<>();
         Map<String, Long> lastLossByInstrument = new HashMap<>();
+        int wins = 0; // winning sales in a row (B8 streak half)
+        long streakAt = Long.MIN_VALUE; // ts of the latest win while the run is at least STREAK long
         List<Mistake> out = new ArrayList<>();
 
         for (Event e : events) {
@@ -181,6 +188,14 @@ public final class TradingMistakes {
                             if (o.qty() >= SIZE_FACTOR * median) {
                                 out.add(new Mistake(Code.B8_SIZE_AFTER_LOSS, o.instrument(), o.ts(), "qty=" + o.qty()
                                         + " median=" + median + " lossAgoMs=" + sinceLoss + " loss=" + lastLoss));
+                            }
+                        }
+                        long sinceStreak = o.ts() - streakAt;
+                        if (streakAt != Long.MIN_VALUE && sinceStreak <= afterLossWindow && earlier.size() >= MIN_EARLIER_ORDERS) {
+                            long median = median(earlier);
+                            if (o.qty() >= SIZE_FACTOR * median) {
+                                out.add(new Mistake(Code.B8_SIZE_AFTER_STREAK, o.instrument(), o.ts(), "qty=" + o.qty()
+                                        + " median=" + median + " streak=" + wins + " streakAgoMs=" + sinceStreak));
                             }
                         }
                         Long lossAt = lastLossAtByInstrument.get(o.instrument());
@@ -244,6 +259,10 @@ public final class TradingMistakes {
                                 lastLoss = l.realisedPnl();
                                 lastLossAtByInstrument.put(l.instrument(), l.ts());
                                 lastLossByInstrument.put(l.instrument(), l.realisedPnl());
+                                wins = 0;
+                                streakAt = Long.MIN_VALUE;
+                            } else if (l.realisedPnl() > 0 && ++wins >= STREAK) {
+                                streakAt = l.ts();
                             }
                         }
                     }
