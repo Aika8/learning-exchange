@@ -20,7 +20,9 @@ import java.util.Set;
  * (docs/teaching/field-guide-lessons.md). First batch: B2 entry before a report, B6 averaging down, B7 no exit plan,
  * B8 size after a loss, B10 revenge. Second batch: B1 chasing a move, B4 entry into a wide spread (from book
  * snapshots, {@link Quote}). B5 (buying before the open after a pre-open rise) is not detected: the simulation has no
- * pre-open phase in which prices move (see DECISIONS.md, LE-057). A pure function of the journalled events: no clock, no I/O, the same events give the same list.
+ * pre-open phase in which prices move (see DECISIONS.md, LE-057). Third batch (LE-300): B9 entry in a storm, here;
+ * B3 entry with no reason written and no exit planned, from {@link #missingPlan} (kept out of {@code find}, so its
+ * output stays as it was). A pure function of the journalled events: no clock, no I/O, the same events give the same list.
  * It names what happened, it does not advise.
  *
  * <p>Only the person's own spot orders count (not margin sub-accounts, not orders a conditional generated). An
@@ -29,7 +31,8 @@ import java.util.Set;
  */
 public final class TradingMistakes {
 
-    public enum Code { B1_CHASING_A_MOVE, B2_BEFORE_REPORT, B4_WIDE_SPREAD, B6_AVERAGING_DOWN, B7_NO_EXIT_PLAN, B8_SIZE_AFTER_LOSS, B10_REVENGE }
+    public enum Code { B1_CHASING_A_MOVE, B2_BEFORE_REPORT, B4_WIDE_SPREAD, B6_AVERAGING_DOWN, B7_NO_EXIT_PLAN, B8_SIZE_AFTER_LOSS, B10_REVENGE,
+        B3_NO_REASON, B9_IN_STORM }
 
     /** {@code at}: simulation time it happened (B7: the end of the session). {@code detail}: the numbers, key=value. */
     public record Mistake(Code code, String instrument, long at, String detail) {}
@@ -61,6 +64,10 @@ public final class TradingMistakes {
     static final int MIN_EARLIER_ORDERS = 3;
     /** B2: the field guide's "within two sim days" of a scheduled report, in bank days. */
     static final long DAYS_BEFORE_REPORT = 2;
+    /** B3: an exit rule placed within five sim minutes of the fill was planned with the entry, not later. */
+    static final long PLAN_WINDOW = 5 * SIM_MINUTE;
+    /** B9: the market regime that stands for the field guide's "the market says stay out" (DECISIONS.md, LE-300). */
+    static final String STORM = "STORM";
 
     private TradingMistakes() {
     }
@@ -124,12 +131,9 @@ public final class TradingMistakes {
         long skip = ownSides - trades.size(); // the statement keeps a bounded number of lines
         Iterator<StatementProjection.Line> lines = trades.iterator();
 
-        Set<Long> filledOrders = new HashSet<>();
-        for (Event e : events) {
-            if (e instanceof Event.TradeExecuted t) {
-                filledOrders.add(t.buyOrderId());
-            }
-        }
+        Set<Long> entries = new HashSet<>();
+        entries(events, account, from, to).forEach(o -> entries.add(o.orderId()));
+        String regime = null;
 
         Map<String, long[]> position = new HashMap<>(); // instrument → {qty, cost}
         Map<String, List<Long>> entrySizes = new HashMap<>();
@@ -150,6 +154,7 @@ public final class TradingMistakes {
             }
             switch (e) {
                 case Event.ConsensusPublished c -> reportAt.put(c.instrument(), c.reportAt());
+                case Event.MarketRegimeChanged r -> regime = r.regime();
                 case Event.ConditionalPlaced c when c.account().equals(account) -> conditionals.put(c.conditionalId(), c);
                 case Event.ConditionalCancelled c -> conditionals.remove(c.conditionalId());
                 case Event.ConditionalTriggered c -> {
@@ -159,8 +164,11 @@ public final class TradingMistakes {
                 case Event.OrderAccepted o when o.account().equals(account) && o.side() == Order.Side.BUY
                         && !generated.contains(o.orderId()) -> {
                     List<Long> earlier = entrySizes.computeIfAbsent(o.instrument(), k -> new ArrayList<>());
-                    if (filledOrders.contains(o.orderId()) && inSession(o.ts(), from, to)) {
+                    if (entries.contains(o.orderId())) {
                         enteredInSession.add(o.instrument());
+                        if (STORM.equals(regime)) {
+                            out.add(new Mistake(Code.B9_IN_STORM, o.instrument(), o.ts(), "regime=" + regime));
+                        }
                         long sinceLoss = o.ts() - lastLossAt;
                         if (lastLossAt != Long.MIN_VALUE && sinceLoss <= afterLossWindow && earlier.size() >= MIN_EARLIER_ORDERS) {
                             long median = median(earlier);
@@ -253,6 +261,65 @@ public final class TradingMistakes {
         });
         out.sort(Comparator.comparingLong(Mistake::at));
         return List.copyOf(out);
+    }
+
+    /**
+     * B3: entries of the session with no reason written ({@link Event.OrderAnnotated} with a non-blank {@code why},
+     * any time in {@code events}) and no own SELL conditional on the instrument placed between the order's acceptance
+     * and {@link #PLAN_WINDOW} after its first fill, inclusive. The field guide's "right after a rumour" is not checked:
+     * the journal has no rumour event (DECISIONS.md, LE-300). In time order; {@code at} is the entry's acceptance.
+     */
+    public static List<Mistake> missingPlan(List<Event> events, String account, long from, long to) {
+        Map<Long, Long> firstFill = new HashMap<>();
+        Set<Long> reasoned = new HashSet<>();
+        List<Event.ConditionalPlaced> exits = new ArrayList<>();
+        for (Event e : events) {
+            switch (e) {
+                case Event.TradeExecuted t -> firstFill.putIfAbsent(t.buyOrderId(), t.ts());
+                case Event.OrderAnnotated a when a.account().equals(account) && a.why() != null && !a.why().isBlank() ->
+                        reasoned.add(a.orderId());
+                case Event.ConditionalPlaced c when c.account().equals(account) && c.side() == Order.Side.SELL -> exits.add(c);
+                default -> { }
+            }
+        }
+        List<Mistake> out = new ArrayList<>();
+        for (Event.OrderAccepted o : entries(events, account, from, to)) {
+            if (reasoned.contains(o.orderId())) {
+                continue;
+            }
+            long filled = firstFill.get(o.orderId());
+            boolean planned = exits.stream().anyMatch(c -> c.instrument().equals(o.instrument())
+                    && c.ts() >= o.ts() && c.ts() - filled <= PLAN_WINDOW);
+            if (!planned) {
+                out.add(new Mistake(Code.B3_NO_REASON, o.instrument(), o.ts(), "filledAt=" + filled
+                        + " planWindowMs=" + PLAN_WINDOW));
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /**
+     * The entries of the session, in journal order: the person's own BUY orders accepted in it, not generated by a
+     * conditional, with at least one fill. The one definition of "entry" for every code.
+     */
+    private static List<Event.OrderAccepted> entries(List<Event> events, String account, long from, long to) {
+        Set<Long> filled = new HashSet<>();
+        for (Event e : events) {
+            if (e instanceof Event.TradeExecuted t) {
+                filled.add(t.buyOrderId());
+            }
+        }
+        Set<Long> generated = new HashSet<>();
+        List<Event.OrderAccepted> out = new ArrayList<>();
+        for (Event e : events) {
+            if (e instanceof Event.ConditionalTriggered c) {
+                generated.add(c.orderId());
+            } else if (e instanceof Event.OrderAccepted o && o.account().equals(account) && o.side() == Order.Side.BUY
+                    && !generated.contains(o.orderId()) && filled.contains(o.orderId()) && inSession(o.ts(), from, to)) {
+                out.add(o);
+            }
+        }
+        return out;
     }
 
     private static boolean inSession(long ts, long from, long to) {
