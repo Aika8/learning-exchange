@@ -7,6 +7,8 @@ dependencies {
 
 dependencies {
     testImplementation 'net.jqwik:jqwik:1.10.2'
+    // LE-402: structural rules as tests (same version as backend/app).
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.4.1'
 }
 
 // Mutation testing (LE-018): `./gradlew :backend:application:pitest`; threshold in backend/quality-gates/mutation-application/.
