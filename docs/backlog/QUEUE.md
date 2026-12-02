@@ -6828,3 +6828,16 @@ Why: `clients/mobile/src/finance.ts:54` and `clients/mobile/src/m2b.ts:18` take 
 
 Take the sign after truncating (`const t = Math.trunc(x); const neg = t < 0;`) in both copies, the same way, so the
 LE-393 test that they agree stays green. Callers pass integer bps today, so this only bites a computed fractional value.
+
+### AUTO-20261201-19 — Engine: one place names the exchange's own accounts
+- status: todo
+- size: S
+- paths: `backend/engine/src/main/java/engine/Ledger.java`, `backend/engine/src/main/java/engine/Exchange.java`, `backend/application/src/main/java/application/StatementProjection.java`, `backend/engine/src/test/java/engine/HouseAccountsTest.java`
+- verify: `./gradlew :backend:engine:test :backend:application:test`
+- expect: green; one public engine helper (e.g. `Ledger.isHouse(account)`) lists fees, bank and tax; `Exchange.holders` and `StatementProjection.isSystem` both call it; a test pins the three accounts
+- source: issue#271#1
+- added: 2026-12-01
+
+Why: `backend/application/src/main/java/application/StatementProjection.java:243` repeats the list of the exchange's accounts from `backend/engine/src/main/java/engine/Exchange.java:993`. A fourth house account would have to be added in both places, and missing one would pay it coupons or give it a statement. Found by LE-395, reviewer, 2026-12-02
+
+Add one static helper in `engine.Ledger` that says whether an account belongs to the exchange (fees, bank, tax). Use it in `Exchange.holders` (keep the issuer check there) and in `StatementProjection.isSystem`. Add a small test. Existing tests are only added to.
