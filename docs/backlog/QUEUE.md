@@ -6841,3 +6841,17 @@ LE-393 test that they agree stays green. Callers pass integer bps today, so this
 Why: `backend/application/src/main/java/application/StatementProjection.java:243` repeats the list of the exchange's accounts from `backend/engine/src/main/java/engine/Exchange.java:993`. A fourth house account would have to be added in both places, and missing one would pay it coupons or give it a statement. Found by LE-395, reviewer, 2026-12-02
 
 Add one static helper in `engine.Ledger` that says whether an account belongs to the exchange (fees, bank, tax). Use it in `Exchange.holders` (keep the issuer check there) and in `StatementProjection.isSystem`. Add a small test. Existing tests are only added to.
+
+### AUTO-20261201-20 — Mobile formatR prints "+0 R" for a positive fraction that truncates to zero
+- status: todo
+- size: S
+- paths: `clients/mobile/src/finance.ts`, `clients/mobile/test/format-r-zero.test.mjs`
+- verify: `cd clients/mobile && node --test test/format-r-zero.test.mjs`
+- expect: green; `formatR(0.4)` and `formatR(-0.4)` give "0 R", `formatR(250)` gives "+2.5 R", `formatR(-140)` gives "−1.4 R"; the new test failed before the fix
+- source: issue#278#1
+- added: 2026-12-01
+- priority: bug
+
+Why: `clients/mobile/src/finance.ts:86` — the "+" comes from the raw `rX100 > 0`, but the body comes from `bpsToPercent`, which truncates, so 0.4 prints "+0 R". This is the mirror case AUTO-20261201-18 fixed in `signedPercent`. Found by AUTO-20261201-18, reviewer (dim=deep), 2026-12-02
+
+Take the "+" from `Math.trunc(rX100) > 0`, the same way `signedPercent` in `clients/mobile/src/m2b.ts` does now. Callers pass integer R×100 today, so this only matters for a computed fractional value.
