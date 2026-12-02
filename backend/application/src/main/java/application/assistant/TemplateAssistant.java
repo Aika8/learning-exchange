@@ -62,10 +62,19 @@ public final class TemplateAssistant implements Assistant {
      * «what's going on», «что значит этот результат» is made of. Such a phrase (optionally followed by one noun:
      * «этот результат», «the problem») is an ordinary question, not an unknown term.
      */
-    private static final String NOT_A_TERM_WORDS = "this|that|it|these|those|going on|happening|problem"
-            + "|этот|эта|это|эти|то|происходит";
+    private static final String NOT_A_TERM_WORDS = "it|going on|happening|problem|происходит|" + Demonstrative.WORDS;
     private static final Pattern NOT_A_TERM = Pattern.compile(
             "(?U)^(?:" + NOT_A_TERM_WORDS + ")(?:\\s+[\\p{L}\\p{N}-]+)?$");
+
+    /**
+     * AUTO-20261130-25: the demonstratives that may stand before a term: «что значит этот спред», «what does this
+     * spread mean». Also part of {@link #NOT_A_TERM_WORDS}, so one list serves both rules.
+     */
+    private static final class Demonstrative {
+        static final String WORDS = "this|that|these|those|этот|эта|это|эти|то";
+        /** A demonstrative followed by more words; group 1 is the rest of the phrase. */
+        static final Pattern FIRST = Pattern.compile("(?U)^(?:" + WORDS + ")\\s+(.+)$");
+    }
 
     /** The longest phrase (in words) tried as a term name; the glossary's longest names have four words. */
     private static final int MAX_TERM_WORDS = 4;
@@ -209,6 +218,18 @@ public final class TemplateAssistant implements Assistant {
      * typed, the same starts are tried with a singular last word («спреды», «stop-losses»).
      */
     private Optional<GlossaryTerms.Term> lookUp(String asked, String lang) {
+        Optional<GlossaryTerms.Term> term = lookUpWords(asked, lang);
+        if (term.isEmpty()) {
+            // AUTO-20261130-25: «этот спред», «this spread mean» — once more without the leading demonstrative.
+            Matcher m = Demonstrative.FIRST.matcher(asked);
+            if (m.matches()) {
+                term = lookUpWords(m.group(1), lang);
+            }
+        }
+        return term;
+    }
+
+    private Optional<GlossaryTerms.Term> lookUpWords(String asked, String lang) {
         String[] words = asked.split(" ");
         for (int n = Math.min(words.length, MAX_TERM_WORDS); n >= 1; n--) {
             String phrase = String.join(" ", Arrays.copyOf(words, n));
