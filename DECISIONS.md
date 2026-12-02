@@ -1066,6 +1066,17 @@ Build and CI
   shown percent changes slightly (bid 9 950 / ask 10 050: 0.99% of the ask → 1% of the mid); a crossed book
   (ask < bid) now shows «—» instead of a negative spread. решено без Айки — отменяется так: restore the float line in
   `clients/mobile/src/components/OrderBook.tsx` (`git show` the LE-392 commit).
+- LE-300: B3 and B9 in `application.review.TradingMistakes`. B3 `B3_NO_REASON`: an entry with no `OrderAnnotated`
+  carrying a non-blank `why` and no own SELL conditional on the instrument placed from the order's acceptance up to
+  `PLAN_WINDOW` = 5 sim minutes after its first fill, inclusive (a stop placed while a limit entry still waits is a plan
+  too; the task said "after the fill" only). Notes and conditionals count from the whole journal handed in. The guide's
+  "right after a rumour" half is skipped: the backend journal has no rumour event. B3 comes from
+  `TradingMistakes.missingPlan(...)`, not `find`, so `find`'s output and `/session-review` stay as they were (review
+  note); `SessionMistakes` does not call it yet (outside the task's paths). B9 `B9_IN_STORM`: an entry while the last
+  `MarketRegimeChanged` before it in the journal says `STORM` — the storm regime stands for the guide's "the market
+  says stay out", no new phase model; it is in `find`, so `/session-review` can now list it. Both codes added to the
+  `ReviewMistake.code` enum in `api/openapi.yaml`, clients regenerated. «решено без Айки — отменяется так: drop the two
+  codes from the enum and the contract, delete `missingPlan` and the B9 branch in `find`.»
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
