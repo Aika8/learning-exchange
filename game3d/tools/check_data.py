@@ -49,6 +49,26 @@ def read_catalogue(f):
     return rows[0][1:], {r[0]: r[1:] for r in rows[1:] if r and r[0]}
 
 
+def numbered_rows(f):
+    """(line, cells) of every record of a CSV file; the line is where the record starts, so a quoted cell that spans
+    lines does not shift the numbers of the rows below it."""
+    reader = csv.reader(f)
+    line = 1
+    for cells in reader:
+        yield line, cells
+        line = reader.line_num + 1
+
+
+def column_problems(name, rows):
+    """One problem per row whose cell count differs from the header's (the first row); empty lines are skipped.
+    An unquoted comma in a text splits it into two cells, and Godot then shows half of it in the wrong language."""
+    rows = [(line, cells) for line, cells in rows if cells]
+    if not rows:
+        return []
+    width = len(rows[0][1])
+    return [f"{name}:{line}: {len(cells)} cells, header has {width}" for line, cells in rows[1:] if len(cells) != width]
+
+
 def said(talk):
     """(keys, emotions) of one talk: the captions and balloons on its pages, the names of the people it shows, and
     every emotion a line or a mood asks for."""
@@ -111,6 +131,9 @@ def talk_problems(data, talk_table, amber_table):
 
 
 def main():
+    for path in sorted((GAME / "i18n").glob("*.csv")):
+        with open(path, encoding="utf-8", newline="") as f:
+            problems.extend(column_problems(f"i18n/{path.name}", numbered_rows(f)))
     files = named_files()
     for rel in files:
         if not (GAME / rel).is_file():
