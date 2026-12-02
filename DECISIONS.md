@@ -1094,6 +1094,16 @@ Build and CI
   the task named only the negative side, the positive one is the same bug mirrored). решено без Айки — отменяется
   так: revert `Math.trunc(bps) > 0` back to `bps > 0` in `clients/mobile/src/m2b.ts` `signedPercent`.
 
+- LE-324: B8 "size after a win streak" is a separate code `B8_SIZE_AFTER_STREAK` (the loss half keeps
+  `B8_SIZE_AFTER_LOSS`, so old reviews read the same). `STREAK = 3` winning sales in a row, counted over the person's
+  own non-margin sales in journal order across instruments; a losing sale resets the count, a sale at exactly zero
+  realised P&L neither extends nor resets it. The entry counts when it is within the same window as B8's loss half
+  (`afterLossWindow`, one bank day from the review) after the latest win of a run at least `STREAK` long, with the same
+  size rule (`SIZE_FACTOR` × median of at least `MIN_EARLIER_ORDERS` earlier entries). Not taken: a separate window
+  (the field guide gives no other time scale), counting per instrument (a streak is about the person's mood, like B8's
+  loss half). решено без Айки — отменяется так: change `TradingMistakes.STREAK`, or remove the code from
+  `TradingMistakes` and `api/openapi.yaml` and run `make gen-api`.
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
