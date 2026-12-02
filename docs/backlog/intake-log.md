@@ -138,3 +138,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261201-18 ← docs/backlog/tech-debt/2026-12-01-LE-393-1.md#1 «Mobile bps helpers print "−0" for a negative fraction that truncates to zero»
 - accepted: AUTO-20261201-19 ← issue#271#1 «Engine: one place names the exchange's own accounts»
 - accepted: AUTO-20261201-20 ← issue#278#1 «Mobile formatR prints "+0 R" for a positive fraction that truncates to zero»
+- not taken (not a small checkable task): issue#280#1 «A failed journal append while running leaves a torn line in the middle of the file»: description empty or longer than ~1500 tokens
