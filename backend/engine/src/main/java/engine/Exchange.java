@@ -923,17 +923,10 @@ public final class Exchange {
             return Outcome.rejected(Rejection.DEFAULTED);
         }
         Instrument i = m.instrument;
-        java.util.Map<String, Long> holders = new java.util.TreeMap<>();
+        java.util.Map<String, Long> holders = holders(i.base(), c.issuer());
         long units = 0;
-        for (String account : ledger.accountIds()) {
-            if (account.equals(c.issuer()) || account.equals(Ledger.FEES_ACCOUNT) || account.equals(Ledger.BANK_ACCOUNT)) {
-                continue;
-            }
-            long held = ledger.available(account, i.base()) + ledger.reserved(account, i.base());
-            if (held > 0) {
-                holders.put(account, held);
-                units += held;
-            }
+        for (long held : holders.values()) {
+            units += held;
         }
         long total;
         try {
@@ -1001,7 +994,10 @@ public final class Exchange {
                 c.mood(), c.plannedRisk())), 0);
     }
 
-    /** Who holds the share (available + reserved) other than the issuer and the exchange's own accounts. */
+    /**
+     * Who holds the asset (available + reserved) other than the issuer and the exchange's own accounts (fees, bank,
+     * tax). The one rule for coupons, redemptions and dividends alike (LE-395).
+     */
     private java.util.TreeMap<String, Long> holders(String base, String issuer) {
         java.util.TreeMap<String, Long> holders = new java.util.TreeMap<>();
         for (String account : ledger.accountIds()) {
