@@ -337,12 +337,23 @@ public final class Exchange {
     // ---- commands ----
 
     private Outcome openAccount(Command.OpenAccount c, long ts) {
+        if (!isValidAccountId(c.account())) {
+            return Outcome.rejected(Rejection.INVALID_NAME);
+        }
         if (ledger.exists(c.account())) {
             return Outcome.rejected(Rejection.ACCOUNT_EXISTS);
         }
         ledger.open(c.account());
         names.put(c.account(), c.name());
         return Outcome.ok(List.of(new Event.AccountOpened(ts, c.account(), c.name())), 0);
+    }
+
+    /**
+     * The one rule for a valid account id: not null, not blank, and free of {@link Accounts#SEPARATOR}, which only
+     * sub-accounts carry — so {@code openAccount("x~m1")} can never clash with x's first margin account.
+     */
+    private static boolean isValidAccountId(String account) {
+        return account != null && !account.isBlank() && account.indexOf(Accounts.SEPARATOR) < 0;
     }
 
     private Outcome deposit(Command.Deposit c, long ts) {
