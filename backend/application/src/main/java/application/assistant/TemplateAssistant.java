@@ -56,6 +56,16 @@ public final class TemplateAssistant implements Assistant {
             "(?U)(?s).*\\b(?:my|mine|i|me|lost|paid|мой|моя|моё|мое|мои|моего|моей|моих|моим|моими|я|мне|меня|мной"
             + "|потерял\\w*|заплатил\\w*)\\b.*");
 
+    /**
+     * AUTO-20261130-20: pronouns, demonstratives and everyday words that a peeled phrase like «explain what this is»,
+     * «what's going on», «что значит этот результат» is made of. Such a phrase (optionally followed by one noun:
+     * «этот результат», «the problem») is an ordinary question, not an unknown term.
+     */
+    private static final String NOT_A_TERM_WORDS = "this|that|it|these|those|going on|happening|problem"
+            + "|этот|эта|это|эти|то|происходит";
+    private static final Pattern NOT_A_TERM = Pattern.compile(
+            "(?U)^(?:" + NOT_A_TERM_WORDS + ")(?:\\s+[\\p{L}\\p{N}-]+)?$");
+
     /** The longest phrase (in words) tried as a term name; the glossary's longest names have four words. */
     private static final int MAX_TERM_WORDS = 4;
 
@@ -111,12 +121,14 @@ public final class TemplateAssistant implements Assistant {
 
     /**
      * LE-406: an asked phrase not found in the glossary counts as an unknown word only when it is short enough to be a
-     * term (at most {@link #MAX_TERM_WORDS} words), does not start with a question word and is not about the asker's
-     * own numbers; otherwise the question is an ordinary one («What is my result?»).
+     * term (at most {@link #MAX_TERM_WORDS} words), does not start with a question word, is not made of
+     * {@link #NOT_A_TERM_WORDS} (AUTO-20261130-20) and is not about the asker's own numbers; otherwise the question
+     * is an ordinary one («What is my result?»).
      */
     static boolean looksLikeATerm(String asked) {
         return asked.split(" ").length <= MAX_TERM_WORDS
                 && !STARTS_WITH_QUESTION_WORD.matcher(asked).matches()
+                && !NOT_A_TERM.matcher(asked).matches()
                 && !aboutMe(asked);
     }
 
