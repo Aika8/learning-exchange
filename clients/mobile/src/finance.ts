@@ -51,8 +51,9 @@ export function fxQuote(side: 'BUY' | 'SELL', qty: number, bid: number, ask: num
 
 /** Basis points as a percent string with up to two decimals, without floats: 1400 → "14", 5 → "0.05". */
 export function bpsToPercent(bps: number, decimalSep = '.'): string {
-  const neg = bps < 0;
-  const a = Math.abs(Math.trunc(bps));
+  const t = Math.trunc(bps);
+  const neg = t < 0; // sign after truncating: −0.4 is "0", not "−0"
+  const a = Math.abs(t);
   const whole = Math.floor(a / 100);
   const frac = String(a % 100).padStart(2, '0').replace(/0+$/, '');
   return (neg ? '−' : '') + whole + (frac ? decimalSep + frac : '');
