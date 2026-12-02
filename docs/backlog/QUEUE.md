@@ -6855,3 +6855,18 @@ Add one static helper in `engine.Ledger` that says whether an account belongs to
 Why: `clients/mobile/src/finance.ts:86` — the "+" comes from the raw `rX100 > 0`, but the body comes from `bpsToPercent`, which truncates, so 0.4 prints "+0 R". This is the mirror case AUTO-20261201-18 fixed in `signedPercent`. Found by AUTO-20261201-18, reviewer (dim=deep), 2026-12-02
 
 Take the "+" from `Math.trunc(rX100) > 0`, the same way `signedPercent` in `clients/mobile/src/m2b.ts` does now. Callers pass integer R×100 today, so this only matters for a computed fractional value.
+
+### AUTO-20261201-21 — Parse each journal line once in FileJournal.readAll
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/journal/FileJournal.java`, `backend/app/src/test/java/app/journal/ReadOnceTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.journal.*' --tests 'app.FileJournalTest'`
+- expect: green; TornTailTest unchanged and green; each line is decoded to a String and parsed by Jackson once
+- source: issue#288#1
+- added: 2026-12-01
+
+Why: `backend/app/src/main/java/app/journal/FileJournal.java` `readAll` — after LE-398 every line is parsed twice (`json.readTree` in `wellFormed`, then `json.readValue`) and decoded to a String twice (blank scan + replay); `app/review/SessionMistakes.java:29` calls `readAll` at runtime, so the session review reads a large journal at double cost; found by LE-398, reviewer, 2026-12-02
+
+Keep ADR-0040's behaviour exactly (torn = the parser cannot read the line as one JSON value; only the last non-blank
+line is cut; an unmappable well-formed line fails with its line number). Parse each line once into a tree and map
+the tree to an event (after the upcaster), and decode each line once. Add a new test file only; do not edit existing tests.
