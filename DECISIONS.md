@@ -1045,6 +1045,16 @@ Build and CI
   nested one) — not widened here.
   решено без Айки — отменяется так: move the map into an `aliases` field of the glossary entry and teach
   `CatalogueGlossary` to index it, then delete `SYNONYMS`.
+- LE-394: where the "valid account id" rule lives and what counts as one — chosen: `Exchange.openAccount` refuses a
+  null, blank or `~`-containing id with the existing `Rejection.INVALID_NAME` (no new code, no contract change); the
+  check is a private method in `Exchange` because `Accounts.java` is outside the task's paths. `ExchangeService`
+  keeps its login-name pattern (letters, digits, space, `_`, `-`, up to 32): it is the format people type and the
+  clients print it as INVALID_NAME's message, so dropping it would widen the API; it never was a separate id check,
+  so there was nothing else to remove. Ids the service opens without that pattern (seeded issuers, fund custody)
+  now rely on the engine's refusal, which `run` passes through as INVALID_NAME. Not taken: a new `INVALID_ACCOUNT`
+  rejection (one more code to map, same answer to the API); moving the login pattern into the engine (it is about
+  people, not ids). решено без Айки — отменяется так: delete `isValidAccountId` and its call in
+  `Exchange.openAccount` and the two new test files.
 - AUTO-20261201-3 (assistant, plural terms): when no start of the asked phrase is in the glossary, `lookUp` tries the
   same starts once more with the last word in a singular form (`TemplateAssistant.singulars`). Every ending rule
   applies to every word, whatever the question's language (the ending alone decides), and English tries both «drop
