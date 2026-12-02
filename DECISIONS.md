@@ -1080,6 +1080,14 @@ Build and CI
   the task named only the negative side, the positive one is the same bug mirrored). решено без Айки — отменяется
   так: revert `Math.trunc(bps) > 0` back to `bps > 0` in `clients/mobile/src/m2b.ts` `signedPercent`.
 
+- LE-398: ADR-0040 leaves open what happens when two torn tails are cut in the same UTC second (the `.torn-<stamp>`
+  name would repeat) and whether rule 2's missing `\n` is written on start or on the next append. Chosen: the second
+  torn file gets `-2`, `-3`, … after the stamp (never overwrite kept bytes); the `\n` is written when `append` first
+  opens the file and sees it ends mid-line, so a read-only start writes nothing unless there is a torn tail. A `\r`
+  before `\n` is ignored when reading. Not taken: failing on a name clash; fixing the newline in `readAll`. решено
+  без Айки — отменяется так: drop the counter loop in `FileJournal.cutTornTail` and the `endsWithoutNewline` call in
+  `append`.
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
