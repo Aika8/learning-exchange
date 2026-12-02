@@ -134,6 +134,7 @@ public final class TradingMistakes {
         Set<Long> entries = new HashSet<>();
         entries(events, account, from, to).forEach(o -> entries.add(o.orderId()));
         String regime = null;
+        long regimeSince = 0; // ts of the change that started the current regime (a repeat does not restart it)
 
         Map<String, long[]> position = new HashMap<>(); // instrument → {qty, cost}
         Map<String, List<Long>> entrySizes = new HashMap<>();
@@ -154,7 +155,12 @@ public final class TradingMistakes {
             }
             switch (e) {
                 case Event.ConsensusPublished c -> reportAt.put(c.instrument(), c.reportAt());
-                case Event.MarketRegimeChanged r -> regime = r.regime();
+                case Event.MarketRegimeChanged r -> {
+                    if (!r.regime().equals(regime)) {
+                        regimeSince = r.ts();
+                    }
+                    regime = r.regime();
+                }
                 case Event.ConditionalPlaced c when c.account().equals(account) -> conditionals.put(c.conditionalId(), c);
                 case Event.ConditionalCancelled c -> conditionals.remove(c.conditionalId());
                 case Event.ConditionalTriggered c -> {
@@ -167,7 +173,7 @@ public final class TradingMistakes {
                     if (entries.contains(o.orderId())) {
                         enteredInSession.add(o.instrument());
                         if (STORM.equals(regime)) {
-                            out.add(new Mistake(Code.B9_IN_STORM, o.instrument(), o.ts(), "regime=" + regime));
+                            out.add(new Mistake(Code.B9_IN_STORM, o.instrument(), o.ts(), "stormSince=" + regimeSince));
                         }
                         long sinceLoss = o.ts() - lastLossAt;
                         if (lastLossAt != Long.MIN_VALUE && sinceLoss <= afterLossWindow && earlier.size() >= MIN_EARLIER_ORDERS) {

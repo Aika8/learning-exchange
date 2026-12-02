@@ -1074,7 +1074,9 @@ Build and CI
   `TradingMistakes.missingPlan(...)`, not `find`, so `find`'s output and `/session-review` stay as they were (review
   note); `SessionMistakes` does not call it yet (outside the task's paths). B9 `B9_IN_STORM`: an entry while the last
   `MarketRegimeChanged` before it in the journal says `STORM` — the storm regime stands for the guide's "the market
-  says stay out", no new phase model; it is in `find`, so `/session-review` can now list it. Both codes added to the
+  says stay out", no new phase model; it is in `find`, so `/session-review` can now list it. B9's `detail` is
+  `stormSince=<ms>`, the ts of the regime change that started the storm (a repeated `STORM` does not restart it), so
+  the detail stays numbers as the contract says (review round 1). Both codes added to the
   `ReviewMistake.code` enum in `api/openapi.yaml`, clients regenerated. «решено без Айки — отменяется так: drop the two
   codes from the enum and the contract, delete `missingPlan` and the B9 branch in `find`.»
 

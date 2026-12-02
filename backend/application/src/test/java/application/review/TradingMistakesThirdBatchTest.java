@@ -103,7 +103,16 @@ class TradingMistakesThirdBatchTest {
         regime(FROM - MIN, "STORM"); // the storm began before the session: it is still on
         buy(FROM + MIN, 5, 10_000);
 
-        assertEquals(List.of(new Mistake(B9_IN_STORM, SILK, FROM + MIN, "regime=STORM")), find(B9_IN_STORM));
+        assertEquals(List.of(new Mistake(B9_IN_STORM, SILK, FROM + MIN, "stormSince=" + (FROM - MIN))), find(B9_IN_STORM));
+    }
+
+    @Test
+    void b9ARepeatedStormDoesNotRestartWhenItBegan() {
+        regime(FROM - MIN, "STORM");
+        regime(FROM, "STORM");
+        buy(FROM + MIN, 5, 10_000);
+
+        assertEquals(List.of(new Mistake(B9_IN_STORM, SILK, FROM + MIN, "stormSince=" + (FROM - MIN))), find(B9_IN_STORM));
     }
 
     @Test
