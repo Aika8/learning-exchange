@@ -37,6 +37,12 @@ import java.util.regex.Pattern;
  */
 public final class ExchangeService implements TradingService, AutoCloseable {
 
+    /**
+     * What a person may type as a login name (the clients show this as INVALID_NAME's message). It is a format for
+     * people, not the account-id rule: whether an id may be opened at all (null, blank, the sub-account separator)
+     * is decided only by the engine, in {@code Exchange.openAccount}, and its refusal reaches the API through
+     * {@link #run} with the same INVALID_NAME code.
+     */
     private static final Pattern NAME = Pattern.compile("[\\p{L}\\p{N} _-]{1,32}");
 
     private final Sequencer<Exchange> sequencer;
