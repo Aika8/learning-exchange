@@ -1066,6 +1066,14 @@ Build and CI
   shown percent changes slightly (bid 9 950 / ask 10 050: 0.99% of the ask → 1% of the mid); a crossed book
   (ask < bid) now shows «—» instead of a negative spread. решено без Айки — отменяется так: restore the float line in
   `clients/mobile/src/components/OrderBook.tsx` (`git show` the LE-392 commit).
+- LE-396: what `SetTradingStatus(open=true)` does after a redemption — chosen (the task author's option b): it is
+  accepted and ignored, no event, no new rejection code, no contract change. A redemption payout sets a `redeemed`
+  flag on the market (in the fingerprint too); replay sets it again by re-running the payout, so new journals replay
+  the same. A journal written before LE-396 that holds a reopen after a redemption would no longer replay (the
+  engine now produces no event where the journal has one); none was seen, and the cloud runs use in-memory
+  journals. Not taken: a `REDEEMED` rejection (one more code for every client to map). решено без Айки —
+  отменяется так: drop `redeemed` from `Exchange.Market`, its two uses and the fingerprint, and delete
+  `RedeemedBondTest.java`.
 
 - AUTO-20261201-18: `bpsToPercent`, `formatX100` and `signedPercent` take the sign after truncating toward zero, so a
   fraction that truncates to 0 prints "0" / "0%" — no "−0", and also no "+0%" for a positive one (`signedPercent(0.4)`;

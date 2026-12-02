@@ -319,7 +319,7 @@ public final class Exchange {
             sb.append(account).append(ledger.balances(account)).append('\n');
         }
         for (Market m : markets.values()) {
-            sb.append(m.instrument.id()).append(m.open ? " open" : " closed").append(m.defaulted ? " defaulted" : "").append(" bids ").append(m.book.bids(Integer.MAX_VALUE))
+            sb.append(m.instrument.id()).append(m.open ? " open" : " closed").append(m.defaulted ? " defaulted" : "").append(m.redeemed ? " redeemed" : "").append(" bids ").append(m.book.bids(Integer.MAX_VALUE))
                     .append(" asks ").append(m.book.asks(Integer.MAX_VALUE)).append('\n');
         }
         orders.values().stream().map(OrderState::view).sorted((a, b) -> Long.compare(a.orderId(), b.orderId()))
@@ -898,8 +898,8 @@ public final class Exchange {
         if (m == null) {
             return Outcome.rejected(Rejection.UNKNOWN_INSTRUMENT);
         }
-        if (m.open == c.open()) {
-            return Outcome.ok(List.of(), 0);
+        if (m.open == c.open() || (c.open() && m.redeemed)) {
+            return Outcome.ok(List.of(), 0); // a redeemed bond stays closed: reopening it is ignored (LE-396)
         }
         m.open = c.open();
         return Outcome.ok(List.of(new Event.TradingStatusChanged(ts, c.instrument(), c.open(), c.reason())), 0);
@@ -945,6 +945,7 @@ public final class Exchange {
                 events.addAll(cancel(new Command.CancelOrder(o.account, o.orderId), ts).events());
             }
             m.open = false;
+            m.redeemed = true;
         }
         for (var h : holders.entrySet()) {
             long amount = h.getValue() * c.perUnit();
@@ -1305,6 +1306,8 @@ public final class Exchange {
         final Instrument instrument;
         boolean open = true;
         boolean defaulted;
+        /** Set by a redemption payout; a redeemed market never reopens. */
+        boolean redeemed;
         /** Reference price set without a trade (ex-dividend); cleared by the next trade. */
         Long adjustedLast;
         final OrderBook book = new OrderBook();
