@@ -132,3 +132,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261130-25 ← issue#259#1 «Skip a leading demonstrative when looking up a term («что значит этот спред»)»
 - not taken (not a small checkable task): issue#261#1 «Assistant: «What is it all about?» still gets «I don't know that word»»: description empty or longer than ~1500 tokens
 - accepted: AUTO-20261201-17 ← issue#264#1 «Check that every row of game/i18n/strings.csv has as many cells as its header»
+- not taken (not a small checkable task): issue#265#1 «The game's "fractional float is not a minor-unit number" check lives in two places»: description empty or longer than ~1500 tokens
