@@ -6800,3 +6800,16 @@ in one place (the glossary data or the lookup, not both), and test both language
 Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.java` `lookUp` — the asked phrase «этот спред» is tried as «этот спред», «этот» and misses the glossary, so a real term after a demonstrative gets no definition; found by AUTO-20261130-20, reviewer, 2026-12-01
 
 In `lookUp` (or `termAsked`), when the asked phrase starts with one of `NOT_A_TERM_WORDS` (this, that, these, those, этот, эта, это, эти, то) followed by more words, also try the lookup without that first word. Keep the existing `NOT_A_TERM` gate for the unknown-word line. Existing tests are not changed.
+
+### AUTO-20261201-17 — Check that every row of game/i18n/strings.csv has as many cells as its header
+- status: todo
+- size: S
+- paths: `game/i18n/strings.csv`, a check run by `make test` (e.g. a small Python checker or a GUT test under `game/`)
+- verify: `make test-game` (or the new checker's command)
+- expect: the new check reports a row with more or fewer cells than the `keys,…` header (`<file>:<line>: 4 cells, header has 3`) and passes on today's catalogue
+- source: issue#264#1
+- added: 2026-12-01
+
+Why: `game/i18n/strings.csv` — AUTO-20261201-1 added a cell-count check only for `game3d/i18n/*.csv`; the 2D game's catalogue has none, so an unquoted comma in a text would silently split it and Godot would show half a sentence in the wrong language (ADR-0014); found by AUTO-20261201-1, reviewer, 2026-12-02
+
+Add a width check for the 2D game's catalogue like `column_problems` in `game3d/tools/check_data.py` (reuse that logic rather than writing a second rule if it can be shared), wire it into `make test`, and pin it with a test using inline fixtures (good table, extra cell, missing cell, quoted comma).
