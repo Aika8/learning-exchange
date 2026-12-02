@@ -6813,3 +6813,18 @@ In `lookUp` (or `termAsked`), when the asked phrase starts with one of `NOT_A_TE
 Why: `game/i18n/strings.csv` — AUTO-20261201-1 added a cell-count check only for `game3d/i18n/*.csv`; the 2D game's catalogue has none, so an unquoted comma in a text would silently split it and Godot would show half a sentence in the wrong language (ADR-0014); found by AUTO-20261201-1, reviewer, 2026-12-02
 
 Add a width check for the 2D game's catalogue like `column_problems` in `game3d/tools/check_data.py` (reuse that logic rather than writing a second rule if it can be shared), wire it into `make test`, and pin it with a test using inline fixtures (good table, extra cell, missing cell, quoted comma).
+
+### AUTO-20261201-18 — Mobile bps helpers print "−0" for a negative fraction that truncates to zero
+- status: todo
+- size: S
+- paths: `clients/mobile/src/finance.ts`, `clients/mobile/src/m2b.ts`, `clients/mobile/test/bps-negative-zero.test.mjs`
+- verify: `cd clients/mobile && node --test test/bps-negative-zero.test.mjs`
+- expect: green; `bpsToPercent(-0.4)` and `formatX100(-0.4)` give "0", `signedPercent(-0.4)` gives "0%"
+- source: docs/backlog/tech-debt/2026-12-01-LE-393-1.md#1
+- added: 2026-12-01
+- priority: bug
+
+Why: `clients/mobile/src/finance.ts:54` and `clients/mobile/src/m2b.ts:18` take the sign from the raw value before `Math.trunc`, so −0.4 becomes "−0" (and `signedPercent` "−0%"); found by LE-393, executor, 2026-12-01
+
+Take the sign after truncating (`const t = Math.trunc(x); const neg = t < 0;`) in both copies, the same way, so the
+LE-393 test that they agree stays green. Callers pass integer bps today, so this only bites a computed fractional value.

@@ -1045,6 +1045,11 @@ Build and CI
   nested one) — not widened here.
   решено без Айки — отменяется так: move the map into an `aliases` field of the glossary entry and teach
   `CatalogueGlossary` to index it, then delete `SYNONYMS`.
+- AUTO-20261201-3 (assistant, plural terms): when no start of the asked phrase is in the glossary, `lookUp` tries the
+  same starts once more with the last word in a singular form (`TemplateAssistant.singulars`). Every ending rule
+  applies to every word, whatever the question's language (the ending alone decides), and English tries both «drop
+  es» and «drop s» in that order, since `fees` needs the second and `losses` the first; a wrong form just misses.
+  решено без Айки — отменяется так: delete `singulars` and the second loop in `lookUp`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
