@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
@@ -92,19 +94,25 @@ public final class FileJournal implements Journal {
             List<int[]> lines = splitLines(bytes); // {start, end without the line break}
             int lastNonBlank = -1;
             for (int i = 0; i < lines.size(); i++) {
-                if (!text(bytes, lines.get(i)).isBlank()) {
+                String line = text(bytes, lines.get(i));
+                if (line == null || !line.isBlank()) {
                     lastNonBlank = i;
                 }
             }
             List<Event> events = new ArrayList<>();
             for (int i = 0; i <= lastNonBlank; i++) {
                 String line = text(bytes, lines.get(i));
-                if (line.isBlank()) {
+                if (line != null && line.isBlank()) {
                     continue;
                 }
-                if (!wellFormed(line)) {
+                if (line == null || !wellFormed(line)) {
                     if (i == lastNonBlank) {
-                        cutTornTail(bytes, lines.get(i)[0], i + 1);
+                        if (out == null) {
+                            cutTornTail(bytes, lines.get(i)[0], i + 1);
+                        } else {
+                            // this instance is writing: never truncate the live journal from a runtime read
+                            log.warn("journal {}: line {} is unfinished; skipped on this read, file left as is", file, i + 1);
+                        }
                         break;
                     }
                     throw new IllegalStateException("journal line " + (i + 1) + " is not readable JSON: " + file);
@@ -122,7 +130,7 @@ public final class FileJournal implements Journal {
         }
     }
 
-    /** "Torn" means exactly: the JSON parser cannot read this line as one complete JSON value (ADR-0040). */
+    /** "Torn" means exactly: the line is not valid UTF-8, or the JSON parser cannot read it as one complete JSON value (ADR-0040). */
     private boolean wellFormed(String line) {
         try {
             json.readTree(line);
@@ -134,10 +142,6 @@ public final class FileJournal implements Journal {
 
     /** Moves the bytes from {@code from} to the end of the file aside, then truncates the journal to {@code from}. */
     private void cutTornTail(byte[] bytes, int from, int lineNumber) throws IOException {
-        if (out != null) {
-            out.close();
-            out = null;
-        }
         String base = file.getFileName() + ".torn-" + TORN_STAMP.format(clock.instant());
         Path torn = file.resolveSibling(base);
         for (int n = 2; ; n++) {
@@ -187,12 +191,24 @@ public final class FileJournal implements Journal {
         return lines;
     }
 
+    /**
+     * The line as text, or {@code null} when its bytes are not valid UTF-8 — an unreadable line, like broken JSON
+     * (a write cut inside a multi-byte character on the last line, damage anywhere else).
+     */
     private static String text(byte[] bytes, int[] line) {
         int end = line[1];
         if (end > line[0] && bytes[end - 1] == '\r') {
             end--;
         }
-        return new String(bytes, line[0], end - line[0], StandardCharsets.UTF_8);
+        try {
+            return StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes, line[0], end - line[0]))
+                    .toString();
+        } catch (CharacterCodingException e) {
+            return null;
+        }
     }
 
     @JsonTypeInfo(use = JsonTypeInfo.Id.SIMPLE_NAME, property = "type")

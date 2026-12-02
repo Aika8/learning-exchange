@@ -1,5 +1,6 @@
 package app.journal;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -8,9 +9,11 @@ import engine.Event;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -149,4 +152,62 @@ class TornTailTest {
         assertEquals("{\"first", read(dir.resolve("journal.jsonl.torn-20261202T201530Z")));
         assertEquals("{\"second", read(dir.resolve("journal.jsonl.torn-20261202T201530Z-2")));
     }
+
+    private static byte[] withInvalidByteInLine(byte[] whole, int lineIndex) {
+        byte[] b = whole.clone();
+        int line = 0;
+        for (int i = 0; i < b.length; i++) {
+            if (line == lineIndex && b[i] == 'n' && b[i - 1] == '"' && b[i + 1] == '"') {
+                b[i] = (byte) 0xC3; // a lone lead byte of a two-byte character: not valid UTF-8
+                return b;
+            }
+            if (b[i] == '\n') {
+                line++;
+            }
+        }
+        throw new AssertionError("no \"n\" value on line " + lineIndex);
+    }
+
+    @Test
+    void anInvalidUtf8ByteInAMiddleLineFailsWithItsLineNumberAndChangesNothing() throws Exception {
+        Path file = journalWith(3);
+        byte[] damaged = withInvalidByteInLine(Files.readAllBytes(file), 1);
+        Files.write(file, damaged);
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> new FileJournal(file, AT).readAll());
+
+        assertTrue(e.getMessage().contains("journal line 2"), e.getMessage());
+        assertArrayEquals(damaged, Files.readAllBytes(file));
+        assertEquals(List.of(), tornFiles());
+    }
+
+    @Test
+    void aLastLineCutInsideAMultiByteCharacterIsATornTail() throws Exception {
+        Path file = journalWith(2);
+        byte[] whole = Files.readAllBytes(file);
+        byte[] damaged = withInvalidByteInLine(whole, 1);
+        int lastLineStart = new String(whole, StandardCharsets.UTF_8).indexOf('\n') + 1;
+
+        Files.write(file, damaged);
+        List<Event> events = new FileJournal(file, AT).readAll();
+
+        assertEquals(List.of(new Event.AccountOpened(1_000L, "acc-1", "n")), events);
+        assertArrayEquals(Arrays.copyOf(whole, lastLineStart), Files.readAllBytes(file));
+        assertEquals(1, tornFiles().size());
+    }
+
+    @Test
+    void aRuntimeReadWhileThisJournalIsWritingNeverCutsTheFile() throws Exception {
+        Path file = dir.resolve("journal.jsonl");
+        FileJournal j = new FileJournal(file, AT);
+        j.append(List.of(new Event.AccountOpened(1_000L, "acc-1", "n")));
+        Files.writeString(file, "{\"type\":\"AccountOpened\",\"ts\":2", StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+        byte[] before = Files.readAllBytes(file);
+
+        assertEquals(List.of(new Event.AccountOpened(1_000L, "acc-1", "n")), j.readAll());
+
+        assertArrayEquals(before, Files.readAllBytes(file));
+        assertEquals(List.of(), tornFiles());
+    }
 }
+

@@ -1101,6 +1101,13 @@ Build and CI
   before `\n` is ignored when reading. Not taken: failing on a name clash; fixing the newline in `readAll`. решено
   без Айки — отменяется так: drop the counter loop in `FileJournal.cutTornTail` and the `endsWithoutNewline` call in
   `append`.
+- LE-398 (review round 2): invalid UTF-8 in a line counts as "unreadable", like broken JSON — on the last non-blank
+  line it is a torn tail (a write cut inside a multi-byte character), anywhere else it fails with `journal line N`
+  (before, the lenient decoder silently replayed the line with U+FFFD). And `readAll` never cuts while this instance
+  has the journal open for writing (a runtime read such as `GET /session-review`): it skips the unfinished last line
+  and leaves the file as is; the cut stays a start-time act, as ADR-0040 says. Not taken: cutting only on the first
+  `readAll` of the instance. решено без Айки — отменяется так: in `FileJournal.text` use
+  `CodingErrorAction.REPLACE`, and drop the `out == null` check before `cutTornTail`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
