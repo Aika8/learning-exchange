@@ -140,3 +140,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261201-20 ← issue#278#1 «Mobile formatR prints "+0 R" for a positive fraction that truncates to zero»
 - not taken (not a small checkable task): issue#280#1 «A failed journal append while running leaves a torn line in the middle of the file»: description empty or longer than ~1500 tokens
 - not taken (not a small checkable task): issue#283#1 «Mobile review: signTone colours a fraction that formatR prints as "0 R"»: description empty or longer than ~1500 tokens
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-12-02-LE-300-1.md#1 «Session review does not list B3 (no reason written, no exit planned)»: kind 'feature' is not bug, debt or proposal
