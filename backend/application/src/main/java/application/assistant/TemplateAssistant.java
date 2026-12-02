@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -77,6 +78,18 @@ public final class TemplateAssistant implements Assistant {
 
     /** The longest phrase (in words) tried as a term name; the glossary's longest names have four words. */
     private static final int MAX_TERM_WORDS = 4;
+
+    /**
+     * AUTO-20261130-24: everyday names a newcomer uses for a glossary term, mapped to a name the glossary knows. Keys are
+     * written like the asked phrase with hyphens as spaces («стоп-заявка» = «стоп заявка»). The one place for synonyms:
+     * the glossary data keeps only the real and lore names.
+     */
+    private static final Map<String, String> SYNONYMS = Map.of(
+            "stop order", "stop-loss",
+            "stop orders", "stop-loss",
+            "стоп заявка", "stop-loss",
+            "стоп заявки", "stop-loss",
+            "стоп ордер", "stop-loss");
 
     /**
      * AUTO-20261201-3: singular forms to try for a word asked in the plural, in order — English drops a final «es»,
@@ -200,8 +213,9 @@ public final class TemplateAssistant implements Assistant {
 
     /**
      * Tries the asked phrase from its longest start to its first word, so «спред и почему я теряю деньги» and
-     * «what does spread mean» still find «спред» / «spread», and «stop loss order» finds «stop loss»; when nothing
-     * matches as typed, the same starts are tried with a singular last word («спреды», «stop-losses»).
+     * «what does spread mean» still find «спред» / «spread», and «stop loss order» finds «stop loss». A phrase that is
+     * one of the {@link #SYNONYMS} is looked up by the name it stands for (AUTO-20261130-24). When nothing matches as
+     * typed, the same starts are tried with a singular last word («спреды», «stop-losses»).
      */
     private Optional<GlossaryTerms.Term> lookUp(String asked, String lang) {
         Optional<GlossaryTerms.Term> term = lookUpWords(asked, lang);
@@ -218,7 +232,14 @@ public final class TemplateAssistant implements Assistant {
     private Optional<GlossaryTerms.Term> lookUpWords(String asked, String lang) {
         String[] words = asked.split(" ");
         for (int n = Math.min(words.length, MAX_TERM_WORDS); n >= 1; n--) {
-            Optional<GlossaryTerms.Term> term = glossary.find(String.join(" ", Arrays.copyOf(words, n)), lang);
+            String phrase = String.join(" ", Arrays.copyOf(words, n));
+            Optional<GlossaryTerms.Term> term = glossary.find(phrase, lang);
+            if (term.isEmpty()) {
+                String name = SYNONYMS.get(phrase.replace('-', ' ').replaceAll("\\s+", " ").trim());
+                if (name != null) {
+                    term = glossary.find(name, lang);
+                }
+            }
             if (term.isPresent()) {
                 return term;
             }
