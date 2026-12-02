@@ -1037,6 +1037,16 @@ Build and CI
   texts. Not taken: editing the smoke runner (outside `paths`), printing the raw `message` (developer text).
   решено без Айки — отменяется так: replace the runner's lifecycle with the shared helper once it exists, or change
   the `SCENARIO_LANG` default.
+- LE-394: where the "valid account id" rule lives and what counts as one — chosen: `Exchange.openAccount` refuses a
+  null, blank or `~`-containing id with the existing `Rejection.INVALID_NAME` (no new code, no contract change); the
+  check is a private method in `Exchange` because `Accounts.java` is outside the task's paths. `ExchangeService`
+  keeps its login-name pattern (letters, digits, space, `_`, `-`, up to 32): it is the format people type and the
+  clients print it as INVALID_NAME's message, so dropping it would widen the API; it never was a separate id check,
+  so there was nothing else to remove. Ids the service opens without that pattern (seeded issuers, fund custody)
+  now rely on the engine's refusal, which `run` passes through as INVALID_NAME. Not taken: a new `INVALID_ACCOUNT`
+  rejection (one more code to map, same answer to the API); moving the login pattern into the engine (it is about
+  people, not ids). решено без Айки — отменяется так: delete `isValidAccountId` and its call in
+  `Exchange.openAccount` and the two new test files.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
