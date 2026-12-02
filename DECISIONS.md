@@ -1037,6 +1037,14 @@ Build and CI
   texts. Not taken: editing the smoke runner (outside `paths`), printing the raw `message` (developer text).
   решено без Айки — отменяется так: replace the runner's lifecycle with the shared helper once it exists, or change
   the `SCENARIO_LANG` default.
+- AUTO-20261130-24: everyday synonyms of a glossary term («stop order», «стоп-заявка», «стоп-ордер» → stop-loss) live
+  in the lookup, `TemplateAssistant.SYNONYMS`, not in `docs/lore/glossary.yaml`: the glossary's reader
+  (`Catalogue` / `CatalogueGlossary` in `backend/app`) is outside the task's paths, and the BFFs serve the glossary to
+  the clients, which have no use for the synonyms. A synonym maps to a name the glossary already knows, so the answer
+  comes from the one glossary entry. «What are stop orders?» is still not a term question («what are» opens only a
+  nested one) — not widened here.
+  решено без Айки — отменяется так: move the map into an `aliases` field of the glossary entry and teach
+  `CatalogueGlossary` to index it, then delete `SYNONYMS`.
 - LE-394: where the "valid account id" rule lives and what counts as one — chosen: `Exchange.openAccount` refuses a
   null, blank or `~`-containing id with the existing `Rejection.INVALID_NAME` (no new code, no contract change); the
   check is a private method in `Exchange` because `Accounts.java` is outside the task's paths. `ExchangeService`
