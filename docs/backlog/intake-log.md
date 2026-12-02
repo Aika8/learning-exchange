@@ -134,3 +134,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261201-17 ← issue#264#1 «Check that every row of game/i18n/strings.csv has as many cells as its header»
 - not taken (not a small checkable task): issue#265#1 «The game's "fractional float is not a minor-unit number" check lives in two places»: description empty or longer than ~1500 tokens
 - not taken (not a small checkable task): issue#266#1 «Game: drop a book level or lastPrice that is infinite or too large for an int»: description empty or longer than ~1500 tokens
+- not taken (not a small checkable task): issue#268#1 «Assistant: «What are stop orders?» (plural) is not a term question»: description empty or longer than ~1500 tokens
