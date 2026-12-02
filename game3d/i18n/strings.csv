@@ -301,7 +301,7 @@ PROMPT_FERRY_SHORTS,E — пакетбот на Остров шортистов,
 PROMPT_FALLING_EXCHANGE,E — Биржа падающих цен,E — the Exchange of Falling Prices
 SHORTS_TITLE,Остров шортистов,Short Sellers' Island
 PROMPT_FERRY_CRYPTO,E — пакетбот на Остров крипты,E — the packet boat to the Crypto Island
-PROMPT_OPEN_EXCHANGE,E — Биржа, которая не закрывается,E — the Exchange That Never Closes
+PROMPT_OPEN_EXCHANGE,"E — Биржа, которая не закрывается",E — the Exchange That Never Closes
 CRYPTO_TITLE,Остров крипты,Crypto Island
 VOYAGE_COURSE,Курс: %s,Course: %s
 VOYAGE_FREE,Свободный полёт,Flying free
