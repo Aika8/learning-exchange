@@ -1,5 +1,7 @@
 ## Pure view model of the order book: turns a contract `BookSnapshot` into rows the Ladder draws.
 ## JSON numbers arrive as floats in Godot; they are converted to int at this boundary (exact below 2^53).
+## Prices and quantities are integer minor units (BookLevel in api/openapi.yaml): a fractional number is never
+## truncated — the level (or lastPrice/ts) is treated as malformed instead, like MarketStream.valid_trades does.
 class_name BookModel
 extends RefCounted
 
@@ -20,11 +22,14 @@ static func from_snapshot(data: Dictionary) -> BookModel:
 	return m
 
 
-## A JSON number as int; null/absent gives the fallback, any other type too (with a warning) instead of an error.
+## A JSON number as int; null/absent gives the fallback, any other type or a float with a fractional part too
+## (with a warning) instead of an error or a truncation.
 static func _number(v: Variant, fallback: int, field: String) -> int:
-	if v is int or v is float:
+	if v is int or (v is float and v == floor(v)):
 		return int(v)
-	if v != null:
+	if v is float:
+		push_warning("BookModel: %s is not a whole number (%s), treated as absent" % [field, str(v)])
+	elif v != null:
 		push_warning("BookModel: %s is not a number (%s), treated as absent" % [field, type_string(typeof(v))])
 	return fallback
 
@@ -40,7 +45,8 @@ static func _levels(raw: Variant) -> Array[Dictionary]:
 	return out
 
 
-## A level is a Dictionary whose `price`, `qty` and `orders` are all numbers (int or JSON float).
+## A level is a Dictionary whose `price`, `qty` and `orders` are all whole numbers (int or a JSON float without a
+## fractional part), with `price` and `qty` above 0: an empty level is not shown (intent 01, invariant 6).
 static func _is_level(l: Variant) -> bool:
 	if not l is Dictionary:
 		return false
@@ -48,7 +54,9 @@ static func _is_level(l: Variant) -> bool:
 		var v: Variant = l.get(key)
 		if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
 			return false
-	return true
+		if v is float and v != floor(v):
+			return false
+	return l["price"] > 0 and l["qty"] > 0
 
 
 func best_bid() -> int:
