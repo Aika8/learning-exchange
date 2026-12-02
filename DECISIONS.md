@@ -1047,6 +1047,11 @@ Build and CI
   rejection (one more code to map, same answer to the API); moving the login pattern into the engine (it is about
   people, not ids). решено без Айки — отменяется так: delete `isValidAccountId` and its call in
   `Exchange.openAccount` and the two new test files.
+- AUTO-20261201-3 (assistant, plural terms): when no start of the asked phrase is in the glossary, `lookUp` tries the
+  same starts once more with the last word in a singular form (`TemplateAssistant.singulars`). Every ending rule
+  applies to every word, whatever the question's language (the ending alone decides), and English tries both «drop
+  es» and «drop s» in that order, since `fees` needs the second and `losses` the first; a wrong form just misses.
+  решено без Айки — отменяется так: delete `singulars` and the second loop in `lookUp`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
