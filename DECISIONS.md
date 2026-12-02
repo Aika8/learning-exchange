@@ -1080,6 +1080,16 @@ Build and CI
   the task named only the negative side, the positive one is the same bug mirrored). решено без Айки — отменяется
   так: revert `Math.trunc(bps) > 0` back to `bps > 0` in `clients/mobile/src/m2b.ts` `signedPercent`.
 
+- LE-401: how the bots learn the economy's epoch for dawn (ADR-0041) — chosen: the ADR's own read, the time of the
+  first `MarketRegimeChanged` the bots' `WorldFeed` receives (the economy publishes one at its epoch on a fresh start);
+  the day length is `savingsProduct().dayMillis()`, read once. Until the epoch is seen the maker quotes as in the day.
+  No simpler public read exists: the calendar hides the epoch's REGIME item, and deriving it from coupon times would
+  copy `EconomySchedule`'s day fractions into the bots (a second copy of one rule). Known gap, recorded as tech debt:
+  after a restart on a file journal the epoch event is not replayed, so the first storm is taken as the epoch.
+  `dawnFactor: 3` is written into `bots.yaml` explicitly (the ADR's default), so it is visible next to the makers.
+  ADR-0041 stays `Proposed` in this PR: its status line is outside the task's paths. решено без Айки — отменяется
+  так: set `dawnFactor: 1` in `bots.yaml` (dawn off), or revert the LE-401 commit.
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
