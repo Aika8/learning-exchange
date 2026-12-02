@@ -1075,6 +1075,11 @@ Build and CI
   отменяется так: drop `redeemed` from `Exchange.Market`, its two uses and the fingerprint, and delete
   `RedeemedBondTest.java`.
 
+- AUTO-20261201-18: `bpsToPercent`, `formatX100` and `signedPercent` take the sign after truncating toward zero, so a
+  fraction that truncates to 0 prints "0" / "0%" — no "−0", and also no "+0%" for a positive one (`signedPercent(0.4)`;
+  the task named only the negative side, the positive one is the same bug mirrored). решено без Айки — отменяется
+  так: revert `Math.trunc(bps) > 0` back to `bps > 0` in `clients/mobile/src/m2b.ts` `signedPercent`.
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
