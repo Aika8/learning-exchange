@@ -107,6 +107,26 @@ class TradingMistakesStreakTest {
     }
 
     @Test
+    void oneSellOrderFilledInPiecesIsOneSale() {
+        for (int i = 0; i < TradingMistakes.STREAK; i++) {
+            buy(now, 10, 10_000);
+            now += MIN;
+        }
+        long mine = nextId++;
+        events.add(new Event.OrderAccepted(now, mine, ME, SILK, Order.Side.SELL, Order.Type.LIMIT, 11_000,
+                10L * TradingMistakes.STREAK, null));
+        for (int i = 0; i < TradingMistakes.STREAK; i++) { // STREAK fills of ONE sell order, each at a profit
+            long theirs = nextId++;
+            events.add(new Event.OrderAccepted(now, theirs, MM, SILK, Order.Side.BUY, Order.Type.LIMIT, 11_000, 10, null));
+            events.add(new Event.TradeExecuted(now, nextId++, SILK, theirs, mine, MM, ME, 11_000, 10, Order.Side.BUY, 0, 0, 0));
+        }
+        now += MIN;
+        buy(now, 20, 10_000);
+
+        assertEquals(List.of(), streakFindings());
+    }
+
+    @Test
     void aJumpLongAfterTheStreakIsNotFound() {
         wins(TradingMistakes.STREAK);
         buy(now + TradingMistakes.AFTER_LOSS_WINDOW + MIN, 20, 10_000);

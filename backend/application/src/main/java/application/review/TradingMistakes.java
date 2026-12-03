@@ -65,6 +65,7 @@ public final class TradingMistakes {
     /**
      * B8, streak half (LE-324): this many winning sales in a row make "a win streak". Counted over the person's own
      * non-margin sales in journal order, any instrument; a loss resets it, a sale at exactly zero leaves it as it is.
+     * A sale is one sell order: its fills count once, by their summed realised P&L, in the order of its first fill.
      */
     static final int STREAK = 3;
     /** B2: the field guide's "within two sim days" of a scheduled report, in bank days. */
@@ -152,7 +153,9 @@ public final class TradingMistakes {
         long lastLoss = 0;
         Map<String, Long> lastLossAtByInstrument = new HashMap<>();
         Map<String, Long> lastLossByInstrument = new HashMap<>();
-        int wins = 0; // winning sales in a row (B8 streak half)
+        // B8 streak half: one sale is one sell order (its fills share refId), judged by its summed realised P&L.
+        LinkedHashMap<Long, long[]> sales = new LinkedHashMap<>(); // sell order id → {realised P&L, ts of last fill}
+        int wins = 0; // winning sales in a row
         long streakAt = Long.MIN_VALUE; // ts of the latest win while the run is at least STREAK long
         List<Mistake> out = new ArrayList<>();
 
@@ -259,11 +262,23 @@ public final class TradingMistakes {
                                 lastLoss = l.realisedPnl();
                                 lastLossAtByInstrument.put(l.instrument(), l.ts());
                                 lastLossByInstrument.put(l.instrument(), l.realisedPnl());
-                                wins = 0;
-                                streakAt = Long.MIN_VALUE;
-                            } else if (l.realisedPnl() > 0 && ++wins >= STREAK) {
-                                streakAt = l.ts();
                             }
+                            long[] sale = sales.computeIfAbsent(l.refId(), id -> new long[2]);
+                            sale[0] += l.realisedPnl();
+                            sale[1] = l.ts();
+                            // The run: latest sales back to the last losing one; zero sales neither extend nor end it.
+                            wins = 0;
+                            long latestWin = Long.MIN_VALUE;
+                            for (long[] s : sales.sequencedValues().reversed()) {
+                                if (s[0] < 0) {
+                                    break;
+                                }
+                                if (s[0] > 0) {
+                                    wins++;
+                                    latestWin = Math.max(latestWin, s[1]);
+                                }
+                            }
+                            streakAt = wins >= STREAK ? latestWin : Long.MIN_VALUE;
                         }
                     }
                 }

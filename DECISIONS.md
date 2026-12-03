@@ -1103,6 +1103,12 @@ Build and CI
   (the field guide gives no other time scale), counting per instrument (a streak is about the person's mood, like B8's
   loss half). решено без Айки — отменяется так: change `TradingMistakes.STREAK`, or remove the code from
   `TradingMistakes` and `api/openapi.yaml` and run `make gen-api`.
+  `TradingMistakes` and `api/openapi.yaml` and run `make gen-api`.
+  Review round 1: a "sale" is one sell order, not one fill — its statement lines (same `refId`) count once, by their
+  summed realised P&L, placed in the run by its first fill; a sell order partly won and partly lost counts by that
+  sum (a later fill can turn it from a win into a loss and end the run). The loss half (`B8_SIZE_AFTER_LOSS`, B10)
+  still reacts per fill, as before LE-324. решено без Айки — отменяется так: in `TradingMistakes.find` count `wins`
+  per statement line again instead of through the `sales` map.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
