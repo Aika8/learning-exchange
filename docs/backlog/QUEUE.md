@@ -6884,3 +6884,100 @@ the tree to an event (after the upcaster), and decode each line once. Add a new 
 Why: `backend/app/src/main/java/app/journal/FileJournal.java` `append` — ADR-0040 rule 2 (`\n` before the next append) is checked only when `out` is first opened. If an append fails mid-line inside a running process (disk full), the next successful append glues its first event onto the unfinished line. On restart ADR-0040 then cuts that glued last line into `journal.jsonl.torn-*`, so a confirmed event leaves the replay (or, if more lines follow, the start fails on a middle line). Found by LE-398, reviewer, 2026-12-02
 
 After an `IOException` in `append`, close and drop `out` (so the next append reopens and runs the `endsWithoutNewline` check), or check the file's last byte before every write after a failure. Keep ADR-0040's rules; do not change the line format.
+
+### AUTO-20261202-1 — FileJournal: a failed append leaves no half-written line in the file
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/journal/FileJournal.java`, `backend/app/src/test/java/app/journal/FailedAppendTest.java`, `DECISIONS.md`
+- verify: `./gradlew :backend:app:test --tests 'app.journal.*' --tests 'app.FileJournalTest' --tests 'app.JournalVersionsTest'`
+- expect: green; the new test makes the writer fail partway through a batch (after N bytes), checks that `append` still throws `UncheckedIOException`, that the file is byte-for-byte what it was before that batch, and that a later successful append leaves a file `readAll` reads in full (old events + the new batch, nothing glued); it fails on today's code
+- source: docs/backlog/proposals/2026-12-02-analyst.md#1
+- added: 2026-12-02
+- priority: bug
+
+Why: `FileJournal.append` (`backend/app/src/main/java/app/journal/FileJournal.java:38-54`) throws on an I/O error (disk full) but keeps `out` open with whatever part of the batch reached the file; the next append is written after it, so the torn line ends up in the middle of the journal. ADR-0040 (LE-397, PR #274) only repairs a torn **last** line on start and refuses to start on damage in the middle, so after one disk-full episode the exchange no longer starts — intent 02 invariant 4 (replaying the journal gives the same state). Open issue #280 describes it; the intake refused it only because it had no description. решено без Айки: what a failed append leaves in the file; options (a) cut the file back to its length before the batch and reopen on the next append, (b) leave it and let ADR-0040 cut it on the next start (does not help: the next append glues on), (c) stop the whole service on the first journal error; chosen (a) because it lives in the adapter like ADR-0040, keeps the file whole and is undone by deleting one catch block; undo by removing the truncate in the catch block and the new test.
+
+Read `FileJournal.java`, `app.FileJournalTest` and ADR-0040 (on `main` if #274 merged, else `git show origin/claude/le-397:docs/adr/0040-journal-torn-tail.md`). If LE-398 has landed, build on its code. In `append`: remember the file's size before writing the batch (0 if it does not exist); on `IOException` close `out` quietly, set it to `null`, truncate the file back to that size (`FileChannel.open(file, WRITE).truncate(size)`), then throw the same `UncheckedIOException` (a truncate failure is added as suppressed). To make the failure testable, add one package-private constructor that takes the writer factory (a `Function<Path, Writer>` or similar); the public constructor keeps today's behaviour. The test uses a `Writer` wrapper that throws after N characters. Note in the class comment that the engine has already applied the batch when the append fails, so the running exchange is ahead of its file until restart (a known limit, not fixed here). One bullet in `DECISIONS.md` under `## Backlog run (December 2026)` with the decision above. Do not change `ExchangeService`, the line format or any existing test.
+
+### AUTO-20261202-2 — Assistant: «What are fees?» and «What are stop orders?» are term questions
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/WhatAreTermQuestionTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test (with `TemplateDefinitionTest.GLOSSARY` and `TemplateDefinitionTest.FACTS`) shows «What are fees?» → the Fee definition, «What are stop orders?» → the Stop-loss definition, «What are spreads?» → the Spread definition, none with «I don't know that word»; «What are my orders?», «What are you doing?» and «What are they?» get the same answer as `new TemplateAssistant()` (no unknown-word line); at least the first three fail on today's code
+- source: docs/backlog/proposals/2026-12-02-analyst.md#2
+- added: 2026-12-02
+- priority: bug
+
+Why: `TERM_QUESTION` (`backend/application/src/main/java/application/assistant/TemplateAssistant.java:46-49`) knows «what is», «what's», «what does» but not «what are»; «what are» exists only inside a nested question (`NESTED_QUESTION_WORDS`, line 38). So the plural support of AUTO-20261201-3 (`singulars`, line 100) and the «stop orders» synonym of AUTO-20261130-24 (`SYNONYMS`, line 87) are unreachable from the natural English question — «What is fees?» is not English. Open issue #268 (found by the review of #267) says the same; the intake refused it only because it had no description.
+
+Write the test first and see it fail. Add `what are` to the question words of `TERM_QUESTION` (next to `what is`). With it, «What are you doing?» would peel to «you doing» and get a false «I don't know that word»: add `you|they|we` to `NOT_A_TERM_WORDS` (line 65) so such phrases stay ordinary questions, and check that «What are my orders?» stays ordinary through `ABOUT_ME`. Do not change `AdviceGuard`, `GlossaryTerms`, the synonyms or the singular rules; no existing test edited.
+
+### AUTO-20261202-3 — 2D game: one whole-number rule for book levels and trades, which also refuses inf and numbers too large for an int
+- status: todo
+- size: S
+- paths: `game/scripts/book_model.gd`, `game/scripts/market_stream.gd`, `game/tests/unit/test_whole_number_limits.gd`
+- verify: `make test-game`
+- expect: green; the new GUT test shows a snapshot parsed with `JSON.parse_string` whose level has `price` `1e400` (inf) or `1e19` (≥ 2^63) drops that level and keeps the others, `lastPrice: 1e400` reads as absent (`last_price == -1`), and a trade with such a price is dropped by `MarketStream.valid_trades`; today the level is kept with price −9223372036854775808; every existing GUT test unchanged and green
+- source: docs/backlog/proposals/2026-12-02-analyst.md#3
+- added: 2026-12-02
+- priority: bug
+
+Why: `BookModel._is_level` (`game/scripts/book_model.gd:51-61`) and `_number` (`book_model.gd:27-28`) accept a float when `v == floor(v)`, which is also true for inf and for floats ≥ 2^63; the `> 0` check runs on the float, then `int()` turns it into INT64_MIN: a negative price drawn on the Ladder. `MarketStream` keeps the same rule separately (`_is_fractional`, `game/scripts/market_stream.gd:177-178`), so the book and the tape can disagree on what they drop. Open issues #266 and #265 (found by the reviews of AUTO-20261201-2); the intake refused both only because they had no description. The engine never sends this (int64 contract): a malformed-frame guard.
+
+Read `test_book_level_whole_numbers.gd` and `test_trade_whole_numbers.gd` first. Put one static helper in `market_stream.gd` (e.g. `static func whole_int(v) -> bool`: an int, or a float that is finite, has no fractional part and lies inside ±9.2e18) and use it in `MarketStream.valid_trades`, `BookModel._is_level` and `BookModel._number` instead of the inline checks; keep the existing warnings. New GUT file only (Godot creates its `.uid`; commit it). No existing test edited.
+
+### AUTO-20261202-4 — Smoke and scenario scripts give up on a server that never answers
+- status: todo
+- size: S
+- paths: `scripts/smoke/smoke.sh`, `scripts/scenarios/newcomer.sh`
+- verify: `bash -c 'python3 -c "import socket,time;s=socket.socket();s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);s.bind((\"127.0.0.1\",18099));s.listen(8);time.sleep(60)" & sleep 1; HTTP_TIMEOUT=3 SMOKE_ATTEMPTS=1 timeout 40 scripts/smoke/smoke.sh http://127.0.0.1:18099; a=$?; HTTP_TIMEOUT=3 timeout 40 scripts/scenarios/newcomer.sh http://127.0.0.1:18099; b=$?; kill %1; echo "smoke=$a scenario=$b"'`
+- expect: prints `smoke=1 scenario=1` (each script prints its `FAIL` line) within ~10 s; today it prints `smoke=124 scenario=124` (killed by `timeout`, checked on main 2026-12-02); `scripts/smoke/run-local.sh` still ends with `smoke: ok`
+- source: docs/backlog/proposals/2026-12-02-analyst.md#4
+- added: 2026-12-02
+- priority: bug
+
+Why: `curl` runs without `--max-time` in `scripts/smoke/smoke.sh:25` and `scripts/scenarios/newcomer.sh:29`, so a server that accepts the connection and then hangs keeps the unattended daily «user» run (and `make smoke`) waiting forever. Open issue #256 (found by the LE-050 review); the intake refused it only because it had no description.
+
+In both `call()` functions add `--connect-timeout 5 --max-time "${HTTP_TIMEOUT:-30}"` to the curl arguments and document `HTTP_TIMEOUT` in each script's header comment next to the other variables. A timeout makes `call` return 1 as any curl failure does today; nothing else changes. Do not touch the `run-local.sh` runners.
+
+### AUTO-20261202-5 — Assistant: «What is it all about?» is an ordinary question, not an unknown word
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/PronounPhraseTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test shows «What is it all about?», «What is this all for?» and «Что значит это всё вообще?» with the glossary give the same answer as `new TemplateAssistant()` (no «I don't know that word» / «Этого слова я пока не знаю»), while «What is a thingamajig?» still gets the unknown-word line and «Что значит этот спред?» still gets the Спред definition; the first case fails today
+- source: docs/backlog/proposals/2026-12-02-analyst.md#5
+- added: 2026-12-02
+- priority: bug
+
+Why: `NOT_A_TERM` (`backend/application/src/main/java/application/assistant/TemplateAssistant.java:66-67`) lets at most one word follow a pronoun or demonstrative, so «it all about» (three words, under `MAX_TERM_WORDS`) counts as an unknown term and the user is told the assistant does not know a word they never asked about. Open issue #261 (found by the deep review of #251); the intake refused it only because it had no description.
+
+Change `NOT_A_TERM` so that a phrase starting with one of `NOT_A_TERM_WORDS` and followed by up to three more words of a small list of filler words (`all|about|for|of|вообще|всё|все`) counts as not a term, or — simpler — so that a phrase whose first word is a pronoun (`it`, `это`, `всё`) and that does not find a glossary term after AUTO-20261130-25's demonstrative retry is never an unknown word. Keep «этот спред» → definition working (the lookup runs before `looksLikeATerm`). Choose the smaller change; no existing test edited.
+
+### AUTO-20261202-6 — A journal with dividends, coupons, a default and a fund fee replays as it was written
+- status: todo
+- size: S
+- paths: `backend/app/src/test/resources/journal/m2c.jsonl`, `backend/app/src/test/java/app/CurrentJournalReplaysTest.java`, `DECISIONS.md`
+- verify: `./gradlew :backend:app:test --tests 'app.CurrentJournalReplaysTest' --tests 'app.JournalVersionsTest'`
+- expect: green; the new fixture holds at least the event types `DividendExDate`, `DividendEntitled`, `DividendPaymentStarted`, `DividendPaid`, `ReferencePriceAdjusted`, `PayoutStarted`, `PayoutPaid`, `BondDefaulted`, `FundFeeCharged`, `Disclosure`, `TradingStatusChanged`, `OrderAnnotated` (the test asserts each type is present), `Exchange.replay` on it succeeds, and a few balances written as constants in the test (each holder's cash after the dividend and the coupon, the tax account, the fees account, `totalOf` each asset) match
+- source: docs/backlog/proposals/2026-12-02-analyst.md#6
+- added: 2026-12-02
+
+Why: intent 02 invariant 4 — replaying the journal from the start gives exactly the same state — is checked across versions only by `backend/app/src/test/resources/journal/m2a.jsonl` (`JournalVersionsTest`), which holds 13 of the 41 event types (no dividend, payout, default, fund or disclosure event). The engine's payout rules are changing under the backlog run (LE-395 changed who is a holder for coupons, `backend/engine/src/main/java/engine/Exchange.java:926`; LE-396 open as #273), and `Exchange.replay` re-runs commands and compares the produced events (`Exchange.java:95-120`), so a change that alters a payout makes Aika's existing `journal.jsonl` refuse to start — and no test would notice. решено без Айки: should an old journal keep replaying after an engine rule changes; options (a) yes — a committed fixture of today's events must keep replaying, a rule change that breaks it needs an ADR-0020 version/upcaster, (b) no — `make reset` after such a change; chosen (a) because invariant 4 and ADR-0005 make the journal the source of truth; undo by deleting the fixture and the test.
+
+Build the fixture once from today's `main`: in a throwaway test or `jshell`, drive an `engine.Exchange` (or `ExchangeService` with a `ManualClock` and `FileJournal` on a temp file) through the commands used in `engine.M2bTest` / `engine.M2cTest`: accounts, deposits, a few trades, an annotated order, a disclosure, a trading halt and reopen, a dividend (ex-date, payment), a bond coupon, a redemption or a default, a fund fee. Write the events with `FileJournal.append` and copy the file to `src/test/resources/journal/m2c.jsonl`; record the balances you then assert. Commit only the fixture and `CurrentJournalReplaysTest` (no generator in the repo). Write the decision as one bullet under `## Backlog run (December 2026)` in `DECISIONS.md`. No production code, no existing test edited.
+
+### AUTO-20261202-7 — Assistant: «Что такое налоги?» finds «налог» — Russian plurals in «-и» after г, к, х, ж, ш, ч, щ
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/RussianPluralAfterVelarTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; with an inline `GlossaryTerms` that knows «налог», «риск» and «центральный банк», the new test shows `singulars("налоги")` contains «налог», «Что такое налоги?» → the налог definition, «Что такое риски?» → риск, «Что такое центральные банки?» stays as today (adjective not handled — documented, not asserted as found); `singulars("комиссии")` still gives «комиссия» first; the found cases fail today
+- source: docs/backlog/proposals/2026-12-02-analyst.md#7
+- added: 2026-12-02
+- priority: bug
+
+Why: `singulars` (`backend/application/src/main/java/application/assistant/TemplateAssistant.java:100-120`, AUTO-20261201-3) turns a final «и» into «я» or «а» only. Russian masculine nouns ending in г, к, х, ж, ш, ч, щ form the plural in «-и» (налог → налоги, риск → риски, банк → банки), so for them the rule never finds the singular and the newcomer hears «Этого слова я пока не знаю». AUTO-20261201-9 (queued) adds «налог» as a short name, after which «Что такое налоги?» is a natural question that fails.
+
+In `singulars`, when a word ends in «и» and the letter before it is one of г, к, х, ж, ш, ч, щ, also offer the word without the «и» (after the «я»/«а» forms, so `комиссии` behaves as today). Update the method's doc comment. Test with an inline glossary, not `docs/lore/glossary.yaml`, so it does not depend on AUTO-20261201-9. No existing test edited.
