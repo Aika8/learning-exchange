@@ -145,3 +145,12 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - not taken (not a small checkable task): issue#287#1 «Accept ADR-0040 now that its code has landed»: path docs/adr/0040-journal-torn-tail.md is protected, visual, or build/test/contract configuration; path docs/adr/README.md is protected, visual, or build/test/contract configuration
 - accepted: AUTO-20261201-22 ← issue#289#1 «FileJournal: after a failed append, start the next append on a new line»
 - not taken (not a small checkable task): issue#290#1 «Accept ADR-0041 now that LE-401 implements it»: path docs/adr/0041-bots-dawn-liquidity.md is protected, visual, or build/test/contract configuration; path docs/adr/README.md is protected, visual, or build/test/contract configuration; description empty or longer than ~1500 tokens
+
+## 2026-12-02
+- accepted: AUTO-20261202-1 ← docs/backlog/proposals/2026-12-02-analyst.md#1 «FileJournal: a failed append leaves no half-written line in the file»
+- accepted: AUTO-20261202-2 ← docs/backlog/proposals/2026-12-02-analyst.md#2 «Assistant: «What are fees?» and «What are stop orders?» are term questions»
+- accepted: AUTO-20261202-3 ← docs/backlog/proposals/2026-12-02-analyst.md#3 «2D game: one whole-number rule for book levels and trades, which also refuses inf and numbers too large for an int»
+- accepted: AUTO-20261202-4 ← docs/backlog/proposals/2026-12-02-analyst.md#4 «Smoke and scenario scripts give up on a server that never answers»
+- accepted: AUTO-20261202-5 ← docs/backlog/proposals/2026-12-02-analyst.md#5 «Assistant: «What is it all about?» is an ordinary question, not an unknown word»
+- accepted: AUTO-20261202-6 ← docs/backlog/proposals/2026-12-02-analyst.md#6 «A journal with dividends, coupons, a default and a fund fee replays as it was written»
+- accepted: AUTO-20261202-7 ← docs/backlog/proposals/2026-12-02-analyst.md#7 «Assistant: «Что такое налоги?» finds «налог» — Russian plurals in «-и» after г, к, х, ж, ш, ч, щ»
