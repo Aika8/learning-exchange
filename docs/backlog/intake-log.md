@@ -143,3 +143,5 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - not taken (not a small checkable task): docs/backlog/tech-debt/2026-12-02-LE-300-1.md#1 «Session review does not list B3 (no reason written, no exit planned)»: kind 'feature' is not bug, debt or proposal
 - accepted: AUTO-20261201-21 ← issue#288#1 «Parse each journal line once in FileJournal.readAll»
 - not taken (not a small checkable task): issue#287#1 «Accept ADR-0040 now that its code has landed»: path docs/adr/0040-journal-torn-tail.md is protected, visual, or build/test/contract configuration; path docs/adr/README.md is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261201-22 ← issue#289#1 «FileJournal: after a failed append, start the next append on a new line»
+- not taken (not a small checkable task): issue#290#1 «Accept ADR-0041 now that LE-401 implements it»: path docs/adr/0041-bots-dawn-liquidity.md is protected, visual, or build/test/contract configuration; path docs/adr/README.md is protected, visual, or build/test/contract configuration; description empty or longer than ~1500 tokens

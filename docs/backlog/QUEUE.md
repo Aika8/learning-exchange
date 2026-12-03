@@ -6870,3 +6870,17 @@ Why: `backend/app/src/main/java/app/journal/FileJournal.java` `readAll` — afte
 Keep ADR-0040's behaviour exactly (torn = the parser cannot read the line as one JSON value; only the last non-blank
 line is cut; an unmappable well-formed line fails with its line number). Parse each line once into a tree and map
 the tree to an event (after the upcaster), and decode each line once. Add a new test file only; do not edit existing tests.
+
+### AUTO-20261201-22 — FileJournal: after a failed append, start the next append on a new line
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/journal/FileJournal.java`, `backend/app/src/test/java/app/journal/AppendAfterFailureTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.journal.*' --tests 'app.FileJournalTest'`
+- expect: green; the new test (a running journal whose file ends mid-line before the next `append`, e.g. after a failed write) shows the next event on its own line and a restart reads every whole event; it failed before the fix
+- source: issue#289#1
+- added: 2026-12-01
+- priority: bug
+
+Why: `backend/app/src/main/java/app/journal/FileJournal.java` `append` — ADR-0040 rule 2 (`\n` before the next append) is checked only when `out` is first opened. If an append fails mid-line inside a running process (disk full), the next successful append glues its first event onto the unfinished line. On restart ADR-0040 then cuts that glued last line into `journal.jsonl.torn-*`, so a confirmed event leaves the replay (or, if more lines follow, the start fails on a middle line). Found by LE-398, reviewer, 2026-12-02
+
+After an `IOException` in `append`, close and drop `out` (so the next append reopens and runs the `endsWithoutNewline` check), or check the file's last byte before every write after a failure. Keep ADR-0040's rules; do not change the line format.
