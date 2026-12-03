@@ -81,7 +81,7 @@ export function stopFromDistance(entry: number, distance: number, side: 'BUY' | 
   return stop > 0 ? stop : null;
 }
 
-/** Result in R ×100 as a signed string: −140 → "−1.4 R", 250 → "+2.5 R". */
+/** Result in R ×100 as a signed string: −140 → "−1.4 R", 250 → "+2.5 R"; a fraction that truncates to zero → "0 R". */
 export function formatR(rX100: number, decimalSep = '.'): string {
-  return (rX100 > 0 ? '+' : '') + bpsToPercent(rX100, decimalSep) + ' R';
+  return (Math.trunc(rX100) > 0 ? '+' : '') + bpsToPercent(rX100, decimalSep) + ' R';
 }
