@@ -154,3 +154,12 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261202-5 ← docs/backlog/proposals/2026-12-02-analyst.md#5 «Assistant: «What is it all about?» is an ordinary question, not an unknown word»
 - accepted: AUTO-20261202-6 ← docs/backlog/proposals/2026-12-02-analyst.md#6 «A journal with dividends, coupons, a default and a fund fee replays as it was written»
 - accepted: AUTO-20261202-7 ← docs/backlog/proposals/2026-12-02-analyst.md#7 «Assistant: «Что такое налоги?» finds «налог» — Russian plurals in «-и» after г, к, х, ж, ш, ч, щ»
+
+## 2026-12-03
+- accepted: AUTO-20261203-1 ← docs/backlog/proposals/2026-12-03-user.md#1 «Glossary: cryptocurrency («Монета ветра»), trading journal («Судовой журнал») and FOMO get entries»
+- accepted: AUTO-20261203-2 ← docs/backlog/proposals/2026-12-03-user.md#2 «Crypto island: say «криптовалюта» and «майнинг» in talks the player can reach»
+- accepted: AUTO-20261203-3 ← docs/backlog/proposals/2026-12-03-user.md#3 «Web: the statement for «За всё время» says «с открытия счёта», not «01.01.1970»»
+- accepted: AUTO-20261203-4 ← docs/backlog/proposals/2026-12-03-user.md#4 «Mobile and web: a pre-filled price is written the way the user's language writes numbers»
+- accepted: AUTO-20261203-5 ← docs/backlog/proposals/2026-12-03-user.md#5 «Race island: the lady in the stands names the real idea — risk per trade»
+- accepted: AUTO-20261203-6 ← docs/backlog/proposals/2026-12-03-user.md#6 «Mobile: the mood «FOMO» and «Revenge» say the same as the Russian, in plain words»
+- accepted: AUTO-20261203-7 ← docs/backlog/proposals/2026-12-03-user.md#7 «Game: the Treasurers' Council has one English name»

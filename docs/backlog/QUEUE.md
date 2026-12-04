@@ -6981,3 +6981,133 @@ Build the fixture once from today's `main`: in a throwaway test or `jshell`, dri
 Why: `singulars` (`backend/application/src/main/java/application/assistant/TemplateAssistant.java:100-120`, AUTO-20261201-3) turns a final «и» into «я» or «а» only. Russian masculine nouns ending in г, к, х, ж, ш, ч, щ form the plural in «-и» (налог → налоги, риск → риски, банк → банки), so for them the rule never finds the singular and the newcomer hears «Этого слова я пока не знаю». AUTO-20261201-9 (queued) adds «налог» as a short name, after which «Что такое налоги?» is a natural question that fails.
 
 In `singulars`, when a word ends in «и» and the letter before it is one of г, к, х, ж, ш, ч, щ, also offer the word without the «и» (after the «я»/«а» forms, so `комиссии` behaves as today). Update the method's doc comment. Test with an inline glossary, not `docs/lore/glossary.yaml`, so it does not depend on AUTO-20261201-9. No existing test edited.
+
+### AUTO-20261203-1 — Glossary: cryptocurrency («Монета ветра»), trading journal («Судовой журнал») and FOMO get entries
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryHasCryptoIslandTermsTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryHasCryptoIslandTermsTest' --tests 'app.GlossaryHasToolTermsTest' --tests 'app.AssistantGlossaryContractTest'`
+- expect: green; the new test finds ids `cryptocurrency`, `trading-journal`, `fomo`, each with all six strings non-blank, and real ru «Криптовалюта», lore ru «Монета ветра» for the first
+- source: docs/backlog/proposals/2026-12-03-user.md#1
+- added: 2026-12-03
+
+Why: the game uses three words a newcomer cannot look up. `game3d/i18n/talk.csv:80` «Здесь торгуют монетой ветра…» on «Остров крипты» (`strings.csv:305`); `talk.csv:125` «У вас это, кажется, журнал сделок» and the shared achievement «Судовой журнал» (`clients/mobile/src/i18n/ru.json:549`, web «Судовой журнал (5 заметок)»); `talk.csv:91` «страх упустить — FOMO» and the mood «FOMO» in both clients. `docs/lore/glossary.yaml` has none of them (43 ids: no `crypto`, `journal`, `fomo`), so «Словарь» and the assistant know nothing. решено без Айки: the lore names; options for FOMO (a) «Лунная лихорадка» / "Moon fever" — from the dreamer's «вырастет до самой Луны» on the same island, (b) no lore name — the glossary needs six strings, (c) «Страх опоздать»; chosen (a) because the player hears the Moon line right there and it collides with no lore word; «Монета ветра» and «Судовой журнал» are already the game's own words. Undo by deleting the three entries.
+
+Read `GlossaryHasToolTermsTest.java` first (how a test builds a `Catalogue` from the yaml) and keep the entry shape.
+Append after the last term:
+- `cryptocurrency`: real «Криптовалюта» / "Cryptocurrency"; lore «Монета ветра» / "the wind coin"; definition
+  «Цифровые монеты без центрального банка: их число задано правилом, цена держится только на спросе.» / "Digital
+  coins with no central bank: a rule fixes how many there are, and only demand holds the price."
+- `trading-journal`: real «Журнал сделок» / "Trading journal"; lore «Судовой журнал» / "the ship's log"; definition
+  «Запись к каждой сделке: почему вошёл, что ждал, чем кончилось — чтобы спорить с записью, а не с памятью.» /
+  "A note for every trade: why you entered, what you expected, how it ended — so you argue with the record, not memory."
+- `fomo`: real «Страх упустить выгоду (FOMO)» / "Fear of missing out (FOMO)"; lore «Лунная лихорадка» / "Moon fever";
+  definition «Покупка потому, что «все покупают» и страшно опоздать, а не по своему плану.» / "Buying because
+  "everybody is buying" and being late feels scary, not because of your own plan."
+New test `GlossaryHasCryptoIslandTermsTest`: the three ids exist with all six strings, and the two exact ru strings
+above for `cryptocurrency`. Do not change other entries or existing tests. Log the lore names in `DECISIONS.md` as
+drafts for Aika.
+
+### AUTO-20261203-2 — Crypto island: say «криптовалюта» and «майнинг» in talks the player can reach
+- status: todo
+- size: S
+- paths: `game3d/i18n/talk.csv`, `game3d/tests/unit/test_crypto_words.gd`
+- verify: `make test-game3d`
+- expect: green; the new test reads `talk.csv` and finds «криптовалют» in ru and "cryptocurrenc" in en of `TALK_CRYPTO_EX_1`, «майнинг» in ru and "mining" in en of `TALK_BOT_MINER_1`, and «Шторм» / "storm" in `TALK_CRYPTO_TRADER_1`; `test_i18n.gd` and `test_crypto_isle.gd` stay green
+- source: docs/backlog/proposals/2026-12-03-user.md#2
+- added: 2026-12-03
+
+Why: `talk.csv:80` «Здесь торгуют монетой ветра круглые сутки…» — the real word is never said on the island, against the rule "the lore name always next to the real term". Mining is explained only in `TALK_CRYPTO_MINER_1` («…Это майнинг.»), but `crypto_miner` has no talk spot (`harbour.gd:415`, `test_crypto_isle.gd:71`), so a player never reads it; the robot the player can reach says only «Я копаю.» (`talk.csv:95`). `TALK_CRYPTO_TRADER_1` says «Это высокая волатильность.» while the glossary's lore name for volatility is «Шторм» (`glossary.yaml`, id `volatility`). The whole fix is words in `game3d/i18n` (not visual).
+
+Read `test_crypto_isle.gd` (ADR-0031: no real coin is *named* — a generic word is fine, never a coin's name) and how
+`test_i18n_used_keys.gd` reads the CSV files. Change only these values (keys stay):
+- `TALK_CRYPTO_EX_1` ru «Здесь торгуют монетой ветра — по-вашему, криптовалютой — круглые сутки, без выходных. Биржа
+  не закрывается никогда.» / en "Here the wind coin — a cryptocurrency, you would say — is traded round the clock, with
+  no days off. The exchange never closes."
+- `TALK_BOT_MINER_1` ru «Я майню — копаю монету ветра. Это майнинг: я записываю сделки, и тот, кто записал, получает
+  плату. Это комиссия сети.» / en "I mine — I dig the wind coin. That is mining: I write the trades down, and whoever
+  writes them down is paid. That is the network fee."
+- `TALK_CRYPTO_TRADER_1` ru «За день цена тут ходит так, как в Гавани за год. Здесь вечный Шторм — высокая
+  волатильность.» / en "In a day the price here moves as much as in the Harbour in a year. Here the Storm never ends —
+  high volatility."
+New test `test_crypto_words.gd` (GutTest) parsing `res://i18n/talk.csv` with `FileAccess.get_csv_line()` and asserting
+the substrings above. Log the copy in `DECISIONS.md` as a draft for Aika. Do not touch `harbour.gd` or scenes.
+
+### AUTO-20261203-3 — Web: the statement for «За всё время» says «с открытия счёта», not «01.01.1970»
+- status: todo
+- size: S
+- paths: `clients/web/src/components/StatementPanel.tsx`, `clients/web/src/statementRange.ts`, `clients/web/src/statementRange.test.ts`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`
+- verify: `cd clients/web && npx vitest run src/statementRange.test.ts src/i18n && npx tsc -b`
+- expect: green; the new test shows `rangeKey(0)` and `rangeKey(undefined)` → `statement.rangeAll`, `rangeKey(1764770000000)` → `statement.range`, and `statement.rangeAll` exists in ru and en without `{{from}}`
+- source: docs/backlog/proposals/2026-12-03-user.md#3
+- added: 2026-12-03
+
+Why: on the web, «Выписка» opens on «За всё время» and the first line reads «01.01.1970, 00:00:00 — 03.12.2026, 17:27:23, суммы в SPARK» (`StatementPanel.tsx:40`, key `statement.range`, ru.json:256): the server sends `from = 0` when no start was asked. A newcomer reads a date from 1970 and wonders whose account this is.
+
+Add `src/statementRange.ts` with `export function rangeKey(from: number | null | undefined): 'statement.range' |
+'statement.rangeAll'` — `rangeAll` when `from` is missing or `<= 0`. In `StatementPanel.tsx:40` use it: for `rangeAll`
+pass only `to` and `currency`. New keys: ru `"rangeAll": "С открытия счёта по {{to}}, суммы в {{currency}}"`, en
+`"rangeAll": "Since the account opened, to {{to}}, amounts in {{currency}}"`, next to `range`. Test as in `expect`. Do
+not change the API or the server.
+
+### AUTO-20261203-4 — Mobile and web: a pre-filled price is written the way the user's language writes numbers
+- status: todo
+- size: S
+- paths: `clients/web/src/money.ts`, `clients/mobile/src/money.ts`, `clients/web/src/moneyInput.test.ts`, `clients/mobile/src/components/OrderTicket.tsx`, `clients/web/src/components/OrderForm.tsx`
+- verify: `cd clients/web && npx vitest run src/moneyInput.test.ts src/money.test.ts && npx tsc -b && cd ../mobile && npm test`
+- expect: green; `toInputText(10073, 2, 'ru') === '100,73'`, `toInputText(10073, 2, 'en') === '100.73'`, `toInputText(123456789, 2, 'ru') === '1234567,89'` (no group separator), and `parseToMinor(toInputText(x, s, l), s) === x` for ru and en; the mobile test `money.test.mjs` (both `money.ts` identical) stays green
+- source: docs/backlog/proposals/2026-12-03-user.md#4
+- added: 2026-12-03
+
+Why: on the mobile buy ticket (in Russian) the price field is pre-filled «100.73», right under the book and the sum that read «100,73» and «≈ 100,73 SPARK». A newcomer asks whether the dot means something else. The cause is `formatMinor(best, scale, 'en').replace(/,/g, '')` — `OrderTicket.tsx:31` and `:47` (mobile), `OrderForm.tsx:51` and `:94` (web, the «лучш. покупка» button and the size helper). `parseToMinor` already accepts a comma.
+
+Add to `money.ts` (the same text in web and mobile — `clients/mobile/test/money.test.mjs` checks they are identical):
+`export function toInputText(minor: number, scale: number, locale: string): string` — `formatMinor` without group
+separators (strip every whitespace and, for a locale whose decimal is ".", every ","). Replace the four `'en'` calls
+above with `toInputText(…, i18n.language)` (both components already have `i18n`). Leave `PositionSize.tsx` alone. New
+vitest `src/moneyInput.test.ts` as in `expect`.
+
+### AUTO-20261203-5 — Race island: the lady in the stands names the real idea — risk per trade
+- status: todo
+- size: S
+- paths: `game3d/i18n/talk.csv`, `game3d/tests/unit/test_race_words.gd`
+- verify: `make test-game3d`
+- expect: green; the new test finds «риск на сделку» in ru and "risk per trade" in en of `TALK_RACE_LADY_3`, and «Правило Мары» / "Mara's rule" in the same row
+- source: docs/backlog/proposals/2026-12-03-user.md#5
+- added: 2026-12-03
+
+Why: every other race talk ends with the real term (`talk.csv:114` «стоп-заявка», `:119` «как комиссия», `:125` «журнал сделок»), but `TALK_RACE_LADY_3` «Трибуна стоит один билет, сколько бы кругов он ни проиграл. Я заранее знаю, сколько могу потерять.» stops at the picture. It is exactly the glossary's `risk-per-trade` (lore «Правило Мары»), which a newcomer meets later as «1 R» on the order ticket with no picture at all; this line is the place to join the two.
+
+Change only `TALK_RACE_LADY_3`: ru «Трибуна стоит один билет, сколько бы кругов он ни проиграл. Я заранее знаю, сколько
+могу потерять. У Мары это зовётся Правилом Мары — риск на сделку.» / en "The stand costs one ticket, however many laps it
+loses. I know beforehand how much I can lose. Mara calls it Mara's rule — risk per trade." New GutTest
+`test_race_words.gd` reading `res://i18n/talk.csv` with `FileAccess.get_csv_line()`. Log as a draft in `DECISIONS.md`.
+
+### AUTO-20261203-6 — Mobile: the mood «FOMO» and «Revenge» say the same as the Russian, in plain words
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/mood-words.test.mjs`
+- verify: `cd clients/mobile && node --test test/mood-words.test.mjs test/i18n.test.mjs`
+- expect: green; the new test finds `mood.FOMO` ru containing «упустить» and «FOMO», en containing "missing out" and "FOMO"; `mood.REVENGE` en is not the bare word "Revenge" and contains "back"
+- source: docs/backlog/proposals/2026-12-03-user.md#6
+- added: 2026-12-03
+
+Why: the ticket's «Моё настроение» chips (`clients/mobile/src/i18n/ru.json:462-463`, `en.json` same keys): ru «Страх упустить», en «FOMO» — the English shows only the acronym, the Russian drops it, so the word heard on the crypto island («страх упустить — FOMO», `talk.csv:91`) never meets the chip. ru «Отыграться» vs en «Revenge»: "Revenge" alone reads as anger at someone, not "trading to win a loss back". The web client already says «FOMO (страх упустить)».
+
+Change only: ru `mood.FOMO` «Страх упустить (FOMO)», en `mood.FOMO` "Fear of missing out (FOMO)", en `mood.REVENGE`
+"Win it back". New `node:test` file reading both JSON files (`readFileSync(new URL('../src/i18n/ru.json',
+import.meta.url))`). If a chip no longer fits, that is the look — leave it and note it in `DECISIONS.md`.
+
+### AUTO-20261203-7 — Game: the Treasurers' Council has one English name
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tests/unit/test_treasury_name.gd`
+- verify: `make test-game3d`
+- expect: green; the new test finds en `BOARD_TREASURY` == "Treasurers' Council" and that en of `TALK_CRYPTO_MINER_1` and `PROMPT_FOG` contain "Treasurers'"
+- source: docs/backlog/proposals/2026-12-03-user.md#7
+- added: 2026-12-03
+
+Why: the board in Spark Harbour says "Council of Treasurers" (`game3d/i18n/strings.csv:104`), while the glossary (`docs/lore/glossary.yaml`, id `central-bank`) and the crypto miner (`talk.csv:86`) say "Treasurers' Council". An English player meets two names for one thing and wonders whether it is two bodies. The Russian is already one name, «Совет Казначеев».
+
+Change only the en value of `BOARD_TREASURY` to "Treasurers' Council". New GutTest reading `res://i18n/strings.csv` and
+`res://i18n/talk.csv` with `FileAccess.get_csv_line()`. Note it in `DECISIONS.md`.
