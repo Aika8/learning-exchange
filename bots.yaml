@@ -4,6 +4,7 @@
 # Prices are SPARK minor units (2 decimals): 10000 = 100.00 SPARK. Quantities are whole SILK / AMBER.
 seed: 42              # same seed + same clock → same market
 tickMillis: 500       # real time between bot steps at speed 1 (speed N → N steps per tick)
+dawnFactor: 3         # ADR-0041: first quarter of each sim day, market makers quote 3× wider and 1/3 the size; 1 = off
 markets:
   - instrument: SILK-SPARK          # a stock
     fairValue:
