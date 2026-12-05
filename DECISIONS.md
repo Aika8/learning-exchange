@@ -1117,6 +1117,13 @@ Build and CI
   and leaves the file as is; the cut stays a start-time act, as ADR-0040 says. Not taken: cutting only on the first
   `readAll` of the instance. решено без Айки — отменяется так: in `FileJournal.text` use
   `CodingErrorAction.REPLACE`, and drop the `out == null` check before `cutTornTail`.
+- AUTO-20261202-1: what a failed journal append (disk full) leaves in the file. Chosen: `FileJournal.append` cuts the
+  file back to its length before that batch, closes the writer and reopens it on the next append, then throws the same
+  `UncheckedIOException` (a close or truncate failure is added as suppressed), so a torn line never lands in the
+  middle of the journal, where ADR-0040 would refuse to start. Not taken: (b) leave it for ADR-0040 to cut on the next
+  start (the next append glues onto it); (c) stop the whole service on the first journal error. Known limit: the
+  engine has already applied the batch, so the running exchange is ahead of its file until restart. решено без Айки —
+  отменяется так: remove the `rollBack` call in `FileJournal.append` and `FailedAppendTest`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 

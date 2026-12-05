@@ -5,9 +5,9 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import engine.Event;
-import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.io.Writer;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.CharacterCodingException;
@@ -39,17 +39,31 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>Pattern: Append-only log with tail recovery — a crash can only tear the last line, so on start a last line that is
  * not one complete JSON value is moved to {@code <journal>.torn-<UTC time>} and cut off; damage anywhere else still
  * fails with its line number. See docs/adr/0040-journal-torn-tail.md.
+ *
+ * <p>A failed append (an {@link IOException}, e.g. disk full) cuts the file back to its length before that batch,
+ * closes the writer and reopens it on the next append, so a half-written line never ends up in the middle of the
+ * journal. Known limit, not fixed here: the engine has already applied the batch when its append fails, so the
+ * running exchange is ahead of its file until the next restart.
  */
 public final class FileJournal implements Journal {
 
     private static final Logger log = LoggerFactory.getLogger(FileJournal.class);
     private static final DateTimeFormatter TORN_STAMP =
             DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC);
+    /** Same line break as {@code BufferedWriter.newLine()} wrote before; readers accept {@code \n} and {@code \r\n}. */
+    private static final String NEWLINE = System.lineSeparator();
 
     private final Path file;
     private final Clock clock;
     private final JsonMapper json = JsonMapper.builder().addMixIn(Event.class, EventMixin.class).build();
-    private BufferedWriter out;
+    private final WriterOpener opener;
+    private Writer out;
+
+    /** Opens the journal file for appending; tests pass one that fails partway through a write. */
+    @FunctionalInterface
+    interface WriterOpener {
+        Writer open(Path file) throws IOException;
+    }
 
     public FileJournal(Path file) {
         this(file, Clock.systemUTC());
@@ -57,30 +71,66 @@ public final class FileJournal implements Journal {
 
     /** {@code clock} only names the {@code .torn-*} file; tests pass a fixed one. */
     public FileJournal(Path file, Clock clock) {
+        this(file, clock, f -> Files.newBufferedWriter(f, StandardCharsets.UTF_8, StandardOpenOption.CREATE,
+                StandardOpenOption.APPEND));
+    }
+
+    FileJournal(Path file, Clock clock, WriterOpener opener) {
         this.file = file;
         this.clock = clock;
+        this.opener = opener;
     }
 
     @Override
     public synchronized void append(List<Event> events) {
+        long sizeBefore = -1; // unknown until measured: nothing was written yet
         try {
+            if (out == null && file.getParent() != null) {
+                Files.createDirectories(file.getParent());
+            }
+            sizeBefore = Files.exists(file) ? Files.size(file) : 0;
             if (out == null) {
-                if (file.getParent() != null) {
-                    Files.createDirectories(file.getParent());
-                }
                 boolean endsMidLine = endsWithoutNewline();
-                out = Files.newBufferedWriter(file, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                out = opener.open(file);
                 if (endsMidLine) {
-                    out.newLine(); // ADR-0040 rule 2: the next event starts on its own line
+                    out.write(NEWLINE); // ADR-0040 rule 2: the next event starts on its own line
                 }
             }
             for (Event e : events) {
                 out.write(Upcasters.stamp(json.writerFor(Event.class).writeValueAsString(e)));
-                out.newLine();
+                out.write(NEWLINE);
             }
             out.flush();
         } catch (IOException e) {
-            throw new UncheckedIOException("journal append failed: " + file, e);
+            UncheckedIOException failure = new UncheckedIOException("journal append failed: " + file, e);
+            rollBack(sizeBefore, failure);
+            throw failure;
+        }
+    }
+
+    /**
+     * After a failed append: drop the writer (the next append reopens it) and cut the file back to {@code size},
+     * its length before the batch, so no part of the batch stays. A failure here is added to {@code failure}.
+     */
+    private void rollBack(long size, UncheckedIOException failure) {
+        if (out != null) {
+            try {
+                out.close(); // may try to flush the rest of the batch; that is cut off below
+            } catch (IOException e) {
+                failure.addSuppressed(e);
+            }
+            out = null;
+        }
+        if (size < 0 || !Files.exists(file)) {
+            return;
+        }
+        try (FileChannel ch = FileChannel.open(file, StandardOpenOption.WRITE)) {
+            if (ch.size() > size) {
+                ch.truncate(size);
+                ch.force(true);
+            }
+        } catch (IOException e) {
+            failure.addSuppressed(e);
         }
     }
 
