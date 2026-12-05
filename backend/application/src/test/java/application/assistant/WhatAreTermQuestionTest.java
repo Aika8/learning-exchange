@@ -34,7 +34,11 @@ class WhatAreTermQuestionTest {
             "What are my orders?",
             "What are you doing?",
             "What are they?",
-            "What are we doing?"})
+            "What are we doing?",
+            "What are your fees?",
+            "What are their orders?",
+            "What are our orders?",
+            "What is your fee?"})
     void anOrdinaryWhatAreQuestionStaysOrdinary(String text) {
         String t = ask(withGlossary, text);
         assertFalse(t.contains("I don't know that word"), t);

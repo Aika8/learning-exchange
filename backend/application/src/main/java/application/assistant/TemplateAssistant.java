@@ -64,9 +64,10 @@ public final class TemplateAssistant implements Assistant {
      * AUTO-20261130-20: pronouns, demonstratives and everyday words that a peeled phrase like «explain what this is»,
      * «what's going on», «что значит этот результат» is made of. Such a phrase (optionally followed by one noun:
      * «этот результат», «the problem») is an ordinary question, not an unknown term. AUTO-20261202-2: «you», «they»,
-     * «we» too, since «what are» starts a term question: «What are you doing?» peels to «you doing».
+     * «we» and their possessives «your», «their», «our» too, since «what are» starts a term question: «What are you
+     * doing?» peels to «you doing», «What are your fees?» to «your fees».
      */
-    private static final String NOT_A_TERM_WORDS = "it|you|they|we|going on|happening|problem|происходит|"
+    private static final String NOT_A_TERM_WORDS = "it|you|they|we|your|their|our|going on|happening|problem|происходит|"
             + Demonstrative.WORDS;
     private static final Pattern NOT_A_TERM = Pattern.compile(
             "(?U)^(?:" + NOT_A_TERM_WORDS + ")(?:\\s+[\\p{L}\\p{N}-]+)?$");
