@@ -46,7 +46,12 @@ public final class TradingBot {
     }
 
     public final void step(long fairValue) {
-        MarketView view = observe(fairValue);
+        step(fairValue, false);
+    }
+
+    /** One step; {@code dawn} is the day phase the runner read from the simulation clock (ADR-0041). */
+    public final void step(long fairValue, boolean dawn) {
+        MarketView view = observe(fairValue, dawn);
         for (Intent intent : strategy.decide(view, random)) {
             act(intent);
         }
@@ -65,7 +70,7 @@ public final class TradingBot {
         return rejected;
     }
 
-    private MarketView observe(long fairValue) {
+    private MarketView observe(long fairValue, boolean dawn) {
         TradingService.BookSnapshot book = market.book(instrument, 1);
         List<OrderView> mine = market.orders(accountId, true, 200);
         var i = market.instruments().stream().filter(x -> x.id().equals(instrument)).findFirst().orElseThrow();
@@ -82,7 +87,7 @@ public final class TradingBot {
                 book.bids().isEmpty() ? null : book.bids().getFirst().price(),
                 book.asks().isEmpty() ? null : book.asks().getFirst().price(),
                 book.lastPrice(), fairValue, mine, base.available(), quote.available(), base.total(),
-                List.copyOf(recent), world == null ? null : world.annualEps(instrument), steps++);
+                List.copyOf(recent), world == null ? null : world.annualEps(instrument), steps++, dawn);
     }
 
     private void act(Intent intent) {
