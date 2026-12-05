@@ -178,3 +178,5 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261204-10 ← docs/backlog/proposals/2026-12-04-analyst.md#2 «The generated API types in both clients match api/openapi.yaml»
 - accepted: AUTO-20261204-11 ← docs/backlog/proposals/2026-12-04-analyst.md#3 «MoneyTypesTest's cousin: collateral, equity, payouts, revenue and the other money names are never floating-point»
 - accepted: AUTO-20261204-12 ← docs/backlog/proposals/2026-12-04-analyst.md#4 «check_data reads the island tongues from IslandTongue instead of hard-coding French»
+- not taken (not a small checkable task): issue#302#1 «FileJournal: a non-IO exception mid-batch leaves part of the batch buffered for the next append»: description empty or longer than ~1500 tokens
+- not taken (not a small checkable task): issue#303#1 «A failed journal append leaves the running exchange ahead of its journal; later batches are journalled after a gap»: not size S; description empty or longer than ~1500 tokens
