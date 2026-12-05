@@ -1117,6 +1117,15 @@ Build and CI
   and leaves the file as is; the cut stays a start-time act, as ADR-0040 says. Not taken: cutting only on the first
   `readAll` of the instance. решено без Айки — отменяется так: in `FileJournal.text` use
   `CodingErrorAction.REPLACE`, and drop the `out == null` check before `cutTornTail`.
+- AUTO-20261201-22: what the next append does after an append failed mid-write in a running `FileJournal` — chosen:
+  it first moves everything that failed batch left in the file (a torn line, maybe whole events before it) to a
+  `journal.jsonl.torn-*` file and cuts the journal back to where that batch began (ADR-0040 rule 1, applied by the
+  writer to its own failed batch); the broken writer is dropped without flushing its buffer, so the failed batch is not
+  written again. If the cut fails too (disk still full), that append fails and nothing is glued on. Not taken: only
+  writing `\n` before the next event (the torn line would stay in the middle of the file and the next start would fail
+  on it, ADR-0040 rule 3). `readAll`'s "this instance is writing" check (LE-398) is now a `writing` flag set on the
+  first open and never cleared, because `out` is null again after a failure. «решено без Айки — отменяется так: в `FileJournal.append` убрать вызов `cutFailedBatch()`;
+  тогда сработает только правило 2 (перевод строки), а рваная строка останется в середине файла».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 

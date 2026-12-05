@@ -7,6 +7,8 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import engine.Event;
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -38,7 +40,9 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>Pattern: Append-only log with tail recovery — a crash can only tear the last line, so on start a last line that is
  * not one complete JSON value is moved to {@code <journal>.torn-<UTC time>} and cut off; damage anywhere else still
- * fails with its line number. See docs/adr/0040-journal-torn-tail.md.
+ * fails with its line number. A running instance whose append fails (a full disk) does the same before its next
+ * append: what the failed batch left is moved aside, so the next event never glues onto a torn line. See
+ * docs/adr/0040-journal-torn-tail.md.
  */
 public final class FileJournal implements Journal {
 
@@ -49,7 +53,19 @@ public final class FileJournal implements Journal {
     private final Path file;
     private final Clock clock;
     private final JsonMapper json = JsonMapper.builder().addMixIn(Event.class, EventMixin.class).build();
+    private final Opener opener;
+    private OutputStream raw;
     private BufferedWriter out;
+    /** Set on the first open and never cleared: a dropped writer still means this instance is the live writer. */
+    private boolean writing;
+    /** The file size before the batch whose append failed, or -1; the next append cuts the file back to it. */
+    private long failedFrom = -1;
+
+    /** Opens the journal file for appending; tests pass one that fails mid-write, like a full disk. */
+    @FunctionalInterface
+    interface Opener {
+        OutputStream open(Path file) throws IOException;
+    }
 
     public FileJournal(Path file) {
         this(file, Clock.systemUTC());
@@ -57,19 +73,33 @@ public final class FileJournal implements Journal {
 
     /** {@code clock} only names the {@code .torn-*} file; tests pass a fixed one. */
     public FileJournal(Path file, Clock clock) {
+        this(file, clock, f -> Files.newOutputStream(f, StandardOpenOption.CREATE, StandardOpenOption.APPEND));
+    }
+
+    FileJournal(Path file, Clock clock, Opener opener) {
         this.file = file;
         this.clock = clock;
+        this.opener = opener;
     }
 
     @Override
     public synchronized void append(List<Event> events) {
+        long before = -1;
         try {
             if (out == null) {
                 if (file.getParent() != null) {
                     Files.createDirectories(file.getParent());
                 }
+                if (failedFrom >= 0) {
+                    cutFailedBatch();
+                }
+            }
+            before = Files.exists(file) ? Files.size(file) : 0;
+            if (out == null) {
                 boolean endsMidLine = endsWithoutNewline();
-                out = Files.newBufferedWriter(file, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                writing = true;
+                raw = opener.open(file);
+                out = new BufferedWriter(new OutputStreamWriter(raw, StandardCharsets.UTF_8));
                 if (endsMidLine) {
                     out.newLine(); // ADR-0040 rule 2: the next event starts on its own line
                 }
@@ -80,8 +110,49 @@ public final class FileJournal implements Journal {
             }
             out.flush();
         } catch (IOException e) {
+            if (before >= 0 && failedFrom < 0) {
+                failedFrom = before;
+            }
+            dropWriter();
             throw new UncheckedIOException("journal append failed: " + file, e);
         }
+    }
+
+    /**
+     * After a failed write the file may end mid-line and the writer may still hold the failed batch. Close the raw
+     * stream (not the writer, which would flush that batch again) and forget both, so the next append reopens the file.
+     */
+    private void dropWriter() {
+        try {
+            if (raw != null) {
+                raw.close();
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // the append already failed with its own error
+        }
+        raw = null;
+        out = null;
+    }
+
+    /**
+     * Before the first append after a failed one: whatever that batch left in the file (a torn line, maybe whole events
+     * before it) was never confirmed, so it is moved aside like a torn tail (ADR-0040 rule 1) and the file is cut back
+     * to where that batch began. If this fails too (the disk is still full), the append fails and nothing is glued on.
+     */
+    private void cutFailedBatch() throws IOException {
+        long size = Files.exists(file) ? Files.size(file) : 0;
+        if (size > failedFrom) {
+            byte[] tail = new byte[(int) (size - failedFrom)];
+            try (FileChannel ch = FileChannel.open(file, StandardOpenOption.READ)) {
+                ByteBuffer buf = ByteBuffer.wrap(tail);
+                while (buf.hasRemaining() && ch.read(buf, failedFrom + buf.position()) >= 0) {
+                    // read the whole tail
+                }
+            }
+            Path torn = moveAsideAndTruncate(tail, failedFrom);
+            log.warn("journal {}: moved {} bytes left by a failed append to {} and cut them off", file, tail.length, torn);
+        }
+        failedFrom = -1;
     }
 
     @Override
@@ -107,7 +178,7 @@ public final class FileJournal implements Journal {
                 }
                 if (line == null || !wellFormed(line)) {
                     if (i == lastNonBlank) {
-                        if (out == null) {
+                        if (!writing) {
                             cutTornTail(bytes, lines.get(i)[0], i + 1);
                         } else {
                             // this instance is writing: never truncate the live journal from a runtime read
@@ -142,12 +213,18 @@ public final class FileJournal implements Journal {
 
     /** Moves the bytes from {@code from} to the end of the file aside, then truncates the journal to {@code from}. */
     private void cutTornTail(byte[] bytes, int from, int lineNumber) throws IOException {
+        Path torn = moveAsideAndTruncate(Arrays.copyOfRange(bytes, from, bytes.length), from);
+        log.warn("journal {}: line {} was torn by an unfinished write; moved {} bytes to {} and cut it off",
+                file, lineNumber, bytes.length - from, torn);
+    }
+
+    /** Writes {@code tail} to a new {@code <journal>.torn-<UTC time>} file, then truncates the journal to {@code from}. */
+    private Path moveAsideAndTruncate(byte[] tail, long from) throws IOException {
         String base = file.getFileName() + ".torn-" + TORN_STAMP.format(clock.instant());
         Path torn = file.resolveSibling(base);
         for (int n = 2; ; n++) {
             try {
-                Files.write(torn, Arrays.copyOfRange(bytes, from, bytes.length), StandardOpenOption.CREATE_NEW,
-                        StandardOpenOption.WRITE);
+                Files.write(torn, tail, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
                 break;
             } catch (FileAlreadyExistsException e) {
                 torn = file.resolveSibling(base + "-" + n);
@@ -157,8 +234,7 @@ public final class FileJournal implements Journal {
             ch.truncate(from);
             ch.force(true);
         }
-        log.warn("journal {}: line {} was torn by an unfinished write; moved {} bytes to {} and cut it off",
-                file, lineNumber, bytes.length - from, torn);
+        return torn;
     }
 
     private boolean endsWithoutNewline() throws IOException {
