@@ -1108,6 +1108,15 @@ Build and CI
   sum (a later fill can turn it from a win into a loss and end the run). The loss half (`B8_SIZE_AFTER_LOSS`, B10)
   still reacts per fill, as before LE-324. решено без Айки — отменяется так: in `TradingMistakes.find` count `wins`
   per statement line again instead of through the `sales` map.
+- LE-401: how the bots learn the economy's epoch for dawn (ADR-0041) — chosen: the ADR's own read, the time of the
+  first `MarketRegimeChanged` the bots' `WorldFeed` receives (the economy publishes one at its epoch on a fresh start);
+  the day length is `savingsProduct().dayMillis()`, read once. Until the epoch is seen the maker quotes as in the day.
+  No simpler public read exists: the calendar hides the epoch's REGIME item, and deriving it from coupon times would
+  copy `EconomySchedule`'s day fractions into the bots (a second copy of one rule). Known gap, recorded as tech debt:
+  after a restart on a file journal the epoch event is not replayed, so the first storm is taken as the epoch.
+  `dawnFactor: 3` is written into `bots.yaml` explicitly (the ADR's default), so it is visible next to the makers.
+  ADR-0041 stays `Proposed` in this PR: its status line is outside the task's paths. решено без Айки — отменяется
+  так: set `dawnFactor: 1` in `bots.yaml` (dawn off), or revert the LE-401 commit.
 - LE-398: ADR-0040 leaves open what happens when two torn tails are cut in the same UTC second (the `.torn-<stamp>`
   name would repeat) and whether rule 2's missing `\n` is written on start or on the next append. Chosen: the second
   torn file gets `-2`, `-3`, … after the stamp (never overwrite kept bytes); the `\n` is written when `append` first
