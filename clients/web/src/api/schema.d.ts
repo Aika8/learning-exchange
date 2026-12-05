@@ -1690,7 +1690,7 @@ export interface components {
              * @description Row of the field guide's table B; the client words it
              * @enum {string}
              */
-            code: "B1_CHASING_A_MOVE" | "B2_BEFORE_REPORT" | "B3_NO_REASON" | "B4_WIDE_SPREAD" | "B6_AVERAGING_DOWN" | "B7_NO_EXIT_PLAN" | "B8_SIZE_AFTER_LOSS" | "B9_IN_STORM" | "B10_REVENGE";
+            code: "B1_CHASING_A_MOVE" | "B2_BEFORE_REPORT" | "B3_NO_REASON" | "B4_WIDE_SPREAD" | "B6_AVERAGING_DOWN" | "B7_NO_EXIT_PLAN" | "B8_SIZE_AFTER_LOSS" | "B8_SIZE_AFTER_STREAK" | "B9_IN_STORM" | "B10_REVENGE";
             instrument: string;
             /**
              * Format: int64
