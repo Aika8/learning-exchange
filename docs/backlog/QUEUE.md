@@ -7489,3 +7489,97 @@ Why: carried over from `docs/backlog/proposals/2026-12-03-analyst.md`, which mer
 Add `clients/mobile/src/locale.ts`, import-free like `review.ts` so `node --test` can load it: `isRussian(lang)` and
 `decimalSep(lang)`. Replace the seven expressions with calls to it; change nothing else in those files. New test
 file only.
+
+### AUTO-20261205-10 — Glossary: short sale, borrow fee and collateral get entries; the stop-out says «обеспечение» like the web
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryHasShortTermsTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryHasShortTermsTest' --tests 'app.GlossaryHasToolTermsTest' --tests 'app.AssistantGlossaryContractTest'`
+- expect: green; the new test finds ids `short-sale`, `borrow-fee`, `collateral`, each with all six strings non-blank; `new CatalogueGlossary(catalogue).find("шорт", "ru")` and `find("short sale", "en")` return `short-sale`, `find("обеспечение", "ru")` returns `collateral`; the ru definition of `stop-out` contains «обеспечение» and not «залог»
+- source: docs/backlog/proposals/2026-12-05-user.md#1
+- added: 2026-12-05
+
+Why: the short sellers' island teaches «короткая продажа — шорт» (`TALK_SHORTS_EX_3`) and «плата за заём» (`TALK_SHORTS_LADY_1`); the web margin form says «Обеспечение — ваши деньги, остальное даёт в долг банк» (`clients/web/src/i18n/ru.json:203`); the mobile size screen says «Падение (шорт)». None of these is in `docs/lore/glossary.yaml`, so over HTTP the assistant answers «Что такое шорт?» / «What is a short sale?» / «Что такое обеспечение?» with «Этого слова я пока не знаю». The glossary's own `stop-out` says «когда залог упал вдвое», a third word for the same money. решено без Айки: the lore names; options (a) plain names close to the island's words, (b) sea pictures, (c) no lore name; chosen (a) because the island already says «взаймы» and «плата за заём», and a plain name is easy to replace; undo by deleting the three entries and restoring «залог».
+
+Read `GlossaryHasToolTermsTest.java` first (how a test builds a `Catalogue` from the yaml) and keep the entry shape.
+Append after the last term (after any entries other tasks appended first):
+- `short-sale`: real «Шорт (короткая продажа)» / "Short sale"; lore «Продажа взаймы» / "Selling on loan"; definition
+  «Продать взятое взаймы, чтобы потом выкупить и вернуть: прибыль, если цена упала, убыток, если выросла, — и этот
+  убыток ничем не ограничен.» / "Selling something borrowed to buy it back and return it later: a profit if the price
+  fell, a loss if it rose — and that loss has no limit."
+- `borrow-fee`: real «Плата за заём» / "Borrow fee"; lore «Плата заимодавцу» / "the lender's due"; definition «Плата
+  за взятое взаймы, пока шорт открыт; набегает каждый день, поэтому долгое ожидание падения стоит денег.» / "What is
+  paid for the borrowed goods while a short is open; it adds up every day, so a long wait for the fall costs money."
+- `collateral`: real «Обеспечение» / "Collateral"; lore «Залог за паруса» / "Sail pledge" (next to «Заёмные паруса»);
+  definition «Свои деньги, которые держат позицию с плечом; остальное даёт в долг банк.» / "Your own money that holds
+  a leveraged position; the bank lends the rest."
+In `stop-out` change only the ru definition: «Принудительное закрытие позиции с плечом, когда капитал позиции упал до
+половины обеспечения.» (en stays). New test as in `expect`. Do not change other entries or existing tests. Log the
+lore names in `DECISIONS.md` as drafts for Aika.
+
+### AUTO-20261205-11 — Glossary and mobile: the ex-dividend date says who gets the dividend: the holder before the day, not a buyer on it
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `backend/app/src/test/java/app/GlossaryExDividendWordsTest.java`, `clients/mobile/test/ex-dividend-words.test.mjs`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryExDividendWordsTest' --tests 'app.AssistantGlossaryContractTest' && cd clients/mobile && node --test test/ex-dividend-words.test.mjs test/i18n.test.mjs`
+- expect: green; the glossary's `ex-dividend` ru definition contains «к началу» and «не получит», en contains "by the start" and "does not get"; mobile `company.exHint` ru contains «до экс-даты», en "before the ex-date"; neither file still says «на эту дату» / «на экс-дату» / "at the ex-date" / "on this date"
+- source: docs/backlog/proposals/2026-12-05-user.md#2
+- added: 2026-12-05
+
+Why: `glossary.yaml` `ex-dividend` says «Владельцы на эту дату получают дивиденд…» / "Holders on this date get the dividend…" and the company card says «Дивиденд получают держатели на экс-дату» (`clients/mobile/src/i18n/ru.json:332`, shown at `company.tsx:141`). As a newcomer I read it as "buy on the ex-date and the dividend is mine". The engine does the opposite: the entitlement is fixed at the **open** of the ex-date, from whoever already holds (`backend/engine/src/main/java/engine/Exchange.java:1017-1036`). A buyer during that day gets nothing and sees the price drop. The words teach the one mistake the date exists to prevent.
+
+Glossary `ex-dividend` definition: ru «Дивиденд получит тот, кто держит акцию к началу этого дня; купивший в этот
+день или позже его не получит; цена падает примерно на размер дивиденда.» / en "The dividend goes to whoever holds the
+share by the start of this day; a buyer on that day or later does not get it; the price drops by about that much."
+Mobile `company.exHint`: ru «Дивиденд получают те, кто держал акцию до экс-даты; в экс-дату цена обычно падает
+примерно на его размер.» / en "The dividend goes to those who held the share before the ex-date; on the ex-date the
+price usually drops by about that much." Real and lore names stay. Two new tests read the files as in `expect`. Do not
+touch the engine or existing tests.
+
+### AUTO-20261205-12 — Glossary definitions talk to nobody in particular: no «ты», no «заработал»
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryNeutralVoiceTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryNeutralVoiceTest' --tests 'app.GlossaryHasToolTermsTest' --tests 'app.AssistantGlossaryContractTest'`
+- expect: green; the new test reads every ru definition through `Catalogue` and finds none containing a word from {«ты», «тебя», «тебе», «твой», «твоя», «твоё», «твои», «заработал», «потерял»} (whole words, lower case); `r-multiple` and `loan-interest` read as below
+- source: docs/backlog/proposals/2026-12-05-user.md#3
+- added: 2026-12-05
+
+Why: the glossary serves both apps (which say «вы») and the game (which says «ты»), so its definitions should use neither. The assistant read me two that do: «R-мультипликатор — … +2R — заработал два риска.» (`glossary.yaml` `r-multiple`, a masculine verb, so a woman reading is told she is a man) and «Процент по долгу — … как вклад, только против тебя.» (`loan-interest`, «ты» inside the app that says «вы» everywhere else; AUTO-20261204-1 just fixed the same mix on the company card). Every other definition is already impersonal.
+
+Change only these two ru definitions: `r-multiple` «Результат сделки в единицах заранее принятого риска: +2R —
+прибыль в два риска.»; `loan-interest` «Невыплаченный долг растёт по сложному проценту, как вклад, только против
+должника.» en stays. New test as in `expect`. Do not change names, other entries or existing tests.
+
+### AUTO-20261205-13 — Short sellers' island: the old man says why the money ran out, and the youth says «акция», not «бумага»
+- status: todo
+- size: S
+- paths: `game3d/i18n/talk.csv`, `game3d/tests/unit/test_shorts_talk_words.gd`
+- verify: `make test-game3d`
+- expect: green; the new GutTest reads `res://i18n/talk.csv` with `FileAccess.get_csv_line()` and finds ru `TALK_SHORTS_TRAMP_3` containing «плата за заём», en containing "borrow fee"; ru `TALK_SHORTS_YOUTH_1` containing «цена акции» and not «бумага», en containing "share price"; every `TALK_SHORTS_*` row still has non-blank ru and en
+- source: docs/backlog/proposals/2026-12-05-user.md#4
+- added: 2026-12-05
+
+Why: `TALK_SHORTS_TRAMP_3` «Прав. Только деньги кончились на третьем.» As a newcomer I ask: why did they run out if he was right? The talk never says. The answer is the island's own lesson, the daily borrow fee (`TALK_SHORTS_LADY_1`), but the old man stands first from the pier (`harbour.gd:430`, x = −20), so I meet him before the lady. `TALK_SHORTS_YOUTH_1` «Ищу, где бумага красивее дела»: «бумага» could be the report he just named or a security. I read it as "the report is prettier than the business", which is not what a short seller looks for. Words only, not visual.
+
+Set exactly: `TALK_SHORTS_TRAMP_3` ru «Прав. Только деньги кончились на третьем: плата за заём шла каждый день. Быть
+правым слишком рано — то же, что ошибиться.» / en "Right. Only the money ran out in the third: the borrow fee ran every
+day. To be right too early is the same as to be wrong." `TALK_SHORTS_YOUTH_1` ru «Я читаю ведомости мастерских —
+финансовые отчёты. Ищу, где цена акции красивее самого дела.» / en "I read the workshops' ledgers — financial reports.
+I look for where the share price is prettier than the business itself." Do not touch `talks.json`, `harbour.gd`, other
+rows or scenes; `test_short_isle.gd` must stay green.
+
+### AUTO-20261205-14 — Game: the plan goal names the plan the way its window does — «план сделки», not «торговый план»
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tests/unit/test_plan_goal_words.gd`
+- verify: `make test-game3d`
+- expect: green; the new GutTest reads `res://i18n/strings.csv` with `FileAccess.get_csv_line()` and finds ru `GOAL_PLAN_WITH_MARA` containing «план сделки» and not «торговый план», en containing "trade plan" and not "trading plan"; `PLAN_TITLE` is still «План сделки» / "Trade plan"
+- source: docs/backlog/proposals/2026-12-05-user.md#5
+- added: 2026-12-05
+
+Why: walking the first day, step 2 is `GOAL_PLAN_WITH_MARA` «Составь план рейса (торговый план) с Марой у причала.» / "(trading plan)" (`game3d/i18n/strings.csv:332`). The window I then open is titled `PLAN_TITLE` «План сделки» / "Trade plan" (`:202`), and the refusal is `FLOW_NEED_PLAN` «Сначала план сделки у Мары.» (`:171`). Two real names for one thing make a newcomer wonder whether a "trading plan" is something else they have not done yet. Words only.
+
+Change only `GOAL_PLAN_WITH_MARA`: ru «Составь план рейса (план сделки) с Марой у причала.» / en "Make a voyage plan
+(trade plan) with Mara by the pier." New GutTest as in `expect`. Note it in `DECISIONS.md`. Do not touch `goals.gd` or
+scenes.
