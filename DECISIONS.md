@@ -1103,12 +1103,25 @@ Build and CI
   (the field guide gives no other time scale), counting per instrument (a streak is about the person's mood, like B8's
   loss half). решено без Айки — отменяется так: change `TradingMistakes.STREAK`, or remove the code from
   `TradingMistakes` and `api/openapi.yaml` and run `make gen-api`.
-  `TradingMistakes` and `api/openapi.yaml` and run `make gen-api`.
   Review round 1: a "sale" is one sell order, not one fill — its statement lines (same `refId`) count once, by their
   summed realised P&L, placed in the run by its first fill; a sell order partly won and partly lost counts by that
   sum (a later fill can turn it from a win into a loss and end the run). The loss half (`B8_SIZE_AFTER_LOSS`, B10)
   still reacts per fill, as before LE-324. решено без Айки — отменяется так: in `TradingMistakes.find` count `wins`
   per statement line again instead of through the `sales` map.
+- LE-398: ADR-0040 leaves open what happens when two torn tails are cut in the same UTC second (the `.torn-<stamp>`
+  name would repeat) and whether rule 2's missing `\n` is written on start or on the next append. Chosen: the second
+  torn file gets `-2`, `-3`, … after the stamp (never overwrite kept bytes); the `\n` is written when `append` first
+  opens the file and sees it ends mid-line, so a read-only start writes nothing unless there is a torn tail. A `\r`
+  before `\n` is ignored when reading. Not taken: failing on a name clash; fixing the newline in `readAll`. решено
+  без Айки — отменяется так: drop the counter loop in `FileJournal.cutTornTail` and the `endsWithoutNewline` call in
+  `append`.
+- LE-398 (review round 2): invalid UTF-8 in a line counts as "unreadable", like broken JSON — on the last non-blank
+  line it is a torn tail (a write cut inside a multi-byte character), anywhere else it fails with `journal line N`
+  (before, the lenient decoder silently replayed the line with U+FFFD). And `readAll` never cuts while this instance
+  has the journal open for writing (a runtime read such as `GET /session-review`): it skips the unfinished last line
+  and leaves the file as is; the cut stays a start-time act, as ADR-0040 says. Not taken: cutting only on the first
+  `readAll` of the instance. решено без Айки — отменяется так: in `FileJournal.text` use
+  `CodingErrorAction.REPLACE`, and drop the `out == null` check before `cutTornTail`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
