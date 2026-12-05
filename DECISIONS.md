@@ -1094,6 +1094,20 @@ Build and CI
   the task named only the negative side, the positive one is the same bug mirrored). решено без Айки — отменяется
   так: revert `Math.trunc(bps) > 0` back to `bps > 0` in `clients/mobile/src/m2b.ts` `signedPercent`.
 
+- LE-324: B8 "size after a win streak" is a separate code `B8_SIZE_AFTER_STREAK` (the loss half keeps
+  `B8_SIZE_AFTER_LOSS`, so old reviews read the same). `STREAK = 3` winning sales in a row, counted over the person's
+  own non-margin sales in journal order across instruments; a losing sale resets the count, a sale at exactly zero
+  realised P&L neither extends nor resets it. The entry counts when it is within the same window as B8's loss half
+  (`afterLossWindow`, one bank day from the review) after the latest win of a run at least `STREAK` long, with the same
+  size rule (`SIZE_FACTOR` × median of at least `MIN_EARLIER_ORDERS` earlier entries). Not taken: a separate window
+  (the field guide gives no other time scale), counting per instrument (a streak is about the person's mood, like B8's
+  loss half). решено без Айки — отменяется так: change `TradingMistakes.STREAK`, or remove the code from
+  `TradingMistakes` and `api/openapi.yaml` and run `make gen-api`.
+  Review round 1: a "sale" is one sell order, not one fill — its statement lines (same `refId`) count once, by their
+  summed realised P&L, placed in the run by its first fill; a sell order partly won and partly lost counts by that
+  sum (a later fill can turn it from a win into a loss and end the run). The loss half (`B8_SIZE_AFTER_LOSS`, B10)
+  still reacts per fill, as before LE-324. решено без Айки — отменяется так: in `TradingMistakes.find` count `wins`
+  per statement line again instead of through the `sales` map.
 - LE-401: how the bots learn the economy's epoch for dawn (ADR-0041) — chosen: the ADR's own read, the time of the
   first `MarketRegimeChanged` the bots' `WorldFeed` receives (the economy publishes one at its epoch on a fresh start);
   the day length is `savingsProduct().dayMillis()`, read once. Until the epoch is seen the maker quotes as in the day.

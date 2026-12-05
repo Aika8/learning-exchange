@@ -1445,7 +1445,7 @@ components:
       properties:
         code:
           type: string
-          enum: [B1_CHASING_A_MOVE, B2_BEFORE_REPORT, B3_NO_REASON, B4_WIDE_SPREAD, B6_AVERAGING_DOWN, B7_NO_EXIT_PLAN, B8_SIZE_AFTER_LOSS, B9_IN_STORM, B10_REVENGE]
+          enum: [B1_CHASING_A_MOVE, B2_BEFORE_REPORT, B3_NO_REASON, B4_WIDE_SPREAD, B6_AVERAGING_DOWN, B7_NO_EXIT_PLAN, B8_SIZE_AFTER_LOSS, B8_SIZE_AFTER_STREAK, B9_IN_STORM, B10_REVENGE]
           description: Row of the field guide's table B; the client words it
         instrument: { type: string }
         at: { type: integer, format: int64, description: 'Simulation time (ms) it happened; B7: the end of the period' }
