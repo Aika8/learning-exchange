@@ -191,3 +191,8 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261205-7 ← docs/backlog/proposals/2026-12-05-analyst.md#7 «game3d SessionFacts: a test pins that a plan that never filled stays out of expectancy on a mixed day»
 - accepted: AUTO-20261205-8 ← docs/backlog/proposals/2026-12-05-analyst.md#8 «ArchUnit: the trading-mistakes review draws no random numbers and reads no clock port»
 - accepted: AUTO-20261205-9 ← docs/backlog/proposals/2026-12-05-analyst.md#9 «Mobile: one helper decides whether the locale is Russian»
+- accepted: AUTO-20261205-10 ← docs/backlog/proposals/2026-12-05-user.md#1 «Glossary: short sale, borrow fee and collateral get entries; the stop-out says «обеспечение» like the web»
+- accepted: AUTO-20261205-11 ← docs/backlog/proposals/2026-12-05-user.md#2 «Glossary and mobile: the ex-dividend date says who gets the dividend: the holder before the day, not a buyer on it»
+- accepted: AUTO-20261205-12 ← docs/backlog/proposals/2026-12-05-user.md#3 «Glossary definitions talk to nobody in particular: no «ты», no «заработал»»
+- accepted: AUTO-20261205-13 ← docs/backlog/proposals/2026-12-05-user.md#4 «Short sellers' island: the old man says why the money ran out, and the youth says «акция», not «бумага»»
+- accepted: AUTO-20261205-14 ← docs/backlog/proposals/2026-12-05-user.md#5 «Game: the plan goal names the plan the way its window does — «план сделки», not «торговый план»»
