@@ -163,3 +163,13 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261203-5 ← docs/backlog/proposals/2026-12-03-user.md#5 «Race island: the lady in the stands names the real idea — risk per trade»
 - accepted: AUTO-20261203-6 ← docs/backlog/proposals/2026-12-03-user.md#6 «Mobile: the mood «FOMO» and «Revenge» say the same as the Russian, in plain words»
 - accepted: AUTO-20261203-7 ← docs/backlog/proposals/2026-12-03-user.md#7 «Game: the Treasurers' Council has one English name»
+
+## 2026-12-04
+- accepted: AUTO-20261204-1 ← docs/backlog/proposals/2026-12-04-user.md#1 «Web and mobile: the gap warning says «ваш стоп», like every other screen, and says what a gap is»
+- accepted: AUTO-20261204-2 ← docs/backlog/proposals/2026-12-04-user.md#2 «Mobile: the funds screen says what СЧА is before it shows «СЧА на пай»»
+- accepted: AUTO-20261204-3 ← docs/backlog/proposals/2026-12-04-user.md#3 «Web and mobile: the trade journal has one name — «журнал сделок», not «дневник»»
+- accepted: AUTO-20261204-4 ← docs/backlog/proposals/2026-12-04-user.md#4 «Mobile «Мой план»: say what «п.п.» means where it first appears»
+- accepted: AUTO-20261204-5 ← docs/backlog/proposals/2026-12-04-user.md#5 «Mobile bonds: the fair yield names the same «базовая ставка» as the calendar, and says what the credit spread is»
+- accepted: AUTO-20261204-6 ← docs/backlog/proposals/2026-12-04-user.md#6 «Glossary: NAV, rebalancing and DCA get entries (lore names decided without Aika)»
+- accepted: AUTO-20261204-7 ← docs/backlog/proposals/2026-12-04-user.md#7 «Mobile calendar: «через 3 банк. дн.» is written out in words»
+- accepted: AUTO-20261204-8 ← docs/backlog/proposals/2026-12-04-user.md#8 «Game: the explore goal does not assume the player is a man»
