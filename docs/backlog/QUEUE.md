@@ -7111,3 +7111,138 @@ Why: the board in Spark Harbour says "Council of Treasurers" (`game3d/i18n/strin
 
 Change only the en value of `BOARD_TREASURY` to "Treasurers' Council". New GutTest reading `res://i18n/strings.csv` and
 `res://i18n/talk.csv` with `FileAccess.get_csv_line()`. Note it in `DECISIONS.md`.
+
+### AUTO-20261204-1 — Web and mobile: the gap warning says «ваш стоп», like every other screen, and says what a gap is
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/mobile/test/gap-warning-words.test.mjs`
+- verify: `cd clients/mobile && node --test test/gap-warning-words.test.mjs test/i18n.test.mjs test/i18n-placeholders.test.mjs && cd ../web && npx vitest run src/i18n`
+- expect: green; the new test reads both apps' ru files and finds `company.gapWarning` (mobile) and `companies.gapWarning` (web) without «твой/твоего/ты», containing «ваш» and «разрыв»; en of both contains "your stop" and "price jump"; no other value in either ru file contains «твоего» or «твой»
+- source: docs/backlog/proposals/2026-12-04-user.md#1
+- added: 2026-12-04
+
+Why: the company card's red banner (`clients/mobile/src/i18n/ru.json:296`, `clients/web/src/i18n/ru.json:303`) reads «Отчёт сегодня ночью — риск гэпа для твоего стопа». It is the only «ты» in both apps — «Ваше имя», «Это не ваша заявка», «Вы поставили стоп…» elsewhere — so it reads as if someone else wrote it. And «гэп» is a word a newcomer has never heard; the explanation exists only in the glossary (`gap`: «Скачок цены между закрытием и открытием»), not on the banner that warns about it.
+
+Change only these values (keys stay; the hint `company.gapHint` under it already explains the rest):
+- mobile `company.gapWarning` and web `companies.gapWarning`, ru: «Отчёт сегодня ночью — ваш стоп может исполниться
+  после гэпа (ценового разрыва)»; en: "Report tonight — your stop may fill after a gap (a price jump overnight)".
+New `node:test` file in `clients/mobile/test/` that reads all four JSON files with
+`readFileSync(new URL('../src/i18n/ru.json', import.meta.url))` and `new URL('../../web/src/i18n/ru.json', …)` and
+asserts as in `expect`. Do not change components or other keys.
+
+### AUTO-20261204-2 — Mobile: the funds screen says what СЧА is before it shows «СЧА на пай»
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/funds-nav-words.test.mjs`
+- verify: `cd clients/mobile && node --test test/funds-nav-words.test.mjs test/i18n.test.mjs test/i18n-placeholders.test.mjs test/funds.test.mjs`
+- expect: green; the new test finds in `funds.intro` ru «СЧА» and «стоимость чистых активов», en "NAV" and "net asset value"; `funds.nav` ru contains «(СЧА)», en "(NAV)"
+- source: docs/backlog/proposals/2026-12-04-user.md#2
+- added: 2026-12-04
+
+Why: on the fund list (`clients/mobile/src/app/funds.tsx:38-40`) each card shows «TER в год», «СЧА на пай», «Премия к СЧА»; the intro above them (`funds.intro`, ru.json) explains TER but not СЧА. The words «Стоимость чистых активов» appear only on the fund's own page, at line 101, *after* «СЧА на пай» (line 97) and with no abbreviation next to them, so nothing joins the two. The web already writes «СЧА (NAV)».
+
+Change only: ru `funds.intro` «Пай фонда — доля в корзине бумаг; фонд ежегодно берёт комиссию (TER). СЧА — стоимость
+чистых активов: сколько стоят бумаги и деньги фонда.»; en "A fund unit is a share in a basket of securities; the fund
+charges a yearly fee (TER). NAV — net asset value: what the fund's securities and cash are worth."; ru `funds.nav`
+«Стоимость чистых активов (СЧА)», en "Net asset value (NAV)". New `node:test` file as in `expect`.
+
+### AUTO-20261204-3 — Web and mobile: the trade journal has one name — «журнал сделок», not «дневник»
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/web/src/i18n/ru.json`, `clients/mobile/test/journal-name.test.mjs`
+- verify: `cd clients/mobile && node --test test/journal-name.test.mjs test/i18n.test.mjs test/i18n-placeholders.test.mjs test/review.test.mjs && cd ../web && npx vitest run src/i18n`
+- expect: green; the new test finds no value containing «невник» in either ru file; mobile `journal.title` and web `journal.title` start with «Журнал сделки»; mobile `review.intro` contains «журнале сделок»; mobile `review.annotated` contains «журнале»
+- source: docs/backlog/proposals/2026-12-04-user.md#3
+- added: 2026-12-04
+
+Why: one feature, two names on the same path: the ticket's block is «Дневник сделки (необязательно)» (mobile ru.json:440, web ru.json:426), the review says «по записям в дневнике сделок» and «С записью в дневнике» (mobile ru.json:505, :507), but the achievement says «Пять заявок с заметкой в журнале» (:550), the error says «запись в журнале сделок» (web ru.json:114), the assistant «журнал» (:521), and the glossary entry queued as AUTO-20261203-1 is «Журнал сделок». A newcomer who earns «Судовой журнал» cannot tell it counts the «дневник» notes. English already says "trade journal" everywhere. решено без Айки: which word; options (a) «журнал» everywhere, (b) «дневник» everywhere, (c) leave; chosen (a) because the glossary, the error, the achievement and the assistant already say «журнал» (fewer changes); undo by restoring the four values.
+
+Change only: mobile and web ru `journal.title` «Журнал сделки (необязательно)»; mobile ru `review.intro` «Мои заявки по
+записям в журнале сделок. Это описание того, что было, а не совет.»; mobile ru `review.annotated` «С записью в
+журнале». English untouched. New `node:test` file reading both ru files (`new URL('../../web/src/i18n/ru.json',
+import.meta.url)` for web). Note the choice in `DECISIONS.md`.
+
+### AUTO-20261204-4 — Mobile «Мой план»: say what «п.п.» means where it first appears
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/plan-words.test.mjs`
+- verify: `cd clients/mobile && node --test test/plan-words.test.mjs test/i18n.test.mjs test/i18n-placeholders.test.mjs`
+- expect: green; the new test finds in `plan.rebalanceIntro` ru «процентных пункт» and «п.п.» and an example «с 40% до 46%», en "percentage points" and "from 40% to 46%"
+- source: docs/backlog/proposals/2026-12-04-user.md#4
+- added: 2026-12-04
+
+Why: «Мой план» opens with `plan.rebalanceIntro` «Задайте целевые доли. Дважды в год приложение проверяет, не ушла ли доля больше чем на 5 п.п.» (`clients/mobile/src/app/plan.tsx:70`). «Доли» of what, and «п.п.»? A newcomer reads «5 п.п.» as «5%» — and 5% of 40% is 2, not 5. The next lines (`plan.due`, `plan.withinBand`) repeat «5 п.п.» with no help.
+
+Change only `plan.rebalanceIntro`: ru «Задайте целевые доли портфеля. Дважды в год приложение проверяет, не ушла ли
+доля от цели больше чем на 5 процентных пунктов (п.п.) — например, с 40% до 46%.»; en "Set target shares of your
+portfolio. Twice a year the app checks whether a share drifted from its target by more than 5 percentage points
+(p.p.) — for example, from 40% to 46%." New `node:test` file as in `expect`.
+
+### AUTO-20261204-5 — Mobile bonds: the fair yield names the same «базовая ставка» as the calendar, and says what the credit spread is
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/bond-yield-words.test.mjs`
+- verify: `cd clients/mobile && node --test test/bond-yield-words.test.mjs test/i18n.test.mjs test/i18n-placeholders.test.mjs test/bonds.test.mjs`
+- expect: green; `bonds.fairYield` ru contains «базовая ставка {{rate}}» and «надбавка за риск», en contains "policy rate {{rate}}" and "extra for the issuer's risk"; both keep `{{fair}}` and `{{rate}}`
+- source: docs/backlog/proposals/2026-12-04-user.md#5
+- added: 2026-12-04
+
+Why: the bond page's banner (`clients/mobile/src/app/bonds.tsx:47`) reads «Справедливая доходность 12,00% = ставка 9,00% + кредитный спред». «Ставка» of what? The calendar on the same app calls it «Базовая ставка» (`calendar.policyRate`), the English banner says "policy rate". And «кредитный спред» is a second «спред» a newcomer just learnt means the gap between bid and ask — here it means something else, with no word of explanation; the glossary has no `credit-spread`.
+
+Change only `bonds.fairYield`: ru «Справедливая доходность {{fair}} = базовая ставка {{rate}} + кредитный спред
+(надбавка за риск, что эмитент не заплатит)»; en "Fair yield {{fair}} = policy rate {{rate}} + credit spread (extra
+for the issuer's risk of not paying)". New `node:test` file as in `expect`.
+
+### AUTO-20261204-6 — Glossary: NAV, rebalancing and DCA get entries (lore names decided without Aika)
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryHasPlanTermsTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryHasPlanTermsTest' --tests 'app.GlossaryHasToolTermsTest' --tests 'app.AssistantGlossaryContractTest'`
+- expect: green; the new test finds ids `nav`, `rebalancing`, `dca`, each with all six strings non-blank, and real ru «Стоимость чистых активов (СЧА)», «Ребалансировка», «Усреднение (DCA)»
+- source: docs/backlog/proposals/2026-12-04-user.md#6
+- added: 2026-12-04
+
+Why: the mobile app shows three terms the «Словарь» and the assistant cannot explain: «СЧА на пай» / «Премия к СЧА» (`funds.navPerUnit`, `funds.premium`), «Напоминание о ребалансировке» (`plan.rebalanceTitle`) and «Сразу всё или частями (DCA)» (`plan.dcaTitle`). `docs/lore/glossary.yaml` has `fund-ter` and `index-fund` but no `nav`, `rebalancing` or `dca`. решено без Айки: the lore names; options (a) plain lore names like `fund-ter` has («Плата за ведение фонда»), (b) sea pictures («Опись трюма»), (c) no entry; chosen (a) because a plain name is easy to replace and collides with nothing; undo by deleting the three entries.
+
+Read `GlossaryHasToolTermsTest.java` first (how a test builds a `Catalogue` from the yaml) and keep the entry shape.
+Append after the last term:
+- `nav`: real «Стоимость чистых активов (СЧА)» / "Net asset value (NAV)"; lore «Цена корзины фонда» / "the fund
+  basket's worth"; definition «Сколько стоят все бумаги и деньги фонда за вычетом долгов; на пай — делённое на число
+  паёв.» / "What all the fund's securities and cash are worth, minus its debts; per unit — divided by the number of units."
+- `rebalancing`: real «Ребалансировка» / "Rebalancing"; lore «Выравнивание долей» / "evening out the shares";
+  definition «Вернуть доли портфеля к целевым, когда цены их сдвинули.» / "Bringing the portfolio's shares back to
+  their targets after prices have moved them."
+- `dca`: real «Усреднение (DCA)» / "Dollar-cost averaging (DCA)"; lore «Вложение частями» / "investing in parts";
+  definition «Вкладывать одну сумму равными частями через равные промежутки, а не всю сразу.» / "Investing one amount
+  in equal parts at equal intervals instead of all at once."
+New test `GlossaryHasPlanTermsTest` as in `expect`. Do not change other entries or existing tests. If AUTO-20261203-1
+has appended its entries first, append after them. Log the lore names in `DECISIONS.md` as drafts for Aika.
+
+### AUTO-20261204-7 — Mobile calendar: «через 3 банк. дн.» is written out in words
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/calendar-days-words.test.mjs`
+- verify: `cd clients/mobile && node --test test/calendar-days-words.test.mjs test/i18n.test.mjs test/i18n-placeholders.test.mjs test/calendar.test.mjs`
+- expect: green; ru `calendar.inDays` is «рабочих дней до него: {{count}}», en "business days to go: {{count}}"; no value in ru.json contains «банк. дн.»
+- source: docs/backlog/proposals/2026-12-04-user.md#7
+- added: 2026-12-04
+
+Why: «Следующее решение» on the calendar (`clients/mobile/src/app/calendar.tsx:43`) prints «… · через 3 банк. дн.» — two abbreviations in a row, the only ones on the screen; "bank days" in English is not an everyday word either. The app has no plural keys yet (no `_one`/`_few` in `ru.json`), so the fix puts the number after a colon, where Russian needs no plural form.
+
+Change only the value of `calendar.inDays` (key and the call in `calendar.tsx` stay) as in `expect`. New `node:test`
+file reading both JSON files.
+
+### AUTO-20261204-8 — Game: the explore goal does not assume the player is a man
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tests/unit/test_explore_goal_words.gd`
+- verify: `make test-game3d`
+- expect: green; the new test reads `res://i18n/strings.csv` with `FileAccess.get_csv_line()` and finds ru of `GOAL_EXPLORE` containing «пакетбот» and «новом для тебя острове» and not «не был»; en unchanged; `test_provisions_place_words.gd` stays green
+- source: docs/backlog/proposals/2026-12-04-user.md#8
+- added: 2026-12-04
+
+Why: walking the first day to its end, the last goal is `GOAL_EXPLORE` «Сядь на пакетбот у причала и побывай на острове, где ещё не был.» (`game3d/i18n/strings.csv:338`) — «не был» is the masculine form; a woman playing reads a line written for someone else. Every other goal is in the imperative with no gender. Words only, not visual.
+
+Change only the ru value of `GOAL_EXPLORE`: «Сядь на пакетбот у причала и побывай на новом для тебя острове.» (keeps
+«пакетбот», which `test_provisions_place_words.gd` pins). New GutTest as in `expect`. Note it in `DECISIONS.md` as a
+draft for Aika. Do not touch `goals.gd`, `island_goals.gd` or scenes.
