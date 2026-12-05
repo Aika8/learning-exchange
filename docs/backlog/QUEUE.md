@@ -7325,3 +7325,167 @@ value absent from the map is a problem `talks.json: <talk>: no catalogue for the
 `talk.csv` plus every catalogue in the map. Output on today's data must not change. `check_data.py` is a tool, not a
 scene: no file under `game3d/scripts/`, `game3d/data/` or `game3d/i18n/` changes. New test file only;
 `test_check_data*.py` files are append-only.
+
+### AUTO-20261205-1 — ExchangeService stops journalling after a failed append, so the file never holds a gap
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/ExchangeService.java`, `backend/application/src/test/java/application/JournalFailureStopsWritingTest.java`, `DECISIONS.md`
+- verify: `./gradlew :backend:application:test --tests 'application.JournalFailureStopsWritingTest' --tests 'application.ExchangeServiceTest'`
+- expect: green; the new test (written first, red before the change) uses a `Journal` that throws on its second `append`: the first command is journalled, the second throws, the third throws `IllegalStateException` without calling `append` again, and a new `ExchangeService` built on the journal's events has the state after the first command only (no gap, no "replay diverged")
+- source: docs/backlog/proposals/2026-12-05-analyst.md#1
+- added: 2026-12-05
+- priority: bug
+
+Why: `ExchangeService.publish` (`backend/application/src/main/java/application/ExchangeService.java:642-646`) calls `journal.append` after `Exchange.execute` has already applied the batch, and nothing remembers that an append failed, so the next successful batch is written after the missing one; on restart `Exchange.replay` fails with "replay diverged" or rebuilds a state nobody saw — intent 02 invariant 4 (`intent/02-platform.md:66`). Open issue #303; the intake refused it only because it had no description and said M. решено без Айки: what the service does after a failed append; options (a) fail-stop: refuse to journal anything more until restart, so the file stays a consistent prefix and a restart rebuilds it, (b) journal before applying (needs a dry run of the engine: an engine and ADR change), (c) leave it; chosen (a) because it is one field and one check in one file, needs no contract or engine change, and the user of the failed command already got an error; undo by deleting the field, the check and the new test.
+
+Read `ExchangeService.publish` and `run`/`runAt` (every write goes through `publish`), `application.Journal` and
+`application.InMemoryJournal`, and `ExchangeServiceTest` for how a service is built in a test. In `ExchangeService`
+add `private volatile RuntimeException journalFailure;`. At the top of `publish` (after the empty check): if
+`journalFailure != null`, throw `new IllegalStateException("journal append failed earlier; restart the exchange to
+replay the journal", journalFailure)`. Wrap `journal.append(events)` in `try { … } catch (RuntimeException e) {
+journalFailure = e; throw e; }`, and log once at ERROR (the class's existing logger, or `System.Logger` if it has none;
+no new dependency). Do not change the engine, the journal adapters, or any existing test. New test: a small `Journal`
+in the test file that delegates to `InMemoryJournal` and throws `UncheckedIOException` on the 2nd call; use deposits or
+account openings as the commands. One bullet in `DECISIONS.md` under `## Backlog run (December 2026)` with the
+decision above.
+
+### AUTO-20261205-2 — FileJournal: a batch that fails to encode writes nothing, not half a batch on the next append
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/journal/FileJournal.java`, `backend/app/src/test/java/app/journal/BatchEncodeFailureTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.journal.*' --tests 'app.FileJournalTest'`
+- expect: green; the new test makes the encoder throw a `RuntimeException` on the 2nd event of a 3-event batch, and shows that the file is byte-for-byte unchanged and that a later successful append yields the old events plus the new batch only (red before the change: the first event of the failed batch appears too)
+- source: docs/backlog/proposals/2026-12-05-analyst.md#2
+- added: 2026-12-05
+- priority: bug
+
+Why: `FileJournal.append` (`backend/app/src/main/java/app/journal/FileJournal.java:77-81`) writes each event into the open `BufferedWriter` as it encodes it; a `RuntimeException` from `writeValueAsString` or `Upcasters.stamp` after the first event leaves that event in the buffer, and the next successful `append` flushes it into the file — the journal holds part of a batch whose append failed (intent 02 invariant 4). Open issue #302 (found in review of PR #299); the intake refused it only because it had no description.
+
+Encode the whole batch into one `String` (a `StringBuilder`, each line followed by `System.lineSeparator()`, which is
+what `BufferedWriter.newLine()` writes today) before anything is written, then `out.write(batch)` and `out.flush()`.
+An exception while encoding then leaves the writer untouched. For the test, add a package-private constructor
+`FileJournal(Path, Clock, Function<Event, String> encode)` that the two public constructors call with today's encoder
+(`e -> Upcasters.stamp(json.writerFor(Event.class).writeValueAsString(e))`); the test passes one that throws on its
+2nd call. If PR #299 (AUTO-20261202-1, roll back on `IOException`) or #298 is on `main` when you start, keep their
+behaviour and build on top; if not, do not add a rollback. Existing tests are not touched.
+
+### AUTO-20261205-3 — Session review lists B3 (no reason written, no exit planned) next to the other mistakes
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/review/SessionMistakes.java`, `backend/app/src/test/java/app/review/SessionMistakesB3Test.java`
+- verify: `./gradlew :backend:app:test --tests 'app.review.*' --tests 'app.MistakesContractTest'`
+- expect: green; the new test shows that `SessionMistakes.find` returns `B3_NO_REASON` for an entry with no note and no SELL conditional, does not return it when the order has an `OrderAnnotated` with a non-blank `why`, and that the merged list is in time order
+- source: docs/backlog/proposals/2026-12-05-analyst.md#3
+- added: 2026-12-05
+- priority: bug
+
+Why: carried over unchanged from `docs/backlog/proposals/2026-12-03-analyst.md`, whose PR #292 merged on 2026-12-05 — after the intake's two-day window (`.github/workflows/intake.yml:46-49` reads only yesterday and today), so none of its proposals reached the queue (`docs/backlog/intake-log.md` has no line for that file); still true on `main` today. LE-300 (#277) put `B3_NO_REASON` into the contract enum (`api/openapi.yaml:1448`) but returns it from a separate `TradingMistakes.missingPlan(...)`; `SessionMistakes.find` (`backend/app/src/main/java/app/review/SessionMistakes.java:27-31`) only calls `find`, so `GET /session-review` never serves a code the contract promises. Tech-debt note `docs/backlog/tech-debt/2026-12-02-LE-300-1.md` (refused for `kind: feature`).
+
+Read `SessionMistakes.java`, `TradingMistakes.missingPlan` and `backend/app/src/test/java/app/review/SessionMistakesWindowTest.java`
+(how to build a journal and a mocked `TradingService`). In `SessionMistakes.find`, read the journal once, call
+`TradingMistakes.missingPlan(events, accountId, from, to)` next to `find` — or, if AUTO-20261204-9 has already added
+`TradingMistakes.planWindow(dayMillis)` and the five-argument overload, call that with `planWindow(dayMillis)` —
+concatenate both lists and sort by `at` (stable, so equal times keep `find`'s order first); return an unmodifiable
+list. The rule stays in `TradingMistakes`; do not change it. Write the new test in the style of
+`SessionMistakesWindowTest` (one entry filled, no note → B3; the same entry with a note → no B3; two entries a minute
+apart where one has B9 or B10 → the merged list sorted by `at`). Existing tests are not touched; `MistakesContractTest`
+must stay green (it checks time order).
+
+### AUTO-20261205-4 — Mobile review: signTone takes the sign after truncating, like formatR
+- status: todo
+- size: S
+- paths: `clients/mobile/src/review.ts`, `clients/mobile/test/sign-tone-zero.test.mjs`
+- verify: `cd clients/mobile && node --test test/sign-tone-zero.test.mjs test/review.test.mjs`
+- expect: green; `signTone(0.4)` and `signTone(-0.4)` give `'textPrimary'` (the same value `formatR` prints as "0 R"), `signTone(1)` stays `'positive'`, `signTone(-1)` stays `'negative'`, `null`/`undefined`/`0` stay `'textPrimary'`
+- source: docs/backlog/proposals/2026-12-05-analyst.md#4
+- added: 2026-12-05
+- priority: bug
+
+Why: carried over from `docs/backlog/proposals/2026-12-03-analyst.md`, which merged too late for the intake (see the first carried proposal). `signTone` (`clients/mobile/src/review.ts:10-13`) colours from the raw `x > 0`, while `formatR` (`clients/mobile/src/finance.ts:85-87`, #279) decides the sign after `Math.trunc`; the screen (`clients/mobile/src/app/review.tsx:21`) would paint "0 R" green or red. Open issue #283; the intake refused it only because it had no description.
+
+In `signTone`, decide on `Math.trunc(x)`: zero after truncation is `'textPrimary'`, above zero `'positive'`, below
+`'negative'`. Keep the file import-free (its header says why). Add a new test file `test/sign-tone-zero.test.mjs`
+that imports `signTone` from `../src/review.ts` and `formatR` from `../src/finance.ts` and, for
+`[0.4, -0.4, 0.99, -0.99, 1, -1, 150, -250]`, asserts that `signTone(v) === 'textPrimary'` exactly when
+`formatR(v) === '0 R'`. Do not edit `test/review.test.mjs` (append-only).
+
+### AUTO-20261205-5 — Web: percent, ×100 and R texts truncate a fraction instead of printing "0.0.4"
+- status: todo
+- size: S
+- paths: `clients/web/src/m2a.ts`, `clients/web/src/m2b.ts`, `clients/web/src/m2c.ts`, `clients/web/src/fraction-text.test.ts`
+- verify: `cd clients/web && npm ci && npx vitest run src/fraction-text.test.ts src/m2a.test.ts src/m2b.test.ts src/m2c.test.ts`
+- expect: green; `bpsPercent(0.4,'en')` is "0" (today "0.0.4"), `bpsPercent(150.5,'en')` is "1.5" (today "1.50.5"), `x100(-0.4,'en')` is "0" (no "−0"), `signedPercent(0.4,'en')` is "0" (no "+"), `rText(0.4,'en')` is "0 R" (no "+"), and every value already pinned by `m2a/m2b/m2c.test.ts` keeps its text
+- source: docs/backlog/proposals/2026-12-05-analyst.md#5
+- added: 2026-12-05
+- priority: bug
+
+Why: carried over from `docs/backlog/proposals/2026-12-03-analyst.md`, which merged too late for the intake. `bpsPercent` (`clients/web/src/m2a.ts:77-83`) builds the fraction from `Math.abs(bps % 100).toString()`, so a non-integer gives a second decimal point; `x100` (`clients/web/src/m2b.ts:9-11`), `signedPercent` (`m2b.ts:14-17`) and `rText` (`clients/web/src/m2c.ts:25-27`) take the sign from the raw value, so a fraction that truncates to zero prints "−0" or "+0". Mobile fixed exactly this in AUTO-20261201-18 (#272) and AUTO-20261201-20 (#279); the web was left with the old rule.
+
+Truncate toward zero once at the start of `bpsPercent` (`const v = Math.trunc(bps)`), and in `x100`, `signedPercent`
+and `rText` take the sign from `Math.trunc(value)` (the same rule as mobile's `signedPercent` in
+`clients/mobile/src/m2b.ts`). Do not change rounding of any integer input. New test file only; existing `*.test.ts`
+files are append-only.
+
+### AUTO-20261205-6 — Engine: a coupon or a second redemption on a redeemed bond journals nothing
+- status: todo
+- size: S
+- paths: `backend/engine/src/main/java/engine/Exchange.java`, `backend/engine/src/test/java/engine/RedeemedBondPayoutTest.java`, `DECISIONS.md`
+- verify: `./gradlew :backend:engine:test`
+- expect: green; the new test (written first, failing before the change) shows that after a REDEMPTION, `Payout(COUPON)` and a second `Payout(REDEMPTION)` are accepted with no events and change no balance; a replay of the journal gives the same `fingerprint`; a coupon before redemption still pays as before
+- source: docs/backlog/proposals/2026-12-05-analyst.md#6
+- added: 2026-12-05
+
+Why: carried over from `docs/backlog/proposals/2026-12-03-analyst.md`, which merged too late for the intake. LE-396 (#273) made a redeemed market remember `redeemed` (`backend/engine/src/main/java/engine/Exchange.java:948`) and ignore a reopen (`Exchange.java:901-902`), but `payout` still accepts a COUPON on a redeemed bond — it journals `PayoutStarted(units=0,total=0)` with no payment — and a second REDEMPTION journals another `PayoutStarted` plus another `TradingStatusChanged(false,"REDEEMED")`. Events that move nothing make the statement and the calendar show a payout that did not happen. The economy schedules every coupon before the maturity, so no existing journal holds such a payout. решено без Айки: what a payout on a redeemed bond does; options (a) accepted and ignored, no event (the rule LE-396 chose for a reopen), (b) refused with an existing code (`INVALID_AMOUNT` misleads), (c) a new `REDEEMED` rejection (contract change); chosen (a) because it matches LE-396 and changes no contract; undo by deleting the one guard line and the new test.
+
+Read `RedeemedBondTest.java` (how a bond, its issuer and a redemption are set up) and `payout` in `Exchange.java`.
+At the top of `payout`, after the unknown-instrument check, return `Outcome.ok(List.of(), 0)` when `m.redeemed`
+(any kind). Write the new test first and see it fail. Add one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)` with the decision above. Do not touch the existing engine tests.
+
+### AUTO-20261205-7 — game3d SessionFacts: a test pins that a plan that never filled stays out of expectancy on a mixed day
+- status: todo
+- size: S
+- paths: `game3d/tests/unit/test_session_facts_mixed_day.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; the new test (one filled voyage that lost 50 R×100 and one PLAN that never filled → `expectancy_x100 == -50`, `wins == 0`) fails if the `continue  # planned, never traded` line in `_finish` is removed
+- source: docs/backlog/proposals/2026-12-05-analyst.md#7
+- added: 2026-12-05
+
+Why: carried over from `docs/backlog/proposals/2026-12-03-analyst.md`, which merged too late for the intake. `_finish` (`game3d/scripts/core/session_facts.gd:113`) skips plans that never traded; the existing tests (`test_session_facts.gd`, `test_session_facts_edges.gd`) only check days where every voyage is unfilled, where 0/1 and 0/0 both give 0 — so with the line removed every test stays green, yet a day with one loss and one cancelled plan would show −0.25 R instead of −0.50 R. Open issue #182; the intake refused it only because it had no description.
+
+Copy the setup style of `game3d/tests/unit/test_session_facts_edges.gd` (how a day log with a plan, fills and a
+risk is built). In a new file, build: voyage A planned with a risk, filled, closed at a loss of exactly half the risk;
+voyage B planned with a risk, never filled. Assert `expectancy_x100 == -50` and `wins == 0`. Check locally that
+deleting the `continue` line makes it fail, then restore the line (no change to `session_facts.gd` is committed).
+Do not touch other test files.
+
+### AUTO-20261205-8 — ArchUnit: the trading-mistakes review draws no random numbers and reads no clock port
+- status: todo
+- size: S
+- paths: `backend/application/src/test/java/application/arch/ReviewDeterminismTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.arch.*'`
+- expect: green; classes in `application.review..` depend on neither `java.util.Random`, `java.util.concurrent.ThreadLocalRandom`, `java.security.SecureRandom`, `java.util.UUID` (randomUUID), nor the project's own `application.Clock`; a throwaway class calling `new java.util.Random()` in `application.review` makes the rule fail (checked, not committed)
+- source: docs/backlog/proposals/2026-12-05-analyst.md#8
+- added: 2026-12-05
+
+Why: carried over from `docs/backlog/proposals/2026-12-03-analyst.md`, which merged too late for the intake. `TradingMistakes` promises "a pure function of the journalled events: no clock, no I/O, the same events give the same list" (`backend/application/src/main/java/application/review/TradingMistakes.java:25`), but `ReviewPurityTest` (`backend/application/src/test/java/application/arch/ReviewPurityTest.java`) checks only `java.time.Clock`/`now()`, I/O and Spring; the project's `application.Clock` port and randomness are not checked.
+
+Add a new test class next to `ReviewPurityTest` with the same `@AnalyzeClasses` setup and `allowEmptyShould(true)`;
+one rule per concern (randomness; the `application.Clock` port and its implementations `SimulationClock`,
+`ManualClock`). For `Math.random()` use `callMethod(Math.class, "random")`. Do not edit `ReviewPurityTest` (append-only)
+or any build file — ArchUnit is already a test dependency of `backend/application`.
+
+### AUTO-20261205-9 — Mobile: one helper decides whether the locale is Russian
+- status: todo
+- size: S
+- paths: `clients/mobile/src/locale.ts`, `clients/mobile/src/components/format.ts`, `clients/mobile/src/components/PositionSize.tsx`, `clients/mobile/src/components/OrderBook.tsx`, `clients/mobile/src/app/deposits.tsx`, `clients/mobile/src/app/fx.tsx`, `clients/mobile/src/hooks.ts`, `clients/mobile/src/company.ts`, `clients/mobile/test/locale.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test && test "$(grep -rn "startsWith('ru')" src | wc -l)" -eq 1`
+- expect: green; the grep finds exactly one `startsWith('ru')` (inside the helper); `test/locale.test.mjs` pins `isRussian('ru')`, `isRussian('ru-KZ')` true and `isRussian('en')`, `isRussian('kk')`, `isRussian('')` false, and `decimalSep` giving ',' and '.'
+- source: docs/backlog/proposals/2026-12-05-analyst.md#9
+- added: 2026-12-05
+
+Why: carried over from `docs/backlog/proposals/2026-12-03-analyst.md`, which merged too late for the intake. The rule "a `ru*` locale means Russian" (decimal comma, Russian names) is written in seven places (`grep -rn "startsWith('ru')" clients/mobile/src` → 7 today): `components/format.ts`, `PositionSize.tsx`, `OrderBook.tsx`, `app/deposits.tsx`, `app/fx.tsx`, `hooks.ts`, `company.ts`; one more screen with a different rule and the app shows two decimal separators. Open issue #155; the intake refused it only because it had no description.
+
+Add `clients/mobile/src/locale.ts`, import-free like `review.ts` so `node --test` can load it: `isRussian(lang)` and
+`decimalSep(lang)`. Replace the seven expressions with calls to it; change nothing else in those files. New test
+file only.
