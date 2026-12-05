@@ -6,6 +6,7 @@ import java.util.List;
 /**
  * Drives the bots on simulation time: each {@link #tick()} (called every {@code tickMillis} of real time) runs one
  * step per unit of clock speed, and none while the clock is paused. Each market's fair value steps once per bot step.
+ * The day phase (dawn or not, ADR-0041) is read once per tick from the simulation clock — never the wall clock.
  */
 public final class BotRunner {
 
@@ -47,11 +48,12 @@ public final class BotRunner {
             world.refreshBonds();
             world.refreshFunds();
         }
+        boolean dawn = world != null && world.dawn(clock.now());
         for (int s = 0; s < clock.speed(); s++) {
             for (Group g : groups) {
                 long fv = g.fairValue().step();
                 for (TradingBot bot : g.bots()) {
-                    bot.step(fv);
+                    bot.step(fv, dawn);
                 }
             }
         }

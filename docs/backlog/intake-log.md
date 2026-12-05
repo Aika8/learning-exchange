@@ -173,3 +173,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261204-6 ← docs/backlog/proposals/2026-12-04-user.md#6 «Glossary: NAV, rebalancing and DCA get entries (lore names decided without Aika)»
 - accepted: AUTO-20261204-7 ← docs/backlog/proposals/2026-12-04-user.md#7 «Mobile calendar: «через 3 банк. дн.» is written out in words»
 - accepted: AUTO-20261204-8 ← docs/backlog/proposals/2026-12-04-user.md#8 «Game: the explore goal does not assume the player is a man»
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-12-02-LE-401-1.md#1 «Give the bots a public read of the economy epoch so dawn survives a restart»: path api/openapi.yaml is protected, visual, or build/test/contract configuration

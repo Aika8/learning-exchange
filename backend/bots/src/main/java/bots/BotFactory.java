@@ -32,7 +32,8 @@ public final class BotFactory {
         } else {
             markets.add(market(root)); // M1 shape: one instrument at the top level
         }
-        return new BotConfig(num(root, "seed", 42), num(root, "tickMillis", 500), markets);
+        return new BotConfig(num(root, "seed", 42), num(root, "tickMillis", 500), markets,
+                (int) num(root, "dawnFactor", BotConfig.DEFAULT_DAWN_FACTOR));
     }
 
     private static BotConfig.MarketConfig market(Map<String, Object> m) {
@@ -91,17 +92,22 @@ public final class BotFactory {
                     spec.capital().forEach((asset, amount) -> market.deposit(account.accountId(), asset, amount));
                 }
                 long seed = config.seed() * 1_000_003 + (++n);
-                out.add(new TradingBot(name, account.accountId(), mc.instrument(), strategy(spec), seed, market));
+                out.add(new TradingBot(name, account.accountId(), mc.instrument(), strategy(spec, config.dawnFactor()), seed, market));
             }
         }
         return out;
     }
 
     static Strategy strategy(BotConfig.BotSpec spec) {
+        return strategy(spec, BotConfig.DEFAULT_DAWN_FACTOR);
+    }
+
+    static Strategy strategy(BotConfig.BotSpec spec, int dawnFactor) {
         Map<String, Object> p = spec.params();
         return switch (spec.strategy()) {
             case "market-maker" -> new MarketMaker(num(p, "halfSpread", 10), num(p, "step", 5),
-                    (int) num(p, "levels", 5), num(p, "qty", 10), num(p, "targetBase", 0), dbl(p, "skewPerUnit", 0.01));
+                    (int) num(p, "levels", 5), num(p, "qty", 10), num(p, "targetBase", 0), dbl(p, "skewPerUnit", 0.01),
+                    dawnFactor);
             case "noise" -> new Noise(dbl(p, "activity", 0.5), num(p, "maxQty", 5), dbl(p, "marketShare", 0.5));
             case "momentum" -> new Momentum(num(p, "thresholdBps", 50), num(p, "qty", 3), dbl(p, "activity", 0.3));
             case "mean-reversion" -> new MeanReversion(num(p, "bandBps", 40), num(p, "qty", 3), dbl(p, "activity", 0.3));
