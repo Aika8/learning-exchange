@@ -35,6 +35,9 @@ public final class WorldFeed implements MarketListener {
     private final String fxInstrument;
     private final Map<String, Long> fundamentals = new ConcurrentHashMap<>();
     private final TradingService market;
+    /** The economy's epoch: the time of the first market regime event seen (ADR-0041); null until then. */
+    private volatile Long epoch;
+    private long dayMillis;
 
     /** @param fairValues every market's fair value, by instrument */
     public WorldFeed(Map<String, FairValue> fairValues, String fxInstrument, TradingService market) {
@@ -47,7 +50,12 @@ public final class WorldFeed implements MarketListener {
     public void onEvents(List<Event> events) {
         for (Event e : events) {
             switch (e) {
-                case Event.MarketRegimeChanged m -> fairValues.values().forEach(f -> f.volatilityPct(m.volatilityPct()));
+                case Event.MarketRegimeChanged m -> {
+                    if (epoch == null) {
+                        epoch = m.ts();
+                    }
+                    fairValues.values().forEach(f -> f.volatilityPct(m.volatilityPct()));
+                }
                 case Event.EarningsReported r -> {
                     FairValue f = fairValues.get(r.instrument());
                     if (f != null && r.consensusEps() != 0) {
@@ -103,6 +111,26 @@ public final class WorldFeed implements MarketListener {
             };
             f.anchor(target);
         }
+    }
+
+    /**
+     * Whether {@code now} (simulation time) is in the dawn of a sim day: the bank day of the public savings product,
+     * counted from the economy's epoch. False until the epoch has been seen.
+     */
+    public boolean dawn(long now) {
+        Long e = epoch;
+        if (e == null || market == null) {
+            return false;
+        }
+        if (dayMillis <= 0) {
+            dayMillis = market.savingsProduct().dayMillis();
+        }
+        return DayPhase.isDawn(now, e, dayMillis);
+    }
+
+    /** The economy's epoch as the bots saw it, if they have. */
+    public java.util.Optional<Long> epoch() {
+        return java.util.Optional.ofNullable(epoch);
     }
 
     /** Yearly EPS from the latest guidance, for the fundamentalist (null before the first report). */
