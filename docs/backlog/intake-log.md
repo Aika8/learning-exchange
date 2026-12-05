@@ -174,3 +174,7 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261204-7 ← docs/backlog/proposals/2026-12-04-user.md#7 «Mobile calendar: «через 3 банк. дн.» is written out in words»
 - accepted: AUTO-20261204-8 ← docs/backlog/proposals/2026-12-04-user.md#8 «Game: the explore goal does not assume the player is a man»
 - not taken (not a small checkable task): docs/backlog/tech-debt/2026-12-02-LE-401-1.md#1 «Give the bots a public read of the economy epoch so dawn survives a restart»: path api/openapi.yaml is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261204-9 ← docs/backlog/proposals/2026-12-04-analyst.md#1 «B3: "an exit planned with the entry" is one bank day, not five, like LE-405's "after a loss"»
+- accepted: AUTO-20261204-10 ← docs/backlog/proposals/2026-12-04-analyst.md#2 «The generated API types in both clients match api/openapi.yaml»
+- accepted: AUTO-20261204-11 ← docs/backlog/proposals/2026-12-04-analyst.md#3 «MoneyTypesTest's cousin: collateral, equity, payouts, revenue and the other money names are never floating-point»
+- accepted: AUTO-20261204-12 ← docs/backlog/proposals/2026-12-04-analyst.md#4 «check_data reads the island tongues from IslandTongue instead of hard-coding French»
