@@ -142,8 +142,8 @@ func dispatch(m: Dictionary) -> void:
 ## Trades from a `market.*.trades` message (Trade in api/openapi.yaml), numbers as int (JSON gives floats; exact
 ## below 2^53). A trade without a positive price and quantity, or without aggressorSide BUY/SELL (the tape reads it),
 ## is impossible from the engine: logged and dropped. Prices and quantities are integer minor units, so a price or qty
-## that is a float with a fractional part (10150.5) is a broken frame: dropped, not truncated; a whole float (10150.0)
-## passes as int.
+## that is a float with a fractional part (10150.5) is a broken frame: dropped, not truncated; so is inf or a float too large for an int (whole_int); a whole
+## float (10150.0) passes as int.
 static func valid_trades(raw: Variant) -> Array:
 	var out: Array = []
 	if not (raw is Array):
@@ -156,7 +156,7 @@ static func valid_trades(raw: Variant) -> Array:
 		if t.get("aggressorSide") not in ["BUY", "SELL"]:
 			push_warning("stream: trade without aggressorSide BUY/SELL dropped: %s" % str(t))
 			continue
-		if _is_fractional(t["price"]) or _is_fractional(t["qty"]):
+		if not whole_int(t["price"]) or not whole_int(t["qty"]):
 			push_warning("stream: trade with a fractional price or qty dropped: %s" % str(t))
 			continue
 		var price := int(t["price"])
@@ -174,8 +174,13 @@ static func valid_trades(raw: Variant) -> Array:
 	return out
 
 
-static func _is_fractional(v: Variant) -> bool:
-	return v is float and v != floor(v)
+## The one rule for an integer field of a frame (minor units, counts): an int, or a JSON float that is finite, has
+## no fractional part and fits an int64 (|v| < 9.2e18), so `int(v)` is exact. inf, NaN and floats ≥ 2^63 fail:
+## `int()` would turn them into INT64_MIN. Used by valid_trades and BookModel alike, so book and tape agree.
+static func whole_int(v: Variant) -> bool:
+	if v is int:
+		return true
+	return v is float and is_finite(v) and v == floor(v) and absf(v) < 9.2e18
 
 
 static func _is_number(v: Variant) -> bool:
