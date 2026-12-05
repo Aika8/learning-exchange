@@ -5,7 +5,8 @@
 # statement → ask the assistant "what is a stop order?". Each step prints the text a user would read, not raw JSON:
 # error codes go through the mobile app's own i18n file, money through the instrument's scales.
 # Ends with "scenario: newcomer ok", exit 0; a step that cannot be shown at all: "scenario: FAIL — …", exit 1.
-#   SCENARIO_LANG=ru|en (default en), SCENARIO_INSTRUMENT (default SILK-SPARK).
+#   SCENARIO_LANG=ru|en (default en), SCENARIO_INSTRUMENT (default SILK-SPARK),
+#   HTTP_TIMEOUT — seconds before one HTTP call gives up (default 30), so a server that hangs is a failed step.
 set -uo pipefail
 
 base="${1:?usage: $0 BASE_URL (e.g. http://localhost:8091)}"
@@ -22,7 +23,7 @@ for tool in curl jq; do command -v "$tool" >/dev/null || fail "$tool is not inst
 # call METHOD PATH [TOKEN] [JSON] — sets $body and $code; curl failure → status 1.
 call() {
   local method="$1" path="$2" token="${3:-}" data="${4:-}"
-  local args=(-sS -X "$method" -w '\n%{http_code}')
+  local args=(-sS --connect-timeout 5 --max-time "${HTTP_TIMEOUT:-30}" -X "$method" -w '\n%{http_code}')
   [[ -n "$token" ]] && args+=(-H "Authorization: Bearer $token")
   [[ -n "$data" ]] && args+=(-H 'Content-Type: application/json' --data "$data")
   local out
