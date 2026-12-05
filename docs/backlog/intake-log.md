@@ -180,3 +180,14 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261204-12 ← docs/backlog/proposals/2026-12-04-analyst.md#4 «check_data reads the island tongues from IslandTongue instead of hard-coding French»
 - not taken (not a small checkable task): issue#302#1 «FileJournal: a non-IO exception mid-batch leaves part of the batch buffered for the next append»: description empty or longer than ~1500 tokens
 - not taken (not a small checkable task): issue#303#1 «A failed journal append leaves the running exchange ahead of its journal; later batches are journalled after a gap»: not size S; description empty or longer than ~1500 tokens
+
+## 2026-12-05
+- accepted: AUTO-20261205-1 ← docs/backlog/proposals/2026-12-05-analyst.md#1 «ExchangeService stops journalling after a failed append, so the file never holds a gap»
+- accepted: AUTO-20261205-2 ← docs/backlog/proposals/2026-12-05-analyst.md#2 «FileJournal: a batch that fails to encode writes nothing, not half a batch on the next append»
+- accepted: AUTO-20261205-3 ← docs/backlog/proposals/2026-12-05-analyst.md#3 «Session review lists B3 (no reason written, no exit planned) next to the other mistakes»
+- accepted: AUTO-20261205-4 ← docs/backlog/proposals/2026-12-05-analyst.md#4 «Mobile review: signTone takes the sign after truncating, like formatR»
+- accepted: AUTO-20261205-5 ← docs/backlog/proposals/2026-12-05-analyst.md#5 «Web: percent, ×100 and R texts truncate a fraction instead of printing "0.0.4"»
+- accepted: AUTO-20261205-6 ← docs/backlog/proposals/2026-12-05-analyst.md#6 «Engine: a coupon or a second redemption on a redeemed bond journals nothing»
+- accepted: AUTO-20261205-7 ← docs/backlog/proposals/2026-12-05-analyst.md#7 «game3d SessionFacts: a test pins that a plan that never filled stays out of expectancy on a mixed day»
+- accepted: AUTO-20261205-8 ← docs/backlog/proposals/2026-12-05-analyst.md#8 «ArchUnit: the trading-mistakes review draws no random numbers and reads no clock port»
+- accepted: AUTO-20261205-9 ← docs/backlog/proposals/2026-12-05-analyst.md#9 «Mobile: one helper decides whether the locale is Russian»
