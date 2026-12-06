@@ -196,3 +196,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261205-12 ← docs/backlog/proposals/2026-12-05-user.md#3 «Glossary definitions talk to nobody in particular: no «ты», no «заработал»»
 - accepted: AUTO-20261205-13 ← docs/backlog/proposals/2026-12-05-user.md#4 «Short sellers' island: the old man says why the money ran out, and the youth says «акция», not «бумага»»
 - accepted: AUTO-20261205-14 ← docs/backlog/proposals/2026-12-05-user.md#5 «Game: the plan goal names the plan the way its window does — «план сделки», not «торговый план»»
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-12-05-AUTO-20261201-22-1.md#1 «A failed journal append leaves the running exchange ahead of its journal»: not size S
