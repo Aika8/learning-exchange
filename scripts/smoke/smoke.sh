@@ -5,6 +5,7 @@
 # crosses it → the buyer's statement shows the trade → "smoke: ok", exit 0. Any failed step: message, exit 1.
 # Bots trade on the same book, so the sell goes strictly inside the spread and a step a bot
 # spoiled is retried with fresh users (SMOKE_ATTEMPTS, default 5).
+# Each HTTP call gives up after HTTP_TIMEOUT seconds (default 30), so a server that hangs is a failed step.
 set -uo pipefail
 
 base="${1:?usage: $0 BASE_URL (e.g. http://localhost:8091)}"
@@ -18,7 +19,7 @@ for tool in curl jq; do command -v "$tool" >/dev/null || fail "$tool is not inst
 # call METHOD PATH [TOKEN] [JSON] — prints the body; non-2xx → empty output and status 1.
 call() {
   local method="$1" path="$2" token="${3:-}" body="${4:-}"
-  local args=(-sS -X "$method" -w '\n%{http_code}')
+  local args=(-sS --connect-timeout 5 --max-time "${HTTP_TIMEOUT:-30}" -X "$method" -w '\n%{http_code}')
   [[ -n "$token" ]] && args+=(-H "Authorization: Bearer $token")
   [[ -n "$body" ]] && args+=(-H 'Content-Type: application/json' --data "$body")
   local out code
