@@ -60,11 +60,14 @@ public final class TemplateAssistant implements Assistant {
     /**
      * AUTO-20261130-20: pronouns, demonstratives and everyday words that a peeled phrase like «explain what this is»,
      * «what's going on», «что значит этот результат» is made of. Such a phrase (optionally followed by one noun:
-     * «этот результат», «the problem») is an ordinary question, not an unknown term.
+     * «этот результат», «the problem») is an ordinary question, not an unknown term. AUTO-20261202-5: up to three
+     * {@link #FILLER_WORDS} may close it too: «it all about», «this all for», «это всё вообще».
      */
     private static final String NOT_A_TERM_WORDS = "it|going on|happening|problem|происходит|" + Demonstrative.WORDS;
+    /** AUTO-20261202-5: words that add no term to a pronoun phrase: «what is it all about», «что значит это всё вообще». */
+    private static final String FILLER_WORDS = "all|about|for|of|вообще|всё|все";
     private static final Pattern NOT_A_TERM = Pattern.compile(
-            "(?U)^(?:" + NOT_A_TERM_WORDS + ")(?:\\s+[\\p{L}\\p{N}-]+)?$");
+            "(?U)^(?:" + NOT_A_TERM_WORDS + ")(?:\\s+[\\p{L}\\p{N}-]+)?(?:\\s+(?:" + FILLER_WORDS + ")){0,3}$");
 
     /**
      * AUTO-20261130-25: the demonstratives that may stand before a term: «что значит этот спред», «what does this
