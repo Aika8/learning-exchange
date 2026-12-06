@@ -22,10 +22,10 @@ static func from_snapshot(data: Dictionary) -> BookModel:
 	return m
 
 
-## A JSON number as int; null/absent gives the fallback, any other type or a float with a fractional part too
-## (with a warning) instead of an error or a truncation.
+## A JSON number as int; null/absent gives the fallback, any other type or a float that is not a whole int64
+## (fractional, inf, ≥ 2^63; MarketStream.whole_int) too (with a warning) instead of an error or a truncation.
 static func _number(v: Variant, fallback: int, field: String) -> int:
-	if v is int or (v is float and v == floor(v)):
+	if MarketStream.whole_int(v):
 		return int(v)
 	if v is float:
 		push_warning("BookModel: %s is not a whole number (%s), treated as absent" % [field, str(v)])
@@ -45,16 +45,14 @@ static func _levels(raw: Variant) -> Array[Dictionary]:
 	return out
 
 
-## A level is a Dictionary whose `price`, `qty` and `orders` are all whole numbers (int or a JSON float without a
-## fractional part), with `price` and `qty` above 0: an empty level is not shown (intent 01, invariant 6).
+## A level is a Dictionary whose `price`, `qty` and `orders` are all whole numbers (MarketStream.whole_int: an int, or a
+## finite JSON float without a fractional part that fits an int64), with `price` and `qty` above 0: an empty level is not shown (intent 01, invariant 6).
 static func _is_level(l: Variant) -> bool:
 	if not l is Dictionary:
 		return false
 	for key: String in ["price", "qty", "orders"]:
 		var v: Variant = l.get(key)
-		if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
-			return false
-		if v is float and v != floor(v):
+		if not MarketStream.whole_int(v):
 			return false
 	return l["price"] > 0 and l["qty"] > 0
 
