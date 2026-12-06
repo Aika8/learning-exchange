@@ -42,10 +42,13 @@ public final class TemplateAssistant implements Assistant {
             "^(?:(?:" + NESTED_QUESTION_WORDS + ")\\s+(.+?)(?:\\s+(?:" + NESTED_QUESTION_TAIL + "))?"
             + "|what\\s+(.+?)\\s+(?:" + NESTED_QUESTION_TAIL + "))$");
 
-    /** «What is X?» in ru and en, the question words starting the question after lead-ins; group 1 is what follows them. */
+    /**
+     * «What is X?» in ru and en, the question words starting the question after lead-ins; group 1 is what follows them.
+     * AUTO-20261202-2: «what are» too, so «What are fees?» reaches the plural and synonym lookups.
+     */
     private static final Pattern TERM_QUESTION = Pattern.compile(
             "(?s)[^\\p{L}\\p{N}]*(?:(?:" + LEAD_IN_WORDS + ")[^\\p{L}\\p{N}]+)*"
-            + "(?:что такое|что значит|что означает|объясните|объясни|what is|what's|what does|explain|meaning of)"
+            + "(?:что такое|что значит|что означает|объясните|объясни|what is|what are|what's|what does|explain|meaning of)"
             + "[^\\p{L}\\p{N}]+(.*)");
 
     /** A phrase that starts with a question word asks how or why, not for a word: «объясни, как прошла сессия». */
@@ -60,10 +63,13 @@ public final class TemplateAssistant implements Assistant {
     /**
      * AUTO-20261130-20: pronouns, demonstratives and everyday words that a peeled phrase like «explain what this is»,
      * «what's going on», «что значит этот результат» is made of. Such a phrase (optionally followed by one noun:
-     * «этот результат», «the problem») is an ordinary question, not an unknown term. AUTO-20261202-5: up to three
+     * «этот результат», «the problem») is an ordinary question, not an unknown term. AUTO-20261202-2: «you», «they»,
+     * «we» and their possessives «your», «their», «our» too, since «what are» starts a term question: «What are you
+     * doing?» peels to «you doing», «What are your fees?» to «your fees». AUTO-20261202-5: up to three
      * {@link #FILLER_WORDS} may close it too: «it all about», «this all for», «это всё вообще».
      */
-    private static final String NOT_A_TERM_WORDS = "it|going on|happening|problem|происходит|" + Demonstrative.WORDS;
+    private static final String NOT_A_TERM_WORDS = "it|you|they|we|your|their|our|going on|happening|problem|происходит|"
+            + Demonstrative.WORDS;
     /** AUTO-20261202-5: words that add no term to a pronoun phrase: «what is it all about», «что значит это всё вообще». */
     private static final String FILLER_WORDS = "all|about|for|of|вообще|всё|все";
     private static final Pattern NOT_A_TERM = Pattern.compile(
