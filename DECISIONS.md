@@ -1140,6 +1140,13 @@ Build and CI
   on it, ADR-0040 rule 3). `readAll`'s "this instance is writing" check (LE-398) is now a `writing` flag set on the
   first open and never cleared, because `out` is null again after a failure. «решено без Айки — отменяется так: в `FileJournal.append` убрать вызов `cutFailedBatch()`;
   тогда сработает только правило 2 (перевод строки), а рваная строка останется в середине файла».
+- AUTO-20261205-1 — after a failed journal append `ExchangeService` journals nothing more until it restarts
+  (fail-stop): `publish` remembers the first append failure and every later write throws `IllegalStateException`
+  (cause: that failure) without calling `append`, so the journal stays a consistent prefix and a restart rebuilds
+  exactly what was written (intent 02 invariant 4). The failed command's caller already got the error; logged once at
+  ERROR via `System.Logger`. Not taken: journal before applying (needs an engine dry run and an ADR), leaving it as is
+  (the next batch would be written after a gap). «решено без Айки — отменяется так: удалить поле `journalFailure`,
+  проверку и `try/catch` в `ExchangeService.publish` и тест `JournalFailureStopsWritingTest`».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
