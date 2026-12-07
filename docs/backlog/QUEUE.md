@@ -7583,3 +7583,17 @@ Why: walking the first day, step 2 is `GOAL_PLAN_WITH_MARA` «Составь п�
 Change only `GOAL_PLAN_WITH_MARA`: ru «Составь план рейса (план сделки) с Марой у причала.» / en "Make a voyage plan
 (trade plan) with Mara by the pier." New GutTest as in `expect`. Note it in `DECISIONS.md`. Do not touch `goals.gd` or
 scenes.
+
+### AUTO-20261206-1 — Refuse writes before the engine applies them once journalling has stopped
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/ExchangeService.java`, `backend/application/src/test/java/application/JournalFailureStopsWritingTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.JournalFailureStopsWritingTest' --tests 'application.ExchangeServiceTest'`
+- expect: green; a new test (red before the fix) shows that after a failed append a later deposit throws `IllegalStateException` and the live service's balance stays the same as before that deposit (equal to what a restart rebuilds)
+- source: issue#317#1
+- added: 2026-12-06
+- priority: bug
+
+Why: `backend/application/src/main/java/application/ExchangeService.java:635-641` — the fail-stop check added by AUTO-20261205-1 is in `publish`, which runs after `Exchange.execute`. After a journal failure every later command is still applied to the in-memory engine, then throws. Until restart, balances and the order book show writes the caller was told failed, and a restart drops them. Found by AUTO-20261205-1, reviewer, 2026-12-07
+
+Add a private method that throws the same `IllegalStateException` when `journalFailure != null`. Call it at the start of `run`, `runAt` and the other paths that execute then publish (`placeOrder` annotate, fund fee charge, `setClock` before `sim.set`), before `execute`. Keep the check in `publish` as a backstop. Add one test to `JournalFailureStopsWritingTest`: after the failure, the 3rd deposit throws and `balances` still shows the balance from before it. The failed (2nd) batch itself stays applied in memory: that is the accepted trade-off of the task.
