@@ -103,9 +103,14 @@ public final class TemplateAssistant implements Assistant {
     /**
      * AUTO-20261201-3: singular forms to try for a word asked in the plural, in order — English drops a final «es»,
      * then a final «s» (`stop-losses` → `stop-loss`, `fees` → `fee`); Russian drops a final «ы» or turns a final «и»
-     * into «я» or «а» (`спреды` → `спред`, `комиссии` → `комиссия`, `заявки` → `заявка`). Empty for any other ending.
+     * into «я» or «а» (`спреды` → `спред`, `комиссии` → `комиссия`, `заявки` → `заявка`); after г, к, х, ж, ш, ч, щ
+     * it also drops the final «и», last (AUTO-20261202-7: `налоги` → `налог`, `риски` → `риск`, `банки` → `банк`).
+     * Empty for any other ending.
      * A crude rule on purpose: a wrong form simply finds nothing in the glossary.
      */
+    /** AUTO-20261202-7: the letters after which a Russian masculine noun forms its plural in «-и», not «-ы». */
+    private static final String AFTER_VELAR_OR_HUSHING = "гкхжшчщ";
+
     static List<String> singulars(String word) {
         List<String> out = new ArrayList<>();
         if (word.endsWith("es")) {
@@ -121,6 +126,9 @@ public final class TemplateAssistant implements Assistant {
             String stem = word.substring(0, word.length() - 1);
             out.add(stem + "я");
             out.add(stem + "а");
+            if (!stem.isEmpty() && AFTER_VELAR_OR_HUSHING.indexOf(stem.charAt(stem.length() - 1)) >= 0) {
+                out.add(stem);
+            }
         }
         out.removeIf(String::isEmpty);
         return out;
