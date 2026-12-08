@@ -70,8 +70,14 @@ public final class TradingMistakes {
     static final int STREAK = 3;
     /** B2: the field guide's "within two sim days" of a scheduled report, in bank days. */
     static final long DAYS_BEFORE_REPORT = 2;
-    /** B3: an exit rule placed within five sim minutes of the fill was planned with the entry, not later. */
+    /**
+     * B3, old default: an exit rule placed this soon after the fill was planned with the entry, not later. With
+     * {@code day-millis=60000} it is five bank days, so callers that know the bank day pass {@link #planWindow(long)}
+     * instead (AUTO-20261204-9, the same fix LE-405 made for {@link #AFTER_LOSS_WINDOW}).
+     */
     static final long PLAN_WINDOW = 5 * SIM_MINUTE;
+    /** B3: "planned with the entry" is this many bank days after the fill, like "after a loss" (DECISIONS.md). */
+    static final long PLAN_BANK_DAYS = 1;
     /** B9: the market regime that stands for the field guide's "the market says stay out" (DECISIONS.md, LE-300). */
     static final String STORM = "STORM";
 
@@ -310,6 +316,21 @@ public final class TradingMistakes {
      * the journal has no rumour event (DECISIONS.md, LE-300). In time order; {@code at} is the entry's acceptance.
      */
     public static List<Mistake> missingPlan(List<Event> events, String account, long from, long to) {
+        return missingPlan(events, account, from, to, PLAN_WINDOW);
+    }
+
+    /** The B3 window of one bank day ({@link #PLAN_BANK_DAYS} times {@code dayMillis}). */
+    public static long planWindow(long dayMillis) {
+        return PLAN_BANK_DAYS * dayMillis;
+    }
+
+    /**
+     * As {@link #missingPlan(List, String, long, long)}, with the window given.
+     *
+     * @param planWindow how long after the first fill an exit rule still counts as planned with the entry, in
+     *                   simulation milliseconds, inclusive; {@link #planWindow(long)} gives one bank day
+     */
+    public static List<Mistake> missingPlan(List<Event> events, String account, long from, long to, long planWindow) {
         Map<Long, Long> firstFill = new HashMap<>();
         Set<Long> reasoned = new HashSet<>();
         List<Event.ConditionalPlaced> exits = new ArrayList<>();
@@ -329,10 +350,10 @@ public final class TradingMistakes {
             }
             long filled = firstFill.get(o.orderId());
             boolean planned = exits.stream().anyMatch(c -> c.instrument().equals(o.instrument())
-                    && c.ts() >= o.ts() && c.ts() - filled <= PLAN_WINDOW);
+                    && c.ts() >= o.ts() && c.ts() - filled <= planWindow);
             if (!planned) {
                 out.add(new Mistake(Code.B3_NO_REASON, o.instrument(), o.ts(), "filledAt=" + filled
-                        + " planWindowMs=" + PLAN_WINDOW));
+                        + " planWindowMs=" + planWindow));
             }
         }
         return List.copyOf(out);
