@@ -1140,6 +1140,14 @@ Build and CI
   on it, ADR-0040 rule 3). `readAll`'s "this instance is writing" check (LE-398) is now a `writing` flag set on the
   first open and never cleared, because `out` is null again after a failure. «решено без Айки — отменяется так: в `FileJournal.append` убрать вызов `cutFailedBatch()`;
   тогда сработает только правило 2 (перевод строки), а рваная строка останется в середине файла».
+- AUTO-20261204-9: how long after the fill an exit rule still counts as "planned with the entry" for B3 — chosen:
+  one bank day (`TradingMistakes.PLAN_BANK_DAYS = 1`, `planWindow(dayMillis)`, new five-argument `missingPlan`), the
+  rule Aika chose for LE-405's "after a loss"; the old `PLAN_WINDOW = 5 * SIM_MINUTE` is five bank days at
+  `day-millis=60000` and stays only for the four-argument `missingPlan`, whose output is unchanged. Not taken: a
+  literal five sim minutes scaled from the bank day (≈ 0.2 s of real time — nobody places a stop that fast); keeping
+  five bank days and only fixing the comment. `SessionMistakes` does not call `missingPlan` yet, so it is untouched;
+  whoever wires B3 into `/session-review` passes `TradingMistakes.planWindow(dayMillis)`. «решено без Айки —
+  отменяется так: callers use the four-argument `missingPlan` again (one line each)».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
