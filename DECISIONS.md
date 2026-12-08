@@ -1147,6 +1147,14 @@ Build and CI
   ERROR via `System.Logger`. Not taken: journal before applying (needs an engine dry run and an ADR), leaving it as is
   (the next batch would be written after a gap). «решено без Айки — отменяется так: удалить поле `journalFailure`,
   проверку и `try/catch` в `ExchangeService.publish` и тест `JournalFailureStopsWritingTest`».
+- AUTO-20261204-9: how long after the fill an exit rule still counts as "planned with the entry" for B3 — chosen:
+  one bank day (`TradingMistakes.PLAN_BANK_DAYS = 1`, `planWindow(dayMillis)`, new five-argument `missingPlan`), the
+  rule Aika chose for LE-405's "after a loss"; the old `PLAN_WINDOW = 5 * SIM_MINUTE` is five bank days at
+  `day-millis=60000` and stays only for the four-argument `missingPlan`, whose output is unchanged. Not taken: a
+  literal five sim minutes scaled from the bank day (≈ 0.2 s of real time — nobody places a stop that fast); keeping
+  five bank days and only fixing the comment. `SessionMistakes` does not call `missingPlan` yet, so it is untouched;
+  whoever wires B3 into `/session-review` passes `TradingMistakes.planWindow(dayMillis)`. «решено без Айки —
+  отменяется так: callers use the four-argument `missingPlan` again (one line each)».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
