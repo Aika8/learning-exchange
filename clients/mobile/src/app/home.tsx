@@ -43,6 +43,9 @@ export default function Home() {
         <Row title={t('home.broker')} value={silk ? `SILK · ${t('home.pcs', { count: silk.available })}` : '—'} sub={silk && silk.reserved > 0 ? t('home.inOrders', { amount: fmt(silk.reserved, 'SILK') }) : undefined} testID="balance-SILK" />
       </Card>
       <View style={{ flexDirection: 'row' }}>
+        <Button testID="go-ask" title={t('home.ask')} color={c.accent} onPress={() => router.push('/ask')} />
+      </View>
+      <View style={{ flexDirection: 'row' }}>
         <Button testID="go-trade" title={t('home.trade')} onPress={() => router.replace('/instrument')} />
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>

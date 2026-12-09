@@ -8088,3 +8088,159 @@ seeds 0..999; (2) `activity 1.0`, `maxQty 6` → every `Intent.Place` has `1 ≤
 9 981..10 010 and a SELL in 9 990..10 019; with last price `null` and fair value 10 000 the same bands hold (the fallback);
 (5) last price 5, `marketShare 0.0` → no limit price is below 1. If a band in (4) does not match the code, the test follows
 the code and the PR says so in one line — the test pins today's behaviour, it does not change it.
+
+### AUTO-20261209-4 — Assistant: «What is all this?» and «Что значит всё это?» are ordinary questions, not unknown words
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/LeadingFillerPhraseTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test shows «What is all this?», «What's all that about?» and «Что значит всё это?» with the glossary give the same answer as `new TemplateAssistant()` (no «I don't know that word» / «Этого слова я пока не знаю»), while «What is a thingamajig?» still gets the unknown-word line and «Что такое все сделки?» is not made ordinary by the change (it still goes through the glossary as before); the new test fails on `main` for the three phrases
+- source: docs/backlog/proposals/2026-12-08-analyst.md#1
+- added: 2026-12-09
+- priority: bug
+
+Why: AUTO-20261202-5 (#308, merged 2026-12-07) let filler words follow a pronoun phrase (`TemplateAssistant.java:71-76`: `NOT_A_TERM` = pronoun/demonstrative, one optional word, then up to three of `FILLER_WORDS`), but a filler **before** the pronoun is still a term: on `main` `termAsked("What is all this?")` = `all this` and `looksLikeATerm("all this")` = true; the same for `всё это` (checked by calling both static methods on the compiled classes). So the most common English form of the question issue #261 is about still gets «I don't know that word yet».
+
+Read `TemplateAssistant.java` around `NOT_A_TERM_WORDS`, `FILLER_WORDS`, `NOT_A_TERM` and `looksLikeATerm`, and
+`PronounPhraseTest.java` (the test of #308) for the style. Change `NOT_A_TERM` so that an optional leading
+`all|всё|все` may stand before one of `NOT_A_TERM_WORDS`: `^(?:(?:all|всё|все)\s+)?(?:NOT_A_TERM_WORDS)…` with the
+rest of the pattern unchanged. Only a pronoun or demonstrative may follow the leading filler, so «все сделки» stays a
+phrase the glossary is asked about. Update the Javadoc above `NOT_A_TERM_WORDS` with one sentence naming this task.
+Add the new test file (do not edit `PronounPhraseTest`, it is append-only): use `TemplateDefinitionTest.GLOSSARY` and
+`TemplateDefinitionTest.FACTS` as `PronounPhraseTest` does. Do not touch `singulars` or the glossary.
+
+### AUTO-20261209-5 — docs/STATUS.md lists ADR-0040 and ADR-0041 as Proposed, so the ADR index check passes again
+- status: todo
+- size: S
+- paths: `docs/STATUS.md`
+- verify: `python3 scripts/docs/check_adr_index.py`
+- expect: exit 0 and «agree» (on `main` today it prints `STATUS.md: 'Proposed' in 'ADRs (all)' lacks 0040`, the same for 0041, and exits 1)
+- source: docs/backlog/proposals/2026-12-08-analyst.md#2
+- added: 2026-12-09
+
+Why: `docs/adr/0040-journal-torn-tail.md:3` and `docs/adr/0041-bots-dawn-liquidity.md:3` say `Status: Proposed`, but `docs/STATUS.md:139` still reads `Proposed: 0029–0032, 0034–0039.` The checker LE-047 wrote for exactly this drift is not run by `make test` (open issue #188, Makefile is Aika's), so nobody saw it fail.
+
+Change only the `Proposed:` line under `## ADRs (all)` in `docs/STATUS.md` to `Proposed: 0029–0032, 0034–0041.`
+Do not change the status of any ADR here: accepting 0040/0041 is in issues #287/#290 and touches `docs/adr/`, which
+is Aika's call after the holiday. If by the time this runs either ADR is `Accepted`, move its number to the
+`Accepted:` line instead — the checker is the judge.
+
+### AUTO-20261209-6 — The `Pattern:` comments report is regenerated, since FileJournal now cites ADR-0040 too
+- status: todo
+- size: S
+- paths: `docs/backlog/reports/pattern-comments.md`
+- verify: `python3 scripts/docs/pattern_comments.py >/dev/null && git diff --exit-code docs/backlog/reports/pattern-comments.md`
+- expect: after the task's commit the command exits 0 (the committed report equals a fresh run); before it, the diff shows rows 1 and 2 (`FileJournal`) gaining `0005, 0040` in «ADRs cited»
+- source: docs/backlog/proposals/2026-12-08-analyst.md#3
+- added: 2026-12-09
+
+Why: `docs/backlog/reports/pattern-comments.md` says «Do not edit by hand; rerun the script», but it was generated before LE-398 added ADR-0040 to `FileJournal`'s doc comment (`backend/app/src/main/java/app/journal/FileJournal.java`), so the committed report is stale: a fresh run differs in the two `FileJournal` rows.
+
+Run `python3 scripts/docs/pattern_comments.py` from the repository root and commit the file it writes. Change nothing
+else; if the fresh report shows other differences, commit them too (the script is deterministic) and list them in
+the PR description.
+
+### AUTO-20261209-7 — Web and mobile statement: in English money put on the account is a «Top-up», not a «Deposit»
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/en.json`, `clients/web/src/i18n/en.json`, `clients/mobile/test/statement-topup-word.test.mjs`
+- verify: `cd clients/mobile && node --test test/statement-topup-word.test.mjs && npm test`
+- expect: green; the new test: en `skind.DEPOSIT` is «Top-up» in both `clients/mobile/src/i18n/en.json` and `clients/web/src/i18n/en.json`, and it shares no word with en `skind.SAVINGS_OPEN` / `skind.SAVINGS_CLOSE`; ru is unchanged («Пополнение»)
+- source: docs/backlog/proposals/2026-12-07-user.md#1
+- added: 2026-12-09
+
+Why: in English the statement lists `skind.DEPOSIT` «Deposit» (money I added to the account) and `skind.SAVINGS_OPEN` «Deposit opened» (money I put into a savings deposit) on one list (`clients/mobile/src/i18n/en.json:239` and `:244`; the same in `clients/web/src/i18n/en.json:278` and `:283`). The home screen has a «Deposits» tab for the savings product (`en.json:18`). As a newcomer I read the first row as «I opened a deposit» and looked for it on the Deposits screen. Russian has no such clash: «Пополнение» and «Открытие вклада».
+
+Change one value in each English catalogue: `skind.DEPOSIT` «Deposit» → «Top-up». Do not touch `ru.json`, the
+`deposits.*` keys or any other `skind.*`. New `clients/mobile/test/statement-topup-word.test.mjs` (node:test, reads
+both en.json files with `fs` and `JSON.parse`, paths relative to the test file) pins the expect above. Run the web
+tests too if `clients/web/node_modules` exists (`cd clients/web && npm test`). Log in `DECISIONS.md` as "copy draft,
+Aika reviews".
+
+### AUTO-20261209-8 — Mobile: the position-size formula says which number you lose — the capital times the risk, not «столько»
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/size-formula-words.test.mjs`
+- verify: `cd clients/mobile && node --test test/size-formula-words.test.mjs && npm test`
+- expect: green; the new test: ru `size.formula` does not contain «Столько», and contains «капитал × риск %» twice; en does not contain «That is what», and contains «capital × risk %» twice
+- source: docs/backlog/proposals/2026-12-07-user.md#2
+- added: 2026-12-09
+
+Why: `size.formula` (`clients/mobile/src/i18n/ru.json`, shown under «Размер позиции» on the instrument screen) says «Количество = капитал × риск % ÷ |вход − стоп|. Столько можно потерять, если сработает стоп.» The sentence right before «Столько» gives a *quantity*, so I read «you lose that many shares». en is the same: «Quantity = capital × risk % ÷ |entry − stop|. That is what you lose if the stop fires.» What you lose is capital × risk % — the «Допустимый убыток» row below.
+
+Change only `size.formula`: ru «Количество = капитал × риск % ÷ |вход − стоп|. Капитал × риск % — это сумма, которую
+вы потеряете, если сработает стоп.» en «Quantity = capital × risk % ÷ |entry − stop|. Capital × risk % is the money you
+lose if the stop fires.» (the test matches «capital × risk %» case-insensitively). Keep `size.formulaAtr` and every
+other key. Log in `DECISIONS.md` as "copy draft, Aika reviews".
+
+### AUTO-20261209-9 — Mobile stops: the trailing take-profit hint uses the names of its fields and says what «Защитный спред» is
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/stops-hint-words.test.mjs`
+- verify: `cd clients/mobile && node --test test/stops-hint-words.test.mjs && npm test`
+- expect: green; the new test: ru `stops.hintTP` contains «Активация», «Откат» and «Защитный спред» and not «отступ»; en `stops.hintTP` contains «Activation», «Pull-back» and «Protective spread» and not «offset»; en `cstate.TRIGGERED` is «Fired», like the other fired states
+- source: docs/backlog/proposals/2026-12-07-user.md#3
+- added: 2026-12-09
+
+Why: the ticket's hint `stops.hintTP` says «Скользящий тейк-профит: включается на цене активации, следует за лучшей ценой и срабатывает при откате больше отступа.» The fields under it are called «Активация», «Откат» and «Защитный спред» (`stops.activation`, `stops.offset`, `stops.protective`); «отступ» is none of them, so I could not tell which box it means. en says «…a pull-back larger than the offset», while the field is «Pull-back». «Защитный спред» / «Protective spread» is explained nowhere in the app; from `api/openapi.yaml` it is how far below (for a sell) the fired order's limit may go. Also en `cstate.TRIGGERED` is «Triggered» while `SUBMITTED`, `PARTIALLY_FILLED` and `UNFILLED` all say «Fired…», and ru says «Сработала» for all.
+
+Change only these values:
+- `stops.hintTP` ru «Скользящий тейк-профит: включается, когда цена дойдёт до «Активации», затем следует за лучшей
+  ценой и срабатывает, когда цена отойдёт от лучшей больше чем на «Откат». «Защитный спред» — насколько хуже цены
+  срабатывания может исполниться заявка (пусто — 0).» en «Trailing take-profit: arms when the price reaches the
+  «Activation», then follows the best price and fires when the price moves back from its best by more than the
+  «Pull-back». «Protective spread» is how much worse than the firing price the order may fill (empty = 0).»
+- en `cstate.TRIGGERED` «Triggered» → «Fired».
+Before writing, check in `api/openapi.yaml` (`protectiveSpread`) that «worse than the firing price» matches it; if
+it does not, say what it does in the same plain words. Do not touch `stops.hintSL`, `stops.hintTPSL` or the web
+catalogue. Log in `DECISIONS.md` as "copy draft, Aika reviews".
+
+### AUTO-20261209-10 — Game: the «sail or stay» goal says to leave the Exchange hall first, and that the Chronicler is the other way
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tools/test_sail_goal_words.py`
+- verify: `python3 -m unittest discover -s game3d/tools -p 'test_*.py' && python3 game3d/tools/check_data.py`
+- expect: green; the new test: ru `GOAL_SAIL_OR_STAY` contains «зал» and «Летописц», en contains «hall» and «Chronicler»; both still contain «Попутчик» / «Wayfarer»
+- source: docs/backlog/proposals/2026-12-07-user.md#4
+- added: 2026-12-09
+
+Why: walking the first day in my head: I place my first order in the Exchange hall (state TRADING) and the goal becomes `GOAL_SAIL_OR_STAY` «Реши у штурвала «Попутчика»: выйти в рейс или остаться в Гавани.» (`game3d/scripts/core/goals.gd`, `_S.TRADING`). I am in the hall; the wheel is not there. When I leave the hall, `hall.gd` `_leave()` moves the game to PORT, and the goal jumps to `GOAL_READ_CHRONICLE` — the wheel is never mentioned again. So the line I read in the hall tells me to go somewhere and then disappears; I would not know whether I skipped a step. GameFlow lets PORT go straight to the chronicle (`game_flow.gd` `EDGES`), so «stay» really means «go to the Chronicler». решено без Айки: should the goal model step into PORT after the hall, or should the words say it; options (a) words only, (b) a new goal for leaving the hall in `goals.gd`, (c) leave it; chosen (a) because it is one cell, touches no GUT test and the queued AUTO-20261127-11 already changes the SAILING branch of the same function; undo by restoring the one cell.
+
+Change only the ru and en cells of `GOAL_SAIL_OR_STAY` in `game3d/i18n/strings.csv`: ru «Выйди из зала Биржи. У
+штурвала «Попутчика» можно выйти в рейс; если не хочешь — сразу иди к Летописцу.» en «Leave the Exchange hall. At the
+wheel of the «Wayfarer» you can sail out; if you would rather not, go straight to the Chronicler.» If AUTO-20261126-5
+has already added «(пусть пройдёт время, позиция остаётся открытой)» / «(let time pass while the position stays
+open)» after «рейс» / «sail out», keep that parenthesis. No advice: do not say which to choose. Do not touch
+`goals.gd` or any GUT test. New `game3d/tools/test_sail_goal_words.py` in the style of `game3d/tools/test_mara_name.py`
+(stdlib `csv`, `unittest`). Log in `DECISIONS.md` as "copy draft, Aika reviews".
+
+### AUTO-20261209-11 — Game: the silk market keeper has one name in both languages — «The market keeper»
+- status: todo
+- size: S
+- paths: `game3d/i18n/talk.csv`, `game3d/tools/test_keeper_name.py`
+- verify: `python3 -m unittest discover -s game3d/tools -p 'test_*.py' && python3 game3d/tools/check_data.py`
+- expect: green; the new test: en `WHO_KEEPER` contains «market» and not «post»; ru stays «Хозяйка рынка»
+- source: docs/backlog/proposals/2026-12-07-user.md#5
+- added: 2026-12-09
+
+Why: `WHO_KEEPER` in `game3d/i18n/talk.csv` is ru «Хозяйка рынка», en «The post keeper». She stands at the spot whose prompt is `PROMPT_POST` «E — шёлковый рынок» / «E — the silk market», and her first line is «Шёлковый рынок, капитан…» / «The silk market, captain…» (`TALK_KEEPER_1`). In English «post keeper» reads as a person who keeps the mail; nothing on screen says «trading post». In Russian the name and the prompt agree.
+
+Change only the en cell of `WHO_KEEPER` to «The market keeper». Keep `POST_LORE` and every other row. New
+`game3d/tools/test_keeper_name.py` in the style of `game3d/tools/test_mara_name.py`. Log in `DECISIONS.md` as "copy
+draft, Aika reviews".
+
+### AUTO-20261209-12 — Mobile position size: ru and en name the two sides the same way — «Покупка (лонг)» / «Long (buy)»
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/test/size-side-words.test.mjs`
+- verify: `cd clients/mobile && node --test test/size-side-words.test.mjs && npm test`
+- expect: green; the new test: ru `size.long` contains «Покупка» and «лонг», ru `size.short` contains «Продажа» and «шорт»; en is unchanged («Long (buy)», «Short (sell)»)
+- source: docs/backlog/proposals/2026-12-07-user.md#6
+- added: 2026-12-09
+
+Why: the side switch of «Размер позиции» says ru «Покупка» / «Продажа» but en «Long (buy)» / «Short (sell)» (`size.long`, `size.short`). The English teaches the word I will hear everywhere else (the glossary entry for a short sale is queued as AUTO-20261205-10, and the web margin screen says «шорт»); the Russian hides it. решено без Айки: which side to align; options (a) add «лонг» / «шорт» to ru, (b) drop «Long» / «Short» from en, (c) leave; chosen (a) because the real term next to the plain word is the rule in `intent/04-guide-the-player.md` §6 and the glossary; undo by restoring the two ru values.
+
+Change only ru `size.long` → «Покупка (лонг)» and ru `size.short` → «Продажа (шорт)». Check the switch in
+`clients/mobile/src/components/PositionSize.tsx` still fits on one line in the code (no layout change; if the label is
+used where a short word is needed, say so in the PR instead of changing the component). Log in `DECISIONS.md` as
+"copy draft, Aika reviews".

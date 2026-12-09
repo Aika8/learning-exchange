@@ -47,6 +47,8 @@ public final class ExchangeService implements TradingService, AutoCloseable {
 
     private final Sequencer<Exchange> sequencer;
     private final Journal journal;
+    /** The first failed append; once set nothing more is journalled, so the journal stays a replayable prefix. */
+    private volatile RuntimeException journalFailure;
     private final Clock clock;
     private final Map<String, Long> startingBalance;
     private final List<MarketListener> listeners = new CopyOnWriteArrayList<>();
@@ -643,7 +645,18 @@ public final class ExchangeService implements TradingService, AutoCloseable {
         if (events.isEmpty()) {
             return;
         }
-        journal.append(events);
+        if (journalFailure != null) {
+            throw new IllegalStateException("journal append failed earlier; restart the exchange to replay the journal",
+                    journalFailure);
+        }
+        try {
+            journal.append(events);
+        } catch (RuntimeException e) {
+            journalFailure = e;
+            System.getLogger(ExchangeService.class.getName()).log(System.Logger.Level.ERROR,
+                    "journal append failed; journalling stops until the exchange restarts", e);
+            throw e;
+        }
         statements.onEvents(events);
         economy.onEvents(events);
         paper.onEvents(events);

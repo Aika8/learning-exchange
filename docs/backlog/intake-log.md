@@ -241,3 +241,12 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261209-1 ← docs/backlog/proposals/2026-12-07-analyst.md#1 «The doc comment of TemplateAssistant.singulars is attached again, and a test keeps every engine and application doc comment on its declaration»
 - accepted: AUTO-20261209-2 ← docs/backlog/proposals/2026-12-07-analyst.md#2 «Journal note: «why» counts characters as the contract does, so 141 emoji are not refused as «longer than 280»»
 - accepted: AUTO-20261209-3 ← docs/backlog/proposals/2026-12-07-analyst.md#3 «Noise bot: a test pins its four promises — silent at activity 0, quantity within 1..maxQty, limit prices near the reference and never below 1, market orders priced 0»
+- accepted: AUTO-20261209-4 ← docs/backlog/proposals/2026-12-08-analyst.md#1 «Assistant: «What is all this?» and «Что значит всё это?» are ordinary questions, not unknown words»
+- accepted: AUTO-20261209-5 ← docs/backlog/proposals/2026-12-08-analyst.md#2 «docs/STATUS.md lists ADR-0040 and ADR-0041 as Proposed, so the ADR index check passes again»
+- accepted: AUTO-20261209-6 ← docs/backlog/proposals/2026-12-08-analyst.md#3 «The `Pattern:` comments report is regenerated, since FileJournal now cites ADR-0040 too»
+- accepted: AUTO-20261209-7 ← docs/backlog/proposals/2026-12-07-user.md#1 «Web and mobile statement: in English money put on the account is a «Top-up», not a «Deposit»»
+- accepted: AUTO-20261209-8 ← docs/backlog/proposals/2026-12-07-user.md#2 «Mobile: the position-size formula says which number you lose — the capital times the risk, not «столько»»
+- accepted: AUTO-20261209-9 ← docs/backlog/proposals/2026-12-07-user.md#3 «Mobile stops: the trailing take-profit hint uses the names of its fields and says what «Защитный спред» is»
+- accepted: AUTO-20261209-10 ← docs/backlog/proposals/2026-12-07-user.md#4 «Game: the «sail or stay» goal says to leave the Exchange hall first, and that the Chronicler is the other way»
+- accepted: AUTO-20261209-11 ← docs/backlog/proposals/2026-12-07-user.md#5 «Game: the silk market keeper has one name in both languages — «The market keeper»»
+- accepted: AUTO-20261209-12 ← docs/backlog/proposals/2026-12-07-user.md#6 «Mobile position size: ru and en name the two sides the same way — «Покупка (лонг)» / «Long (buy)»»

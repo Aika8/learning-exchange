@@ -571,6 +571,29 @@ paths:
               schema: { $ref: '#/components/schemas/MobileCompanyCard' }
         '401': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /bff/mobile/genui:
+    post:
+      operationId: askMobileGenUi
+      summary: Mobile BFF — answer a question with a generated screen (ADR-0042)
+      description: |
+        A planner (Claude when a key is configured, else keyword rules) picks blocks from a fixed catalog and data
+        sources from an allow-list; the server validates the plan, checks its text with the advice guard and fills every
+        block with my own data. The model never sees my data and never writes a number. When no plan is valid the answer
+        is a single `text` block from the assistant (ADR-0013). Clients skip block types they do not know; buttons only
+        navigate to existing screens. Not investment advice; the disclaimer is always returned and must be shown.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GenUiQuestion' }
+      responses:
+        '200':
+          description: The screen, with data
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenUiScreen' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
   /bff/game/catalogue:
     get:
       operationId: getGameCatalogue
@@ -1450,6 +1473,65 @@ components:
         instrument: { type: string }
         at: { type: integer, format: int64, description: 'Simulation time (ms) it happened; B7: the end of the period' }
         detail: { type: string, description: 'The numbers behind it, key=value separated by spaces (minor units, qty, bps, ms); not display text' }
+    GenUiQuestion:
+      type: object
+      required: [question]
+      properties:
+        question: { type: string, minLength: 1, maxLength: 500 }
+        lang: { type: string, enum: [ru, en], default: ru }
+    GenUiScreen:
+      type: object
+      required: [title, blocks, origin, disclaimer, guarded]
+      properties:
+        title: { type: string }
+        blocks: { type: array, items: { $ref: '#/components/schemas/GenUiBlock' } }
+        origin: { type: string, enum: [CLAUDE, RULES, TEXT], description: 'Who planned the screen: the model, the keyword rules, or nobody (a text answer)' }
+        model: { type: [string, 'null'] }
+        fallbackReason:
+          type: [string, 'null']
+          enum: [NO_PLAN, INVALID_PLAN, MODEL_ERROR, ADVICE_QUESTION, ADVICE_TEXT, null]
+          description: Why an earlier step of the chain did not answer (null when the first step did)
+        disclaimer: { type: string }
+        guarded: { type: boolean, description: 'True when the question asked for advice or the plan text looked like advice' }
+    GenUiBlock:
+      type: object
+      required: [type]
+      description: |
+        One block. `type` is summary (uses `amount`), list (`rows`), chart (`points` + `asset`), button (`target`,
+        optional `instrument`) or text (`text`, server-only). It is a plain string on purpose: a client skips a type it
+        does not know instead of failing.
+      properties:
+        type: { type: string }
+        title: { type: [string, 'null'] }
+        source: { type: [string, 'null'], description: 'The data source the block was filled from, e.g. coupons.upcoming' }
+        amount: { oneOf: [{ $ref: '#/components/schemas/GenUiAmount' }, { type: 'null' }] }
+        rows: { type: [array, 'null'], items: { $ref: '#/components/schemas/GenUiRow' } }
+        points: { type: [array, 'null'], items: { $ref: '#/components/schemas/GenUiPoint' } }
+        asset: { type: [string, 'null'], description: 'Currency of chart points' }
+        target: { type: [string, 'null'], enum: [home, statement, bonds, instrument, company, deposits, calendar, funds, review, assistant, null] }
+        instrument: { type: [string, 'null'] }
+        text: { type: [string, 'null'] }
+    GenUiAmount:
+      type: object
+      required: [value, asset]
+      properties:
+        value: { type: integer, format: int64, description: Minor units of the asset }
+        asset: { type: string }
+    GenUiRow:
+      type: object
+      required: [label]
+      properties:
+        label: { type: string, description: 'An instrument or asset code' }
+        amount: { oneOf: [{ $ref: '#/components/schemas/GenUiAmount' }, { type: 'null' }] }
+        qty: { type: [integer, 'null'], format: int64 }
+        at: { type: [integer, 'null'], format: int64, description: Simulation time }
+        side: { type: [string, 'null'], enum: [BUY, SELL, null] }
+    GenUiPoint:
+      type: object
+      required: [at, value]
+      properties:
+        at: { type: integer, format: int64 }
+        value: { type: integer, format: int64, description: Close, minor units }
     AssistantQuestion:
       type: object
       required: [question]
