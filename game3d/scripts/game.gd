@@ -9,6 +9,7 @@ signal refused(key: String)
 signal lesson_met(id: String, args: Array)
 signal log_changed
 signal report_event(kind: String, data: Dictionary)  ## kind: CONSENSUS | NIGHT | OPENED
+signal facts_changed  ## a guard fact outside the day log changed (provisions, the plan, the Anchor): the goal may change
 
 const SAVE := "user://m3_day.json"
 const BASKET := "IDX-SPARK"  ## Бабушка Ветла's basket = the index fund
@@ -19,14 +20,23 @@ var flow := GameFlow.new()
 var daylog := DayLog.new()
 var glossary := CaptainGlossary.new()
 var plan: VoyagePlan
-var approved := false
-var provisions := false
+var approved := false:
+	set(v):
+		approved = v
+		facts_changed.emit()
+var provisions := false:
+	set(v):
+		provisions = v
+		facts_changed.emit()
 var destination := ""  ## the island marked on the chart for this voyage; "" = flying free (ADR-0032)
 var island := "harbour"  ## harbour | silk — where the ship is
 var met: Dictionary = {}  ## talks already had this run (the first meeting is a comic page, ADR-0027)
 var visits: Dictionary = {}  ## island id → how many times the captain has landed there this run (ADR-0038)
 var attuned := "harbour"  ## the island whose style the captain is drawn in; its wind restyles a newcomer (ADR-0025)
-var anchor_id := -1
+var anchor_id := -1:
+	set(v):
+		anchor_id = v
+		facts_changed.emit()
 var anchor: Dictionary = {}
 var day_start := 0  ## sim ms of DAY_START
 var clock: SimClock
@@ -45,12 +55,20 @@ func now() -> int:
 	return clock.at(Time.get_ticks_msec()) if clock != null else 0
 
 
+## The guard facts of GameFlow plus what Goals.next reads: the day (1 = the first) and whether any order of the
+## captain's filled today (a fill outside the plan counts too: the first order was placed).
 func ctx() -> Dictionary:
 	var f := facts()
 	var holding := false
 	for v in f.voyages:
 		holding = holding or int(v["qty"]) > 0
-	return {"cushion": provisions, "approved": approved, "holding": holding, "anchored": anchor_id > 0}
+	return {"cushion": provisions, "approved": approved, "holding": holding, "anchored": anchor_id > 0,
+		"day": daylog.day, "traded_today": not daylog.last_of("FILL").is_empty()}
+
+
+## The one next thing to do (intent/04-guide-the-player.md), from the flow state and ctx().
+func goal() -> Dictionary:
+	return Goals.next(flow.state, ctx())
 
 
 func facts(upto: int = -1) -> SessionFacts:

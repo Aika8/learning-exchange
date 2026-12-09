@@ -336,3 +336,5 @@ GOAL_SAIL_OR_STAY,Реши у штурвала «Попутчика»: выйт�
 GOAL_READ_CHRONICLE,Вечером прочти у Летописца разбор дня (отчёт о сделках).,In the evening read the Chronicler's review of the day (trade report).
 GOAL_NEW_DAY,Закрой книгу дня у Летописца и начни новый день.,Close the book of the day with the Chronicler and start a new day.
 GOAL_EXPLORE,"Сядь на пакетбот у причала и побывай на острове, где ещё не был.",Take the packet boat by the pier and visit an island you have not seen.
+GOAL_NEXT,Что дальше? %s,What next? %s
+GOAL_INSTEAD,→ Что сделать: %s,→ What to do: %s
