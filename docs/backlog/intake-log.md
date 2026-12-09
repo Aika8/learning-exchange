@@ -236,3 +236,11 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - not taken (not a small checkable task): docs/backlog/proposals/2026-12-03-analyst.md#5 «game3d SessionFacts: a test pins that a plan that never filled stays out of expectancy on a mixed day»: same title as a queued task
 - not taken (not a small checkable task): docs/backlog/proposals/2026-12-03-analyst.md#6 «Mobile: one helper decides whether the locale is Russian»: same title as a queued task
 - not taken (not a small checkable task): docs/backlog/proposals/2026-12-03-analyst.md#7 «ArchUnit: the trading-mistakes review draws no random numbers and reads no clock port»: same title as a queued task
+
+## 2026-12-09
+- accepted: AUTO-20261209-1 ← docs/backlog/proposals/2026-12-07-analyst.md#1 «The doc comment of TemplateAssistant.singulars is attached again, and a test keeps every engine and application doc comment on its declaration»
+- accepted: AUTO-20261209-2 ← docs/backlog/proposals/2026-12-07-analyst.md#2 «Journal note: «why» counts characters as the contract does, so 141 emoji are not refused as «longer than 280»»
+- accepted: AUTO-20261209-3 ← docs/backlog/proposals/2026-12-07-analyst.md#3 «Noise bot: a test pins its four promises — silent at activity 0, quantity within 1..maxQty, limit prices near the reference and never below 1, market orders priced 0»
+- accepted: AUTO-20261209-4 ← docs/backlog/proposals/2026-12-08-analyst.md#1 «Assistant: «What is all this?» and «Что значит всё это?» are ordinary questions, not unknown words»
+- accepted: AUTO-20261209-5 ← docs/backlog/proposals/2026-12-08-analyst.md#2 «docs/STATUS.md lists ADR-0040 and ADR-0041 as Proposed, so the ADR index check passes again»
+- accepted: AUTO-20261209-6 ← docs/backlog/proposals/2026-12-08-analyst.md#3 «The `Pattern:` comments report is regenerated, since FileJournal now cites ADR-0040 too»

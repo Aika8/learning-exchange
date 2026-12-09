@@ -8025,3 +8025,117 @@ Set ru `assistant.intro` «Спросите о своих цифрах (выпи
 positions, journal, reports, the central bank's decisions) or what a word means, like «What is a spread?». It
 explains, it does not advise.» New vitest file. Log in `DECISIONS.md` as "copy draft, Aika reviews". Do not edit
 existing tests.
+
+### AUTO-20261209-1 — The doc comment of TemplateAssistant.singulars is attached again, and a test keeps every engine and application doc comment on its declaration
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/arch/DocCommentsAttachedTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.arch.DocCommentsAttachedTest'`
+- expect: green; and `javac -Xlint:dangling-doc-comments -proc:none -d /tmp/dd $(find backend/engine/src/main/java backend/application/src/main/java -name '*.java') 2>&1 | grep -c dangling-doc-comments` prints `0` (on main today it prints `1`)
+- source: docs/backlog/proposals/2026-12-07-analyst.md#1
+- added: 2026-12-09
+
+Why: AUTO-20261202-7 (#310, merged 2026-12-07) put `/** … the letters after which … */ private static final String AFTER_VELAR_OR_HUSHING` between the `singulars` Javadoc and the method (`backend/application/src/main/java/application/assistant/TemplateAssistant.java:100-111`). The method's comment («singular forms to try … A crude rule on purpose») now documents nothing — javac 25 says `TemplateAssistant.java:100: warning: [dangling-doc-comments] documentation comment is not attached to any declaration`. It is the only such warning in `backend/engine` + `backend/application`, so a check costs nothing today; the same slip on a class would silently detach a `Pattern: … See docs/adr/…` comment that CLAUDE.md requires on the type.
+
+1. In `TemplateAssistant.java` move the two lines of `AFTER_VELAR_OR_HUSHING` (its one-line Javadoc and the constant) above the
+   `/** AUTO-20261201-3: singular forms to try …` block, so that block sits directly on `static List<String> singulars`.
+   Change no text and no behaviour.
+2. New test `application.arch.DocCommentsAttachedTest` (JUnit 5, no new dependency): find the repository root by walking up
+   from `System.getProperty("user.dir")` to the directory that holds `settings.gradle`; collect every `.java` file under
+   `backend/engine/src/main/java` and `backend/application/src/main/java`; compile them with
+   `javax.tools.ToolProvider.getSystemJavaCompiler()` and options `-Xlint:dangling-doc-comments -proc:none -d <a @TempDir>`
+   into a `DiagnosticCollector`; assert that no diagnostic has code `compiler.warn.dangling.doc.comment`, and make the
+   failure message list each `file:line`. Also assert the compile task returned `true` and that more than 50 files were
+   compiled (so a wrong root cannot pass empty). `backend/app` and `backend/bots` are not included (they need Spring and
+   SnakeYAML on the classpath); say so in the test's class comment.
+3. Check the test fails before step 1 (one finding at `TemplateAssistant.java:100`) and passes after it. Edit no existing test.
+
+### AUTO-20261209-2 — Journal note: «why» counts characters as the contract does, so 141 emoji are not refused as «longer than 280»
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/web/ApiController.java`, `backend/app/src/test/java/app/TradeNoteWhyLengthTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.TradeNoteWhyLengthTest'`
+- expect: green; a `why` of 141 «😀» (282 UTF-16 units, 141 characters) is placed (201), 281 «я» is refused (400 `BAD_REQUEST`), 280 «я» is placed
+- source: docs/backlog/proposals/2026-12-07-analyst.md#2
+- added: 2026-12-09
+- priority: bug
+
+Why: the contract says `TradeNote.why: { maxLength: 280 }` (`api/openapi.yaml:1394`); JSON Schema's `maxLength` counts characters (code points). The server checks `n.why().length() > 280` (`backend/app/src/main/java/app/web/ApiController.java:112`), which counts UTF-16 units, so every emoji counts twice: a note the contract allows, written on a phone with emoji, gets `400 journal.why is at most 280 characters`. The contract is the source of truth (CLAUDE.md: contract first), so the server moves, not the contract.
+
+Read `ApiController.place` and `backend/app/src/test/java/app/M2cContractTest.java` (how it logs in, deposits and places an
+order with a `journal`) first. Change only the check: `n.why().codePointCount(0, n.why().length()) > 280`; keep the message.
+New test `app.TradeNoteWhyLengthTest` as its own `@SpringBootTest(webEnvironment = RANDOM_PORT, properties =
+{"exchange.journal=memory", "exchange.bots-enabled=false"})`, extending `ContractTest` like `M2cContractTest` does (do not edit
+`ContractTest`): log in, deposit, then `POST /orders` a small LIMIT BUY with `journal.why` = 280 × «я» → 201, 281 × «я» → 400
+`Problem`, 141 × «😀» → 201. Show the emoji case fails before the change. Clients are not touched (their input limits are
+UTF-16 and stricter, which stays safe). Edit no existing test.
+
+### AUTO-20261209-3 — Noise bot: a test pins its four promises — silent at activity 0, quantity within 1..maxQty, limit prices near the reference and never below 1, market orders priced 0
+- status: todo
+- size: S
+- paths: `backend/bots/src/test/java/bots/NoiseTest.java`
+- verify: `./gradlew :backend:bots:test --tests 'bots.NoiseTest'`
+- expect: green; five tests, each with a fixed `Random` seed or a loop over seeds 0..999
+- source: docs/backlog/proposals/2026-12-07-analyst.md#3
+- added: 2026-12-09
+
+Why: `Noise` (`backend/bots/src/main/java/bots/Noise.java:17-31`) runs on all seven markets of `bots.yaml` (lines 25, 61, 80, 111, 126, 142, 161) — the most-used strategy — and is the only strategy with no test of its own: `BotsTest` covers the market maker, `M2bBotsTest` momentum, mean reversion, index investor and fundamentalist (`grep -rn "Noise" backend/bots/src/test` finds nothing). Its rules are easy to break unseen: the limit offset `random.nextInt(30) - 10` (−10..19 minor units, buys below and sells above the reference on average), the fallback to `fairValue` when there is no last price, and the floor `Math.max(1, price)`.
+
+New file only; do not change `Noise.java` or any existing test. Build the `MarketView` with the 12-argument constructor as
+`M2bBotsTest.view` does (copy the helper into the new test). Tests: (1) `activity 0.0` → `decide` returns an empty list for
+seeds 0..999; (2) `activity 1.0`, `maxQty 6` → every `Intent.Place` has `1 ≤ qty ≤ 6` over seeds 0..999; (3) `marketShare 1.0`
+→ every order is `MARKET` with price 0; (4) `marketShare 0.0`, last price 10 000 → every order is `LIMIT`, a BUY priced in
+9 981..10 010 and a SELL in 9 990..10 019; with last price `null` and fair value 10 000 the same bands hold (the fallback);
+(5) last price 5, `marketShare 0.0` → no limit price is below 1. If a band in (4) does not match the code, the test follows
+the code and the PR says so in one line — the test pins today's behaviour, it does not change it.
+
+### AUTO-20261209-4 — Assistant: «What is all this?» and «Что значит всё это?» are ordinary questions, not unknown words
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/LeadingFillerPhraseTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test shows «What is all this?», «What's all that about?» and «Что значит всё это?» with the glossary give the same answer as `new TemplateAssistant()` (no «I don't know that word» / «Этого слова я пока не знаю»), while «What is a thingamajig?» still gets the unknown-word line and «Что такое все сделки?» is not made ordinary by the change (it still goes through the glossary as before); the new test fails on `main` for the three phrases
+- source: docs/backlog/proposals/2026-12-08-analyst.md#1
+- added: 2026-12-09
+- priority: bug
+
+Why: AUTO-20261202-5 (#308, merged 2026-12-07) let filler words follow a pronoun phrase (`TemplateAssistant.java:71-76`: `NOT_A_TERM` = pronoun/demonstrative, one optional word, then up to three of `FILLER_WORDS`), but a filler **before** the pronoun is still a term: on `main` `termAsked("What is all this?")` = `all this` and `looksLikeATerm("all this")` = true; the same for `всё это` (checked by calling both static methods on the compiled classes). So the most common English form of the question issue #261 is about still gets «I don't know that word yet».
+
+Read `TemplateAssistant.java` around `NOT_A_TERM_WORDS`, `FILLER_WORDS`, `NOT_A_TERM` and `looksLikeATerm`, and
+`PronounPhraseTest.java` (the test of #308) for the style. Change `NOT_A_TERM` so that an optional leading
+`all|всё|все` may stand before one of `NOT_A_TERM_WORDS`: `^(?:(?:all|всё|все)\s+)?(?:NOT_A_TERM_WORDS)…` with the
+rest of the pattern unchanged. Only a pronoun or demonstrative may follow the leading filler, so «все сделки» stays a
+phrase the glossary is asked about. Update the Javadoc above `NOT_A_TERM_WORDS` with one sentence naming this task.
+Add the new test file (do not edit `PronounPhraseTest`, it is append-only): use `TemplateDefinitionTest.GLOSSARY` and
+`TemplateDefinitionTest.FACTS` as `PronounPhraseTest` does. Do not touch `singulars` or the glossary.
+
+### AUTO-20261209-5 — docs/STATUS.md lists ADR-0040 and ADR-0041 as Proposed, so the ADR index check passes again
+- status: todo
+- size: S
+- paths: `docs/STATUS.md`
+- verify: `python3 scripts/docs/check_adr_index.py`
+- expect: exit 0 and «agree» (on `main` today it prints `STATUS.md: 'Proposed' in 'ADRs (all)' lacks 0040`, the same for 0041, and exits 1)
+- source: docs/backlog/proposals/2026-12-08-analyst.md#2
+- added: 2026-12-09
+
+Why: `docs/adr/0040-journal-torn-tail.md:3` and `docs/adr/0041-bots-dawn-liquidity.md:3` say `Status: Proposed`, but `docs/STATUS.md:139` still reads `Proposed: 0029–0032, 0034–0039.` The checker LE-047 wrote for exactly this drift is not run by `make test` (open issue #188, Makefile is Aika's), so nobody saw it fail.
+
+Change only the `Proposed:` line under `## ADRs (all)` in `docs/STATUS.md` to `Proposed: 0029–0032, 0034–0041.`
+Do not change the status of any ADR here: accepting 0040/0041 is in issues #287/#290 and touches `docs/adr/`, which
+is Aika's call after the holiday. If by the time this runs either ADR is `Accepted`, move its number to the
+`Accepted:` line instead — the checker is the judge.
+
+### AUTO-20261209-6 — The `Pattern:` comments report is regenerated, since FileJournal now cites ADR-0040 too
+- status: todo
+- size: S
+- paths: `docs/backlog/reports/pattern-comments.md`
+- verify: `python3 scripts/docs/pattern_comments.py >/dev/null && git diff --exit-code docs/backlog/reports/pattern-comments.md`
+- expect: after the task's commit the command exits 0 (the committed report equals a fresh run); before it, the diff shows rows 1 and 2 (`FileJournal`) gaining `0005, 0040` in «ADRs cited»
+- source: docs/backlog/proposals/2026-12-08-analyst.md#3
+- added: 2026-12-09
+
+Why: `docs/backlog/reports/pattern-comments.md` says «Do not edit by hand; rerun the script», but it was generated before LE-398 added ADR-0040 to `FileJournal`'s doc comment (`backend/app/src/main/java/app/journal/FileJournal.java`), so the committed report is stale: a fresh run differs in the two `FileJournal` rows.
+
+Run `python3 scripts/docs/pattern_comments.py` from the repository root and commit the file it writes. Change nothing
+else; if the fresh report shows other differences, commit them too (the script is deterministic) and list them in
+the PR description.
