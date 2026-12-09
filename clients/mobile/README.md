@@ -57,8 +57,9 @@ it knows nothing about the game. Design: `docs/design/` (tokens copied to `src/t
   `npm run visual:update`, look at the pictures, and list the visible change for Aika in the PR. Pictures are made on
   macOS; not in CI yet.
 - The live app: `make dev PORT=8091 JOURNAL=memory` at the root, then
-  `EXPO_PUBLIC_API_URL=http://localhost:8091 npx expo start --web --port 8191`; look with a browser or Playwright.
-  Stop both when done.
+  `EXPO_PUBLIC_API_URL=http://localhost:8091 npx expo start --web --port 8191`; look with a browser, Playwright or
+  agent-device (`agent-device open http://localhost:8191/login --platform web`; on react-native-web use selectors such as
+  `'role=button label="…"'`, refs may fail). Natively with agent-device once Xcode/adb exist. Stop both when done.
 
 ## Tests
 - `npm test`: i18n keys equal in ru/en and every `t('…')` key exists; tokens equal the design file and are used

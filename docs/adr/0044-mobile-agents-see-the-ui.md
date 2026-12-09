@@ -24,8 +24,8 @@ What exists (checked):
   catalogue of components and stories over MCP for web Storybooks; the on-device one has an experimental `/mcp` too.
 
 ## Decision
-Adopt now (b), (c), (d) — all of them work on the web, so they need nothing installed on the machine beyond npm
-dev-dependencies of `clients/mobile`. (a) waits for Aika's yes and Xcode.
+Adopt now (b), (c), (d) — all of them work on the web and need only npm dev-dependencies of `clients/mobile`; and (a)
+for looking at the running app, today on the web, natively once Xcode or Android tools are installed.
 
 1. **(b) Tokens, one source.** `docs/design/tokens.json` stays the only source; nothing new is created next to it.
    `theme.ts` adds what screens need to *use* it: named spacing steps `spacing.xxs…xxxl` (the 4-pt scale),
@@ -47,14 +47,18 @@ dev-dependencies of `clients/mobile`. (a) waits for Aika's yes and Xcode.
    `npm run visual` checks, `npm run visual:update` rewrites; after a failure `node visual/sheet.mjs out.png` draws
    before | difference | after for each changed story. Not in CI yet (`.github/` is not touched here): pictures are
    made on macOS and fonts render differently on Linux, so CI needs its own set first.
-4. **(a) agent-device** (callstack, MIT): adopt for the *native* app once Aika says yes and Xcode (or Android
-   platform tools) is installed — `npm i -g agent-device`, run as `agent-device mcp`. Until then agents see the running
-   app on the web build: Expo web + the Claude built-in browser or Playwright, against an own backend on 8091.
+4. **(a) agent-device** (callstack, MIT) — installed with Aika's yes (2026-12-09): `npm i -g agent-device@0.21.47`,
+   MCP form `agent-device mcp`; its web backend: `agent-device web setup`, `agent-device web doctor`. On this Mac it
+   drives **the web build only** (no Xcode, no adb); the pilot drove login → home → settings (ru) → invest with it
+   (`docs/demo/mobile-design-pilot/agent-device-session.log`). What we learned on react-native-web: element refs
+   (`@e2`) failed with "no usable bounds", selectors worked (`fill 'editable' …`, `click 'role=button label="…"'`);
+   the tab bar is invisible to it (its items have no accessibility role), so it needed coordinates there. It becomes the
+   way to check the **native** render as soon as Xcode (iOS) or Android platform tools are installed.
 
 ## Why this and not the alternatives
 | Alternative | Why not (now) |
 |---|---|
-| agent-device first | Drives iOS only with Xcode, Android only with adb — neither is on this Mac; on the web it wraps another browser tool, which we already have (Playwright, the built-in browser). Next step once Xcode is there: it is the only option that sees the *native* render. |
+| agent-device as the regression check | Drives iOS only with Xcode, Android only with adb — neither is on this Mac; on the web it wraps a browser tool and its pictures come from the live app (moving prices). Used to *look* at and drive the app; the check stays on Storybook + Playwright. |
 | On-device Storybook (`@storybook/react-native`) | Adds reanimated, gesture handler and bottom sheet to the app and shows stories only inside a simulator we cannot run. Its MCP is experimental. Revisit together with agent-device. |
 | A second theme (styled-components, Tamagui, NativeWind) | A token file and a theme already exist; a second one is exactly what we must not create. A styling library is a costly-to-reverse switch for 30 screens for little gain. |
 | Figma MCP | Figma is not open to us; the design lives as HTML canvases in `docs/design/canvas/`. |
@@ -70,7 +74,8 @@ dev-dependencies of `clients/mobile`. (a) waits for Aika's yes and Xcode.
 
 ## Risks and costs
 - **The web is not the native render.** Fonts, shadows and safe areas differ on iOS/Android. Mitigation: agent-device
-  when Xcode exists; until then a native check stays manual.
+  (installed) on a simulator once Xcode exists; until then a native check stays manual.
+- **agent-device is a global tool** outside the repo's lockfile; pinned version in this ADR, update on purpose.
 - **Pictures are tied to macOS fonts.** On another OS every picture fails. Noticed at once; fix with an OS-specific
   set when CI comes.
 - **Storybook stand-ins can drift** from the real `expo-router` API (a screen using a new router function fails to
