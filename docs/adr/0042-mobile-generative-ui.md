@@ -36,7 +36,7 @@ simulation time (60 000, DECISIONS.md), so "a month" is 30 bank days, not a cale
 |---|---|---|
 | `summary` | a source of shape MONEY | one big amount with a caption |
 | `list` | a source of shape ROWS | rows: label, amount or quantity, date |
-| `chart` | a source of shape SERIES | a line of closes, drawn with Views (no chart library) |
+| `chart` | a source of shape SERIES | daily closes as dots between the labelled lowest and highest close, drawn with Views (no chart library) |
 | `button` | a `target` screen (+ `instrument` for `instrument`, `company`, `bonds`) | navigation only |
 
 The server may add one more block the model cannot pick: `text` (the fallback answer).

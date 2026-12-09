@@ -29,7 +29,7 @@ public final class GenUiCatalog {
     public enum BlockType {
         SUMMARY("summary", Shape.MONEY, "one big amount with a caption"),
         LIST("list", Shape.ROWS, "rows of labels with amounts, quantities or dates"),
-        CHART("chart", Shape.SERIES, "a line chart of an instrument's daily closes"),
+        CHART("chart", Shape.SERIES, "a chart of an instrument's daily closes"),
         BUTTON("button", null, "a button that opens one of the app's screens (navigation only)");
 
         public final String id;
