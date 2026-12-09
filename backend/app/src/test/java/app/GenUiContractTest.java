@@ -3,11 +3,18 @@ package app;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * {@code POST /bff/mobile/genui} (ADR-0042) against {@code api/openapi.yaml}, with the keyword planner (the key is
@@ -16,7 +23,29 @@ import tools.jackson.databind.JsonNode;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"exchange.journal=memory", "exchange.bots-enabled=false", "assistant.use-key=false"})
-class GenUiContractTest extends ContractTest {
+class GenUiContractTest {
+
+    @LocalServerPort
+    int port;
+
+    @Autowired
+    JsonMapper json;
+
+    final HttpClient http = HttpClient.newHttpClient();
+
+    /** Like {@link ContractTest}'s helper; not inherited, so ContractTest's own checks do not run twice in a shared context. */
+    JsonNode call(String method, String path, String token, String body, int status, String schema) throws Exception {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1" + path))
+                .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body))
+                .header("Content-Type", "application/json");
+        if (token != null) {
+            b.header("Authorization", "Bearer " + token);
+        }
+        HttpResponse<String> res = http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(status, res.statusCode(), method + " " + path + " → " + res.body());
+        ContractTest.assertValid(schema, res.body());
+        return json.readTree(res.body());
+    }
 
     static List<String> types(JsonNode screen) {
         List<String> out = new ArrayList<>();
