@@ -18,14 +18,21 @@ public final class Sequencer<S> implements AutoCloseable {
 
     private final S state;
     private final ExecutorService thread;
+    private final Telemetry telemetry;
 
     public Sequencer(String name, S state) {
+        this(name, state, Telemetry.NONE);
+    }
+
+    /** {@code telemetry} carries each caller's trace onto the writer thread (ADR-0043). */
+    public Sequencer(String name, S state, Telemetry telemetry) {
         this.state = state;
+        this.telemetry = telemetry;
         this.thread = Executors.newSingleThreadExecutor(r -> Thread.ofPlatform().name("sequencer-" + name).daemon().unstarted(r));
     }
 
     public <T> CompletableFuture<T> submit(Function<S, T> command) {
-        return CompletableFuture.supplyAsync(() -> command.apply(state), thread);
+        return CompletableFuture.supplyAsync(telemetry.carry(() -> command.apply(state)), thread);
     }
 
     /** Submits and waits; for callers that are already on their own (virtual) thread. */

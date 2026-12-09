@@ -1,7 +1,9 @@
 package bots;
 
 import application.Clock;
+import application.Telemetry;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Drives the bots on simulation time: each {@link #tick()} (called every {@code tickMillis} of real time) runs one
@@ -20,6 +22,13 @@ public final class BotRunner {
     private final List<Group> groups;
     private final Clock clock;
     private WorldFeed world;
+    private Telemetry telemetry = Telemetry.NONE;
+
+    /** Each bot's step becomes a {@code bot.step} span when a tick is traced (ADR-0043). */
+    public BotRunner withTelemetry(Telemetry telemetry) {
+        this.telemetry = telemetry;
+        return this;
+    }
 
     public BotRunner withWorld(WorldFeed world) {
         this.world = world;
@@ -53,7 +62,11 @@ public final class BotRunner {
             for (Group g : groups) {
                 long fv = g.fairValue().step();
                 for (TradingBot bot : g.bots()) {
-                    bot.step(fv, dawn);
+                    telemetry.span("bot.step", Map.of("bot.name", bot.name(), "exchange.instrument", bot.instrument()),
+                            () -> {
+                                bot.step(fv, dawn);
+                                return null;
+                            });
                 }
             }
         }
