@@ -109,7 +109,7 @@ public class ApiController {
         application.SessionReviewProjection.Note note = null;
         if (body.journal() != null) {
             Dto.TradeNote n = body.journal();
-            if (n.why() != null && n.why().length() > 280) {
+            if (n.why() != null && n.why().codePointCount(0, n.why().length()) > 280) {
                 throw new BadRequest("journal.why is at most 280 characters");
             }
             if (n.marketState() != null && !MARKET_STATES.contains(n.marketState())) {
