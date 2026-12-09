@@ -263,4 +263,27 @@ class StopFillsTest {
         assertEquals(8_500, r.trigger());
         assertEquals(2_000, r.slip());
     }
+
+    /** A buy stop (covering a short) that fills above its trigger: worse for a buyer, so the slip is positive. */
+    @Test
+    void buyStopFilledAboveItsTriggerSlipsPositive() {
+        long id = nextId++;
+        events.add(new Event.ConditionalPlaced(500, id, ME, SILK, Conditional.Kind.STOP_MARKET, Order.Side.BUY, 10,
+                10_000, 0, 0, 0, 0, null));
+        long ask = nextId++;
+        events.add(new Event.OrderAccepted(2_000, ask, MM, SILK, Order.Side.SELL, Order.Type.LIMIT, 10_300, 50, null));
+        tradeAt(3_000, 10_100);
+        long order = nextId++;
+        events.add(new Event.ConditionalTriggered(3_000, id, ME, 10_100, order, null));
+        events.add(new Event.OrderAccepted(3_000, order, ME, SILK, Order.Side.BUY, Order.Type.MARKET, 0, 10, null));
+        events.add(new Event.TradeExecuted(3_000, nextId++, SILK, order, ask, ME, MM, 10_300, 10,
+                Order.Side.BUY, 0, 0, 0));
+
+        Row r = measure().getFirst();
+        assertEquals(Order.Side.BUY, r.side());
+        assertEquals(10_000, r.trigger());
+        assertEquals(10, r.filledQty());
+        assertEquals(10_300, r.avgFill());
+        assertEquals(3_000, r.slip());
+    }
 }
