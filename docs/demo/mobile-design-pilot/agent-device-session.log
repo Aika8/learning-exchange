@@ -1,0 +1,327 @@
+$ agent-device fill @e2 Agent --settle --platform web
+Error (COMMAND_FAILED): Ref @e2 has no usable bounds. Not dispatched. Next: Snapshot refs expire when the UI changes. Run snapshot -i and retry with a fresh @ref.
+Log: ~/.agent-device/sessions/cwd_422c5b5ceeeb9729_web/requests/489a17b2e9db30df.ndjson
+Error (COMMAND_FAILED): Ref @e2 has no usable bounds. Not dispatched. Next: Snapshot refs expire when the UI changes. Run snapshot -i and retry with a fresh @ref.
+
+$ agent-device click @e3 --settle --platform web
+Error (COMMAND_FAILED): Ref @e3 has no usable bounds. Not dispatched. Next: Snapshot refs expire when the UI changes. Run snapshot -i and retry with a fresh @ref.
+Log: ~/.agent-device/sessions/cwd_422c5b5ceeeb9729_web/requests/40751883490289f6.ndjson
+Error (COMMAND_FAILED): Ref @e3 has no usable bounds. Not dispatched. Next: Snapshot refs expire when the UI changes. Run snapshot -i and retry with a fresh @ref.
+
+$ agent-device wait text Hello 8000 --platform web
+Error (COMMAND_FAILED): wait timed out for text: Hello. Current surface: ⛵ВетрилоA learning bank and broker. All money is practice money.practice moneyLo, Log in, Russian, English. Not dispatched. Next: Read the diagnostics log for the failing step.
+Log: ~/.agent-device/sessions/cwd_422c5b5ceeeb9729_web/requests/33e4e1a159ea8b2a.ndjson
+Error (COMMAND_FAILED): wait timed out for text: Hello. Current surface: ⛵ВетрилоA learning bank and broker. All money is practice money.practice moneyLo, Log in, Russian, English. Not dispatched. Next: Read the diagnostics log for the failing step.
+
+$ agent-device snapshot -i --platform web
+Page: http://localhost:8191/login
+Snapshot: 6 nodes
+ [generic] "⛵ВетрилоA learning bank and broker. All money is practice money.practice moneyLog inYour nameLog inD"
+@e2 [text-field] [editable]
+@e3 [button] "Log in" [disabled]
+@e4 [button] "Russian"
+@e5 [button] "English"
+@e1 [generic]
+
+$ agent-device screenshot docs/demo/mobile-design-pilot/ad-home.png --platform web
+docs/demo/mobile-design-pilot/ad-home.png (390x844)
+
+$ agent-device fill editable Agent --settle --platform web
+Filled 5 chars
+settled after 638ms: +2 -2 (~4 unchanged)
+- @e2 [text-field]
+- @e3 [button] "Log in" [disabled]
++ @e2-s200908 [text-field] "Agent"
++ @e3-s200908 [button] "Log in"
+
+$ agent-device click role=button label="Log in" --settle --platform web
+Tapped role=button label="Log in" (195, 359)
+settled after 677ms: +23 -5 (~1 unchanged)
+-  [generic] "⛵ВетрилоA learning bank and broker. All money is practice money.practice moneyLog inYour nameLog inD"
+- @e2 [text-field] "Agent"
+- @e3 [button] "Log in"
+- @e4 [button] "Russian"
+- @e5 [button] "English"
++  [generic] "Good afternoon, AgentCash balancepractice money100,000.00 SPARKAccountsCurrent account100,000.00 SPA"
++ @e12-s200914 [button] "Ask"
++ @e13-s200914 [button] "Buy or sell"
++ @e14-s200914 [button] "Currency exchange"
++ @e15-s200914 [button] "Statement"
++ @e16-s200914 [button] "Funds"
++ @e17-s200914 [button] "Session review"
++ @e18-s200914 [button] "Assistant"
++ @e19-s200914 [button] "Achievements"
++ @e20-s200914 [button] "My plan"
++ @e21-s200914 [button] "Glossary"
++  [generic] "⌂Home"
++  [generic] "▲Invest"
++  [generic] "⇄Exchange"
++  [generic] "%Deposits"
++  [generic] "◎Real world"
++  [generic] "⋯More"
++ @e10-s200914 [generic]
++ @e11-s200914 [generic]
++ @e6-s200914 [generic]
++ @e7-s200914 [generic]
++ @e8-s200914 [generic]
++ @e9-s200914 [generic]
+
+$ agent-device wait text Hello 8000 --platform web
+Error (COMMAND_FAILED): wait timed out for text: Hello. Current surface: Good afternoon, AgentCash balancepractice money100,000.00 SPARKAccountsCurrent a, Ask, Buy or sell, Currency exchange. Not dispatched. Next: Read the diagnostics log for the failing step.
+Log: ~/.agent-device/sessions/cwd_422c5b5ceeeb9729_web/requests/c2564668802a84c6.ndjson
+Error (COMMAND_FAILED): wait timed out for text: Hello. Current surface: Good afternoon, AgentCash balancepractice money100,000.00 SPARKAccountsCurrent a, Ask, Buy or sell, Currency exchange. Not dispatched. Next: Read the diagnostics log for the failing step.
+
+$ agent-device wait text Good afternoon, Agent 5000 --platform web
+
+$ agent-device screenshot docs/demo/mobile-design-pilot/agent-device-home.png --platform web
+docs/demo/mobile-design-pilot/agent-device-home.png (390x844)
+
+$ agent-device click text="⋯More" --settle --platform web
+Error (COMMAND_FAILED): Selector did not match: text="⋯More". Not dispatched. Next: Selector text/label values match exactly (quote multi-word values: text="Sign in"). Run snapshot -i to see current elements and refs, or use find <text> for contains matching.
+Log: ~/.agent-device/sessions/cwd_422c5b5ceeeb9729_web/requests/ab384eb823e7786c.ndjson
+Error (COMMAND_FAILED): Selector did not match: text="⋯More". Not dispatched. Next: Selector text/label values match exactly (quote multi-word values: text="Sign in"). Run snapshot -i to see current elements and refs, or use find <text> for contains matching.
+
+$ agent-device click role=button label="Russian" --settle --platform web
+Error (COMMAND_FAILED): Selector did not match: role=button label="Russian". Not dispatched. Next: Selector text/label values match exactly (quote multi-word values: text="Sign in"). Run snapshot -i to see current elements and refs, or use find <text> for contains matching.
+Log: ~/.agent-device/sessions/cwd_422c5b5ceeeb9729_web/requests/d14af4d0dd900bb1.ndjson
+Error (COMMAND_FAILED): Selector did not match: role=button label="Russian". Not dispatched. Next: Selector text/label values match exactly (quote multi-word values: text="Sign in"). Run snapshot -i to see current elements and refs, or use find <text> for contains matching.
+
+$ agent-device wait text Настройки 5000 --platform web
+Error (COMMAND_FAILED): wait timed out for text: Настройки. Current surface: Good afternoon, AgentCash balancepractice money100,000.00 SPARKAccountsCurrent a, Ask, Buy or sell, Currency exchange. Not dispatched. Next: Read the diagnostics log for the failing step.
+Log: ~/.agent-device/sessions/cwd_422c5b5ceeeb9729_web/requests/42ade2cf7e99a5a8.ndjson
+Error (COMMAND_FAILED): wait timed out for text: Настройки. Current surface: Good afternoon, AgentCash balancepractice money100,000.00 SPARKAccountsCurrent a, Ask, Buy or sell, Currency exchange. Not dispatched. Next: Read the diagnostics log for the failing step.
+
+$ agent-device screenshot docs/demo/mobile-design-pilot/agent-device-settings-ru.png --platform web
+docs/demo/mobile-design-pilot/agent-device-settings-ru.png (390x844)
+
+$ agent-device click text="⌂Главная" --settle --platform web
+Error (COMMAND_FAILED): Selector did not match: text="⌂Главная". Not dispatched. Next: Selector text/label values match exactly (quote multi-word values: text="Sign in"). Run snapshot -i to see current elements and refs, or use find <text> for contains matching.
+Log: ~/.agent-device/sessions/cwd_422c5b5ceeeb9729_web/requests/e5f475373b8fd98d.ndjson
+Error (COMMAND_FAILED): Selector did not match: text="⌂Главная". Not dispatched. Next: Selector text/label values match exactly (quote multi-word values: text="Sign in"). Run snapshot -i to see current elements and refs, or use find <text> for contains matching.
+
+$ agent-device click role=button label="Купить или продать" --settle --platform web
+Error (COMMAND_FAILED): Selector did not match: role=button label="Купить или продать". Not dispatched. Next: Selector text/label values match exactly (quote multi-word values: text="Sign in"). Run snapshot -i to see current elements and refs, or use find <text> for contains matching.
+Log: ~/.agent-device/sessions/cwd_422c5b5ceeeb9729_web/requests/e97a364b0c7ff5a6.ndjson
+Error (COMMAND_FAILED): Selector did not match: role=button label="Купить или продать". Not dispatched. Next: Selector text/label values match exactly (quote multi-word values: text="Sign in"). Run snapshot -i to see current elements and refs, or use find <text> for contains matching.
+
+$ agent-device wait text Стакан 8000 --platform web
+Error (COMMAND_FAILED): wait timed out for text: Стакан. Not dispatched. Next: Read the diagnostics log for the failing step.
+Log: ~/.agent-device/sessions/cwd_422c5b5ceeeb9729_web/requests/4759e90a4b604ab5.ndjson
+Error (COMMAND_FAILED): wait timed out for text: Стакан. Not dispatched. Next: Read the diagnostics log for the failing step.
+
+$ agent-device screenshot docs/demo/mobile-design-pilot/agent-device-instrument.png --platform web
+docs/demo/mobile-design-pilot/agent-device-instrument.png (390x844)
+
+$ agent-device close --platform web
+Closed: default
+
+$ agent-device open http://localhost:8191/login --platform web
+Opened: http://localhost:8191/login
+Session state: ~/.agent-device/sessions/cwd_422c5b5ceeeb9729_web
+
+$ agent-device viewport 390 844 --platform web
+Viewport set: 390x844
+
+$ agent-device fill editable Agent --settle --platform web
+Filled 5 chars
+settled after 715ms: +2 -2 (~4 unchanged)
+- @e2 [text-field]
+- @e3 [button] "Log in" [disabled]
++ @e2-s104838 [text-field] "Agent"
++ @e3-s104838 [button] "Log in"
+
+$ agent-device click role=button label="Log in" --settle --platform web
+Tapped role=button label="Log in" (195, 359)
+settled after 647ms: +23 -5 (~1 unchanged)
+-  [generic] "⛵ВетрилоA learning bank and broker. All money is practice money.practice moneyLog inYour nameLog inD"
+- @e2 [text-field] "Agent"
+- @e3 [button] "Log in"
+- @e4 [button] "Russian"
+- @e5 [button] "English"
++  [generic] "Good afternoon, AgentCash balancepractice money100,000.00 SPARKAccountsCurrent account100,000.00 SPA"
++ @e12-s104844 [button] "Ask"
++ @e13-s104844 [button] "Buy or sell"
++ @e14-s104844 [button] "Currency exchange"
++ @e15-s104844 [button] "Statement"
++ @e16-s104844 [button] "Funds"
++ @e17-s104844 [button] "Session review"
++ @e18-s104844 [button] "Assistant"
++ @e19-s104844 [button] "Achievements"
++ @e20-s104844 [button] "My plan"
++ @e21-s104844 [button] "Glossary"
++  [generic] "⌂Home"
++  [generic] "▲Invest"
++  [generic] "⇄Exchange"
++  [generic] "%Deposits"
++  [generic] "◎Real world"
++  [generic] "⋯More"
++ @e10-s104844 [generic]
++ @e11-s104844 [generic]
++ @e6-s104844 [generic]
++ @e7-s104844 [generic]
++ @e8-s104844 [generic]
++ @e9-s104844 [generic]
+
+$ agent-device wait text Buy or sell 8000 --platform web
+
+$ agent-device find More --platform web
+Error (COMMAND_FAILED): find did not match any element. Not dispatched. Next: Run snapshot -i to see current elements and refs, or scroll first if the element may be off-screen. This find clicks its match; to look an element up without acting on it, use find text "..." exists.
+Log: ~/.agent-device/sessions/cwd_422c5b5ceeeb9729_web/requests/0d5ba11103cc4110.ndjson
+Error (COMMAND_FAILED): find did not match any element. Not dispatched. Next: Run snapshot -i to see current elements and refs, or scroll first if the element may be off-screen. This find clicks its match; to look an element up without acting on it, use find text "..." exists.
+
+$ agent-device wait text Log out 5000 --platform web
+Error (COMMAND_FAILED): wait timed out for text: Log out. Current surface: Good afternoon, AgentCash balancepractice money100,000.00 SPARKAccountsCurrent a, Ask, Buy or sell, Currency exchange. Not dispatched. Next: Read the diagnostics log for the failing step.
+Log: ~/.agent-device/sessions/cwd_422c5b5ceeeb9729_web/requests/820a18e36331d154.ndjson
+Error (COMMAND_FAILED): wait timed out for text: Log out. Current surface: Good afternoon, AgentCash balancepractice money100,000.00 SPARKAccountsCurrent a, Ask, Buy or sell, Currency exchange. Not dispatched. Next: Read the diagnostics log for the failing step.
+
+$ agent-device snapshot -i --platform web
+Page: http://localhost:8191/login
+Snapshot: 24 nodes
+ [generic] "Good afternoon, AgentCash balancepractice money100,000.00 SPARKAccountsCurrent account100,000.00 SPA"
+@e12 [button] "Ask"
+@e13 [button] "Buy or sell"
+@e14 [button] "Currency exchange"
+@e15 [button] "Statement"
+@e16 [button] "Funds"
+@e17 [button] "Session review"
+@e18 [button] "Assistant"
+@e19 [button] "Achievements"
+@e20 [button] "My plan"
+@e21 [button] "Glossary"
+ [generic] "⌂Home"
+ [generic] "▲Invest"
+ [generic] "⇄Exchange"
+ [generic] "%Deposits"
+ [generic] "◎Real world"
+ [generic] "⋯More"
+@e1 [generic]
+@e10 [generic]
+@e11 [generic]
+@e6 [generic]
+@e7 [generic]
+@e8 [generic]
+@e9 [generic]
+
+$ agent-device screenshot docs/demo/mobile-design-pilot/agent-device-home.png --platform web
+docs/demo/mobile-design-pilot/agent-device-home.png (390x844)
+
+$ agent-device press 357 818 --settle --platform web
+Tapped (357, 818)
+settled after 643ms: +6 -9 (~15 unchanged)
+-  [generic] "Good afternoon, AgentCash balancepractice money100,000.00 SPARKAccountsCurrent account100,000.00 SPA"
+- @e12 [button] "Ask"
+- @e13 [button] "Buy or sell"
+- @e14 [button] "Currency exchange"
++  [generic] "SettingsLanguageRussianEnglishAccountAgentacc-agentStatementEconomic calendarBondsGlossaryLog outVet"
++ @e33-s104864 [button] "Russian"
++ @e34-s104864 [button] "English"
+- @e16 [button] "Funds"
+- @e17 [button] "Session review"
+- @e18 [button] "Assistant"
+- @e19 [button] "Achievements"
++ @e29-s104864 [button] "Economic calendar"
++ @e30-s104864 [button] "Bonds"
++ @e32-s104864 [button] "Log out"
+… changed lines truncated
+
+$ agent-device click role=button label="Russian" --settle --platform web
+Tapped role=button label="Russian" (115, 117)
+settled after 640ms: +13 -13 (~8 unchanged)
+-  [generic] "SettingsLanguageRussianEnglishAccountAgentacc-agentStatementEconomic calendarBondsGlossaryLog outVet"
+- @e33 [button] "Russian"
++  [generic] "НастройкиЯзык / LanguageРусскийEnglishУчётная записьAgentacc-agentВыпискаЭкономический календарьОбли"
++ @e33-s104870 [button] "Русский"
+- @e28 [button] "Statement"
+- @e29 [button] "Economic calendar"
+- @e30 [button] "Bonds"
+- @e31 [button] "Glossary"
+- @e32 [button] "Log out"
+-  [generic] "⌂Home"
++ @e28-s104870 [button] "Выписка"
++ @e29-s104870 [button] "Экономический календарь"
++ @e30-s104870 [button] "Облигации"
++ @e31-s104870 [button] "Словарь"
++ @e32-s104870 [button] "Выйти"
++  [generic] "⌂Главная"
++  [generic] "▲Инвестиции"
++  [generic] "⇄Обмен"
++  [generic] "%Вклады"
++  [generic] "◎Реальный мир"
++  [generic] "⋯Ещё"
+… changed lines truncated
+
+$ agent-device wait text Настройки 5000 --platform web
+
+$ agent-device screenshot docs/demo/mobile-design-pilot/agent-device-settings-ru.png --platform web
+docs/demo/mobile-design-pilot/agent-device-settings-ru.png (390x844)
+
+$ agent-device press 33 818 --settle --platform web
+Tapped (33, 818)
+settled after 643ms: +9 -6 (~15 unchanged)
+-  [generic] "НастройкиЯзык / LanguageРусскийEnglishУчётная записьAgentacc-agentВыпискаЭкономический календарьОбли"
+- @e33 [button] "Русский"
+- @e34 [button] "English"
++  [generic] "Добрый день, AgentДеньги на счётеучебные деньги100 000,00 SPARKСчетаТекущий счёт100 000,00 SPARKВалю"
++ @e41-s104875 [button] "Спросить"
++ @e42-s104875 [button] "Купить или продать"
++ @e43-s104875 [button] "Обмен валюты"
+- @e29 [button] "Экономический календарь"
+- @e30 [button] "Облигации"
++ @e45-s104875 [button] "Фонды"
++ @e46-s104875 [button] "Разбор сессии"
++ @e47-s104875 [button] "Помощник"
++ @e48-s104875 [button] "Достижения"
++ @e49-s104875 [button] "Мой план"
+- @e32 [button] "Выйти"
+
+$ agent-device click role=button label="Купить или продать" --settle --platform web
+Tapped role=button label="Купить или продать" (195, 436)
+settled after 1249ms: +30 -11 (~13 unchanged)
+-  [generic] "Добрый день, AgentДеньги на счётеучебные деньги100 000,00 SPARKСчетаТекущий счёт100 000,00 SPARKВалю"
+- @e41 [button] "Спросить"
+- @e42 [button] "Купить или продать"
+- @e43 [button] "Обмен валюты"
+- @e44 [button] "Выписка"
+- @e45 [button] "Фонды"
+- @e46 [button] "Разбор сессии"
+- @e47 [button] "Помощник"
++  [generic] "Акции SILK (текстильная компания)Валютная пара AMBER/SPARK (как USD/KZT)Акции FORGE (машиностроение)"
++  [generic] "Акции SILK (текстильная компания)"
++  [generic] "Валютная пара AMBER/SPARK (как USD/KZT)"
++  [generic] "Акции FORGE (машиностроение)"
++  [generic] "Государственные облигации HBND, рейтинг AAA"
++  [generic] "Высокодоходные облигации GBND, рейтинг CCC"
++  [generic] "Индексный фонд IDX (все компании, TER 0,20%)"
++  [generic] "Активный фонд ACT (выбор управляющего, TER 2%)"
++  [generic] "Карточка компании ›"
++  [generic] "+ Новая"
++ @e70-s104883 [button] "Стоп по цене"
++ @e71-s104883 [button] "Стоп = k × ATR"
++ @e73-s104883 [text-field] "100000.00"
++ @e74-s104883 [text-field] "1"
++ @e75-s104883 [text-field] "100.34"
++ @e76-s104883 [text-field]
++ @e72-s104883 [button] "В стоп-заявку" [disabled]
++ @e53-s104883 [button] "Купить"
++ @e54-s104883 [button] "Продать"
++ @e51-s104883 [button] "13 Encountered two children with the same k"
++ @e52-s104883 [button]
++ @e61-s104883 [generic]
++ @e62-s104883 [generic]
++ @e63-s104883 [generic]
++ @e64-s104883 [generic]
++ @e65-s104883 [generic]
++ @e66-s104883 [generic]
++ @e67-s104883 [generic]
++ @e68-s104883 [generic]
++ @e69-s104883 [generic]
+… changed lines truncated
+
+$ agent-device wait text Последняя сделка 8000 --platform web
+
+$ agent-device screenshot docs/demo/mobile-design-pilot/agent-device-instrument.png --platform web
+docs/demo/mobile-design-pilot/agent-device-instrument.png (390x844)
+
+$ agent-device close --platform web
+Closed: default
+

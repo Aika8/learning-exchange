@@ -45,7 +45,24 @@ it knows nothing about the game. Design: `docs/design/` (tokens copied to `src/t
 - `src/i18n/{ru,en}.json` — every UI string; `src/money.ts` — integer minor units, no floats.
 - `src/config.ts` + `app.json` — product name, bundle ids and API URL in one place.
 
+## Look and components (ADR-0044)
+- Tokens: `docs/design/tokens.json` → `src/theme/tokens.json` → `src/theme/theme.ts` (`useColors()`, `spacing.*`,
+  `textStyle()`, `radius.*`). Parts: `src/components/ui.tsx` (+ `Field.tsx`). Screens compose parts; they write no
+  colours and, once moved, no bare sizes (`test/design-tokens-used.test.mjs`; add a screen to its list when you move it).
+- See it without a simulator or backend: `npm run storybook` → http://localhost:6006. Stories: `src/components/ui.stories.tsx`
+  (the catalogue — reuse before you draw something new), `src/stories/screens.stories.tsx` (screens on fixed data from
+  `src/stories/fixtures.ts`). Agents: the Storybook MCP is at http://localhost:6006/mcp while it runs.
+- Screenshot check: `npm run visual` compares every story (light and dark, 390×844) with `visual/__screenshots__`.
+  When it fails, `node visual/sheet.mjs <out.png>` draws before | difference | after. A change you meant:
+  `npm run visual:update`, look at the pictures, and list the visible change for Aika in the PR. Pictures are made on
+  macOS; not in CI yet.
+- The live app: `make dev PORT=8091 JOURNAL=memory` at the root, then
+  `EXPO_PUBLIC_API_URL=http://localhost:8091 npx expo start --web --port 8191`; look with a browser, Playwright or
+  agent-device (`agent-device open http://localhost:8191/login --platform web`; on react-native-web use selectors such as
+  `'role=button label="…"'`, refs may fail). Natively with agent-device once Xcode/adb exist. Stop both when done.
+
 ## Tests
-- `npm test`: i18n keys equal in ru/en and every `t('…')` key exists; tokens equal the design file; `money.ts` equals the
-  web client's; M2b helpers (`test/m2b.test.mjs`); `tsc --noEmit`.
+- `npm test`: i18n keys equal in ru/en and every `t('…')` key exists; tokens equal the design file and are used
+  (no colour literals; moved screens use no bare sizes); `money.ts` equals the web client's; M2b helpers
+  (`test/m2b.test.mjs`); `tsc --noEmit`.
 - E2E: `.maestro/skeleton.yaml` (Maestro) — written, not yet run in CI (needs a simulator and Maestro installed).
