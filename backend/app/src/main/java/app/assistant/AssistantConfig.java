@@ -36,7 +36,7 @@ public class AssistantConfig {
         String key = System.getenv("ANTHROPIC_API_KEY");
         Assistant primary = null;
         if (useKey && key != null && !key.isBlank()) {
-            primary = new ClaudeAssistant(ClaudeAssistant.Transport.jdk(Duration.ofSeconds(20)), baseUrl, key, model, maxTokens, json);
+            primary = new ClaudeAssistant(AnthropicMessages.Transport.jdk(Duration.ofSeconds(20)), baseUrl, key, model, maxTokens, json);
             log.info("assistant: {} with template fallback", model);
         } else {
             log.info("assistant: template only (no ANTHROPIC_API_KEY)");

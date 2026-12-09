@@ -525,6 +525,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bff/mobile/genui": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mobile BFF — answer a question with a generated screen (ADR-0042)
+         * @description A planner (Claude when a key is configured, else keyword rules) picks blocks from a fixed catalog and data
+         *     sources from an allow-list; the server validates the plan, checks its text with the advice guard and fills every
+         *     block with my own data. The model never sees my data and never writes a number. When no plan is valid the answer
+         *     is a single `text` block from the assistant (ADR-0013). Clients skip block types they do not know; buttons only
+         *     navigate to existing screens. Not investment advice; the disclaimer is always returned and must be shown.
+         */
+        post: operations["askMobileGenUi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bff/game/catalogue": {
         parameters: {
             query?: never;
@@ -1700,6 +1724,83 @@ export interface components {
             /** @description The numbers behind it, key=value separated by spaces (minor units, qty, bps, ms); not display text */
             detail: string;
         };
+        GenUiQuestion: {
+            question: string;
+            /**
+             * @default ru
+             * @enum {string}
+             */
+            lang: "ru" | "en";
+        };
+        GenUiScreen: {
+            title: string;
+            blocks: components["schemas"]["GenUiBlock"][];
+            /**
+             * @description Who planned the screen: the model, the keyword rules, or nobody (a text answer)
+             * @enum {string}
+             */
+            origin: "CLAUDE" | "RULES" | "TEXT";
+            model?: string | null;
+            /**
+             * @description Why an earlier step of the chain did not answer (null when the first step did)
+             * @enum {string|null}
+             */
+            fallbackReason?: "NO_PLAN" | "INVALID_PLAN" | "MODEL_ERROR" | "ADVICE_QUESTION" | "ADVICE_TEXT" | null;
+            disclaimer: string;
+            /** @description True when the question asked for advice or the plan text looked like advice */
+            guarded: boolean;
+        };
+        /**
+         * @description One block. `type` is summary (uses `amount`), list (`rows`), chart (`points` + `asset`), button (`target`,
+         *     optional `instrument`) or text (`text`, server-only). It is a plain string on purpose: a client skips a type it
+         *     does not know instead of failing.
+         */
+        GenUiBlock: {
+            type: string;
+            title?: string | null;
+            /** @description The data source the block was filled from, e.g. coupons.upcoming */
+            source?: string | null;
+            amount?: components["schemas"]["GenUiAmount"] | null;
+            rows?: components["schemas"]["GenUiRow"][] | null;
+            points?: components["schemas"]["GenUiPoint"][] | null;
+            /** @description Currency of chart points */
+            asset?: string | null;
+            /** @enum {string|null} */
+            target?: "home" | "statement" | "bonds" | "instrument" | "company" | "deposits" | "calendar" | "funds" | "review" | "assistant" | null;
+            instrument?: string | null;
+            text?: string | null;
+        };
+        GenUiAmount: {
+            /**
+             * Format: int64
+             * @description Minor units of the asset
+             */
+            value: number;
+            asset: string;
+        };
+        GenUiRow: {
+            /** @description An instrument or asset code */
+            label: string;
+            amount?: components["schemas"]["GenUiAmount"] | null;
+            /** Format: int64 */
+            qty?: number | null;
+            /**
+             * Format: int64
+             * @description Simulation time
+             */
+            at?: number | null;
+            /** @enum {string|null} */
+            side?: "BUY" | "SELL" | null;
+        };
+        GenUiPoint: {
+            /** Format: int64 */
+            at: number;
+            /**
+             * Format: int64
+             * @description Close
+             */
+            value: number;
+        };
         AssistantQuestion: {
             question: string;
             /**
@@ -2709,6 +2810,32 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    askMobileGenUi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenUiQuestion"];
+            };
+        };
+        responses: {
+            /** @description The screen, with data */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenUiScreen"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
         };
     };
     getGameCatalogue: {
