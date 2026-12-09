@@ -7,13 +7,15 @@ export const BANK_DAY_MS = 60_000;
 
 /** A ×100 integer as a decimal: 1250 → "12.5", 1205 → "12.05", −50 → "−0.5" (same rules as basis points to %). */
 export function x100(value: number, locale: string): string {
-  return (value < 0 ? '−' : '') + bpsPercent(Math.abs(value), locale);
+  const t = Math.trunc(value); // sign after truncating: −0.4 is "0", not "−0"
+  return (t < 0 ? '−' : '') + bpsPercent(Math.abs(t), locale);
 }
 
 /** Surprise in basis points as a signed percent: 1250 → "+12.5", −300 → "−3". */
 export function signedPercent(bps: number, locale: string): string {
-  const s = bpsPercent(Math.abs(bps), locale);
-  return bps > 0 ? `+${s}` : bps < 0 ? `−${s}` : s;
+  const t = Math.trunc(bps); // sign after truncating: 0.4 is "0", not "+0"
+  const s = bpsPercent(Math.abs(t), locale);
+  return t > 0 ? `+${s}` : t < 0 ? `−${s}` : s;
 }
 
 /**
