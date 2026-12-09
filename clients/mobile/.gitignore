@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Storybook and screenshot runs
+storybook-static/
+test-results/
+playwright-report/

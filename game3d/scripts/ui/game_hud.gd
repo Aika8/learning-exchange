@@ -1,5 +1,6 @@
-## The M3 overlay every scene adds: the day's flow bar (real step names, lore names small — ADR-0012), refusal
-## toasts, lesson cards, «Словарь капитана» (G) and the report-night banner. Observes the Game autoload only.
+## The M3 overlay every scene adds: the day's flow bar (real step names, lore names small — ADR-0012), the
+## "What next?" line over it (Goals, intent/04-guide-the-player.md), refusal toasts that name the goal removing them,
+## lesson cards, «Словарь капитана» (G) and the report-night banner. Observes the Game autoload only.
 class_name GameHud
 extends CanvasLayer
 
@@ -9,6 +10,10 @@ var _root: Control
 var _chips: Array[PanelContainer] = []
 var _toast: Label
 var _toast_t := 0.0
+var _toast_key := ""  ## the refusal on screen; its text is composed, so it is re-rendered on a language switch
+var _goal: Label
+var _goal_id := ""  ## the goal on the line now; a new one flashes the line
+var _goal_t := 0.0
 var _card: PanelContainer
 var _card_box: VBoxContainer
 var _queue: Array = []
@@ -27,28 +32,38 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	_build_flow()
+	_build_goal()
 	_toast = Hud.text("", 20, Hud.ASK)
+	_toast.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_toast.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_toast.offset_left = -500
 	_toast.offset_right = 500
-	_toast.offset_top = -130
+	_toast.offset_top = -134
+	_toast.offset_bottom = -108
 	_root.add_child(_toast)
 	_build_card()
 	_build_book()
 	_build_banner()
-	Game.flow_changed.connect(func(_s: int) -> void: _paint_flow())
+	Game.flow_changed.connect(func(_s: int) -> void: _paint_flow(); _paint_goal())
+	Game.log_changed.connect(_paint_goal)
+	Game.facts_changed.connect(_paint_goal)
 	Game.refused.connect(toast)
 	Game.lesson_met.connect(func(id: String, args: Array) -> void: show_lesson(id, args))
 	Game.report_event.connect(_on_report)
 	Locale.locale_changed.connect(func(_c: String) -> void: _relocale())
 	_paint_flow()
+	_paint_goal()
 
 
 func _process(delta: float) -> void:
 	if _toast_t > 0.0:
 		_toast_t -= delta
 		_toast.modulate.a = clampf(_toast_t, 0.0, 1.0)
+	if _goal_t > 0.0:  # a new goal glows brass for a moment, then settles
+		_goal_t -= delta
+		_goal.add_theme_color_override("font_color", Hud.TEXT.lerp(Hud.BRASS, clampf(_goal_t, 0.0, 1.0)))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -102,10 +117,57 @@ func _paint_flow() -> void:
 			Hud.BRASS if on else Hud.LINE, 2 if on else 1, 10))
 
 
+## A refusal of GameFlow (or any message key) and, for a refusal, the goal that removes it (LE-055).
 func toast(key: String) -> void:
-	_toast.text = key
-	_toast_t = 4.0
+	_toast_key = key
+	_render_toast()
+	_toast_t = 5.0
 	_toast.modulate.a = 1.0
+
+
+func _render_toast() -> void:
+	var text := tr(_toast_key)
+	if _toast_key.begins_with("FLOW_") and _toast_key != "FLOW_NO_SAME":
+		text += "\n" + tr("GOAL_INSTEAD") % tr(Goals.for_refusal(_toast_key)["hint_key"])
+	_toast.text = text
+
+
+func toast_text() -> String:
+	return _toast.text
+
+
+# ---------------------------------------------------------------- what next?
+
+func _build_goal() -> void:
+	_goal = Hud.text("", 17, Hud.TEXT)
+	_goal.name = "GoalLine"
+	_goal.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_goal.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_goal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_goal.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_goal.offset_left = -640
+	_goal.offset_right = 640
+	_goal.offset_top = -106
+	_goal.offset_bottom = -82
+	_goal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_goal)
+
+
+## The current goal's hint, re-read from the game whenever its state, day log or guard facts change.
+func _paint_goal() -> void:
+	var g := Game.goal()
+	_goal.text = tr("GOAL_NEXT") % tr(g["hint_key"])
+	if g["id"] != _goal_id:
+		_goal_id = g["id"]
+		_goal_t = 2.5
+
+
+func goal_id() -> String:
+	return _goal_id
+
+
+func goal_text() -> String:
+	return _goal.text
 
 
 # ---------------------------------------------------------------- lesson cards
@@ -257,6 +319,9 @@ func _render_banner() -> void:
 
 
 func _relocale() -> void:
+	_paint_goal()
+	if _toast_t > 0.0:
+		_render_toast()
 	if _card.visible and not _current.is_empty():
 		_render_card()
 	if _book.visible:

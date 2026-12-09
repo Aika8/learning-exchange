@@ -25,8 +25,13 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@storybook/addon-mcp": "11.0.3",
+    "@storybook/react-native-web-vite": "11.0.3",
     "@types/react": "~19.3.0",
-    "typescript": "~6.0.3"
+    "storybook": "11.0.3",
+    "typescript": "~6.0.3",
+    "vite": "8.4.2"
   },
   "scripts": {
     "start": "expo start",
@@ -35,7 +40,11 @@
     "web": "expo start --web",
     "gen:api": "npx -y openapi-typescript@7.13.0 ../../api/openapi.yaml -o src/api/schema.d.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --test test/*.test.mjs && tsc --noEmit"
+    "test": "node --test test/*.test.mjs && tsc --noEmit",
+    "storybook": "storybook dev -p 6006 --no-open",
+    "build-storybook": "storybook build -o storybook-static --quiet",
+    "visual": "npm run build-storybook && playwright test",
+    "visual:update": "npm run build-storybook && playwright test --update-snapshots"
   },
   "private": true
 }

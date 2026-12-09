@@ -1,6 +1,6 @@
 # 0040. Cut a torn last journal line aside on start; fail loudly on damage anywhere else
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-02
 - Pattern(s): Append-only log with tail recovery (write-ahead-log style), Adapter (the rule lives in the journal adapter)
 
