@@ -32,7 +32,7 @@ public class GenUiController {
     @PostMapping("/mobile/genui")
     public Screen ask(@RequestHeader(value = "Authorization", required = false) String authz, @RequestBody GenUiQuestion body) {
         String id = auth.accountId(authz);
-        if (body == null || body.question() == null || body.question().isBlank() || body.question().length() > 500) {
+        if (body == null || body.question() == null || body.question().isBlank() || body.question().codePointCount(0, body.question().length()) > 500) {
             throw new ApiController.BadRequest("question is required, at most 500 characters");
         }
         if (body.lang() != null && !List.of("ru", "en").contains(body.lang())) {
