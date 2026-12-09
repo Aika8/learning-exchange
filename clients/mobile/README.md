@@ -32,6 +32,12 @@ it knows nothing about the game. Design: `docs/design/` (tokens copied to `src/t
 - Pure helpers in `src/m2b.ts` (gap-warning rule, chart scaling, ×100 ratios, idempotency keys), tested in `test/m2b.test.mjs`.
   POSTs that create something (orders, stops, deposits, paper positions) send an `Idempotency-Key`.
 
+## Generated screens (ADR-0042)
+- `ask` («Спросить», from home) — a question in your own words → `POST /bff/mobile/genui` → a screen of known blocks
+  (summary, list, chart, button, text) filled by the server with your data. Unknown block types are skipped; buttons
+  only navigate to the screens listed in `src/genui.ts`. Pure rules in `src/genui.ts` (`test/genui.test.mjs`),
+  drawing in `src/components/GenUi.tsx`.
+
 ## Code map
 - `src/api/schema.d.ts` — generated from `api/openapi.yaml` (`npm run gen:api`); never edit.
 - `src/api/client.ts` (openapi-fetch + bearer token), `src/api/socket.ts` (WebSocket channels, auto-resubscribe).

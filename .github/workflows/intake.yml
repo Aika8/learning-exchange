@@ -1,5 +1,6 @@
 # Intake for the cloud backlog run (docs/backlog/README.md): code — not an agent — moves small, checkable items into
-# docs/backlog/QUEUE.md: the day's proposals (docs/backlog/proposals/), tech-debt notes (docs/backlog/tech-debt/) and
+# docs/backlog/QUEUE.md: every proposal the intake log has not decided on yet, whatever day its file is from — a
+# proposals PR merged days later is not lost — (docs/backlog/proposals/), tech-debt notes (docs/backlog/tech-debt/) and
 # open `tech-debt` issues, all in the proposal format; `kind: bug` is picked first. Up to 50 a day. What is not a small
 # checkable task is logged in docs/backlog/intake-log.md. Started after every automerge sweep that merged something,
 # when a tech-debt issue is opened or edited, and by cron as a fallback. Rules: scripts/backlog/backlog.py, `intake`.
@@ -11,10 +12,6 @@ on:
   schedule:
     - cron: '50 21 * * *'   # 21:50 UTC = 02:50 Almaty, after the analyst and user runs of the day
   workflow_dispatch:
-    inputs:
-      date:
-        description: 'Day of the proposals (YYYY-MM-DD, UTC); empty = today'
-        required: false
 
 permissions:
   contents: write
@@ -40,13 +37,9 @@ jobs:
       - name: Move proposals into the queue
         if: steps.pause.outputs.paused != 'true'
         env:
-          DAY: ${{ inputs.date }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Yesterday too: a proposals PR merged after this time yesterday is not lost.
-          if [ -n "$DAY" ]; then days="$DAY"; else days="$(date -u -d yesterday +%F) $(date -u +%F)"; fi
-          : > /tmp/accepted.txt
-          for d in $days; do python3 scripts/backlog/backlog.py intake --date "$d" --issues --accepted-out /tmp/accepted.txt; done
+          python3 scripts/backlog/backlog.py intake --date "$(date -u +%F)" --issues
           python3 scripts/backlog/backlog.py lint
       - name: Commit to main
         if: steps.pause.outputs.paused != 'true'

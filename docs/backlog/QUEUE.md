@@ -7597,3 +7597,545 @@ scenes.
 Why: `backend/application/src/main/java/application/ExchangeService.java:635-641` — the fail-stop check added by AUTO-20261205-1 is in `publish`, which runs after `Exchange.execute`. After a journal failure every later command is still applied to the in-memory engine, then throws. Until restart, balances and the order book show writes the caller was told failed, and a restart drops them. Found by AUTO-20261205-1, reviewer, 2026-12-07
 
 Add a private method that throws the same `IllegalStateException` when `journalFailure != null`. Call it at the start of `run`, `runAt` and the other paths that execute then publish (`placeOrder` annotate, fund fee charge, `setClock` before `sim.set`), before `execute`. Keep the check in `publish` as a backstop. Add one test to `JournalFailureStopsWritingTest`: after the failure, the 3rd deposit throws and `balances` still shows the balance from before it. The failed (2nd) batch itself stays applied in memory: that is the accepted trade-off of the task.
+
+### AUTO-20261208-1 — Assistant: a term is found by its abbreviation, its short name and its plural
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/main/java/app/bff/Catalogue.java`, `backend/app/src/main/java/app/assistant/CatalogueGlossary.java`, `backend/app/src/test/java/app/GlossaryShortNamesTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryShortNamesTest' --tests 'app.CatalogueTest' --tests 'app.GlossaryHasToolTermsTest' --tests 'app.AssistantGlossaryContractTest' --tests 'app.ChasmNameTest'`
+- expect: green; the new test finds through `CatalogueGlossary.find` the ids: «eps» → `eps`, «ytm» → `ytm`, «ter» → `fund-ter`, «ex dividend» → `ex-dividend`, «ипн» → `income-tax`, «стакан» → `order-book`, «депозит» → `deposit`, «налог» → `income-tax`, «дивиденды» → `dividend`, «облигации» → `bond`, «dividends» → `dividend`, «bonds» → `bond`, «etf» → `index-fund`; «lunch» is still not found
+- source: docs/backlog/proposals/2026-11-28-user.md#1
+- added: 2026-12-08
+
+Why: on 8091 «Что такое EPS?», «Что такое YTM?», «Что такое TER?», «Что такое ИПН?», «что такое ex-dividend», «Что такое стакан?», «Что такое депозит?», «Что такое налог?», «Что такое дивиденды?», «Что такое облигации?», «что такое ETF» all answered «Этого слова я пока не знаю — вот ваши цифры. …». `CatalogueGlossary` (constructor) keys only the full real/lore name and the name with the bracket removed, so «Прибыль на акцию (EPS)» is found as «прибыль на акцию» but never as «eps», and «Биржевой стакан» never as «стакан». The abbreviation is what a newcomer sees on screens.
+
+Read `CatalogueGlossary.java`, `Catalogue.java` and `GlossaryHasToolTermsTest.java` (how a test builds a `Catalogue`
+from the two yaml files) first. Two changes:
+1. `CatalogueGlossary` also keys the text inside each bracket of a name («(EPS)» → «eps», «(ex-dividend)» →
+   «ex dividend», «(TER)» → «ter», «(YTM)» → «ytm»), with the same `key()` and `putIfAbsent` as now.
+2. An optional field `also: { ru: [..], en: [..] }` per term in `glossary.yaml`: other spellings a person types.
+   `Catalogue.Term` gets a fifth component `List<String> also` (ru and en together, empty when absent; only
+   `Catalogue` constructs `Term`, and `BffController` maps it to its DTO field by field, so the BFF answers and the
+   contract do not change). `CatalogueGlossary` keys each of them. Add `also` only where the `expect` needs it:
+   `order-book` ru «стакан», en «book»; `deposit` ru «депозит», «вклад», en «deposit»; `income-tax` ru «налог», «ипн»,
+   en «tax»; `dividend` ru «дивиденды», en «dividends»; `bond` ru «облигации», en «bonds»; `index-fund` ru «etf»,
+   «индексные фонды», en «etf», «index funds». Use `putIfAbsent`, so a real or lore name always wins over an `also`.
+Do not change any `real`, `lore` or `definition` string, `TemplateAssistant`, or an existing test. Log in
+`DECISIONS.md`: «решено без Айки: short names in the glossary; options (a) an `also` list in glossary.yaml, (b)
+stemming in TemplateAssistant, (c) leave; chosen (a): explicit, no guessing, one file to edit; undo by deleting the
+`also` lines and the bracket keys».
+
+### AUTO-20261208-2 — Glossary: the words a newcomer meets on the first screen — share, base and reserve currency, market index, trade journal
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryHasFirstScreenTermsTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryHasFirstScreenTermsTest' --tests 'app.CatalogueTest' --tests 'app.GlossaryHasToolTermsTest' --tests 'app.ChasmNameTest'`
+- expect: green; the new test finds ids `share`, `base-currency`, `reserve-currency`, `market-index`, `trade-journal`, each with all six strings, and their ru lore names exactly as in the world bible: «Мастерская Кузни», «Искра», «Янтарь», «Индекс Семи Островов», «Летопись капитана»
+- source: docs/backlog/proposals/2026-11-28-user.md#2
+- added: 2026-12-08
+
+Why: the first thing the API and the apps show is `balance.SPARK 10000000`, `balance.SILK 1000` and instruments like `SILK-SPARK`; «Что такое SPARK?» and «Что такое акция?» answered «Этого слова я пока не знаю». Every glossary definition leans on «акция» (`eps`, `pe-ratio`, `dividend`, `insider-trades`) but «акция» itself has no entry; the game says «журнал сделок» (`AMB_BOOKS_3`, `TALK_CHRONICLER_DAY_3`) and «Индекс Семи Островов» with no entry either. `docs/lore/world-bible.md` §6 (the «В мире | В реальности» table) already gives all five lore names: искра ✦ = базовая валюта, янтарь ◆ = резервная валюта, мастерская Кузни = публичная компания, акция, Индекс Семи Островов = рыночный индекс, Летопись капитана = журнал сделок.
+
+Add five entries in the existing shape (`id`, `real`, `lore`, `definition`, ru and en), placed after `price-level`:
+- `share`: real «Акция» / «Share»; lore «Мастерская Кузни» / «a Forge workshop»; definition «Доля в компании: даёт
+  часть её прибыли (дивиденд) и голос; цена меняется каждый день.» / «A part of a company: it gets a share of the
+  profit (dividend) and a vote; the price changes every day.»
+- `base-currency`: real «Базовая валюта (SPARK)» / «Base currency (SPARK)»; lore «Искра» / «the Spark»; definition
+  «Деньги, в которых считаются цены и счёт; в мире игры — аналог тенге.» / «The money prices and the account are
+  counted in; in the game's world, like the tenge.»
+- `reserve-currency`: real «Резервная валюта (AMBER)» / «Reserve currency (AMBER)»; lore «Янтарь» / «Amber»;
+  definition «Валюта, которую принимают везде и в которой держат запасы; аналог доллара.» / «A currency accepted
+  everywhere and held as savings; like the US dollar.»
+- `market-index`: real «Рыночный индекс» / «Market index»; lore «Индекс Семи Островов» / «the Seven Isles Index»;
+  definition «Одно число, которое показывает, как в среднем идут цены многих акций.» / «One number that shows how the
+  prices of many shares move on average.»
+- `trade-journal`: real «Журнал сделок» / «Trade journal»; lore «Летопись капитана» / «the Captain's chronicle»;
+  definition «Запись каждой сделки: план, итог и урок, чтобы видеть свои ошибки.» / «A note of every trade: the plan,
+  the result and the lesson, so you can see your own mistakes.»
+With these names the assistant finds «искра», «spark» (the lore name), «базовая валюта», «янтарь», «amber». New test in the style of `GlossaryHasToolTermsTest` (copy its loading; do not edit it). Log
+the English lore names in `DECISIONS.md` as "lore draft, Aika reviews".
+
+### AUTO-20261208-3 — Assistant: «What are dividends?» is a term question
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/TermQuestionWhatAreTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test: `TemplateAssistant.termAsked("What are dividends?")` is «dividends», `termAsked("what are the bonds")` is «bonds», `termAsked("Что это такое — спред?")` is «спред»; «What are my fees?» is still answered from the numbers (not «I don't know that word»)
+- source: docs/backlog/proposals/2026-11-28-user.md#5
+- added: 2026-12-08
+
+Why: «What are dividends?» on 8091 got the plain numbers answer with no definition and no «I don't know that word» — the question was not recognised as a term question at all. `TERM_QUESTION` (`TemplateAssistant.java:23`) knows «what is», «what's», «what does», «explain», «meaning of», but not «what are», the natural English for a plural. «Что это такое — спред?» is the same gap in Russian.
+
+Add `what are|what're|что это такое` to the alternatives of `TERM_QUESTION` (not a bare «что это»: «Что это за
+заявка?» is not a term question; «что такое» keeps working). `termAsked` already strips a leading article and
+punctuation. The «about me» check (`ABOUT_ME`) already sends «What are my fees?» to the numbers; the test pins it.
+Finding the plural itself («dividends» → `dividend`) is the glossary's job (the first proposal above); here only the
+question shape. Do not change any existing test.
+
+### AUTO-20261208-4 — Game: Amber Cliff uses the glossary's words — «финансовая подушка», «the Quay garden», «a guild note»
+- status: todo
+- size: S
+- paths: `game3d/i18n/amber.csv`, `game3d/tools/test_amber_words.py`
+- verify: `python3 -m unittest discover -s game3d/tools -p 'test_*.py' && python3 game3d/tools/check_data.py`
+- expect: green; the new test finds «финансовая подушка» in ru `AMB_CAFE_3`, «Quay garden» in en `AMB_BANK_4`, «guild note» in en `AMB_MONSIEUR_2`; every `AMB_*` row still has fr, ru and en
+- source: docs/backlog/proposals/2026-11-28-user.md#6
+- added: 2026-12-08
+
+Why: the same idea gets a different name on each island, and a newcomer thinks it is a different idea. `AMB_CAFE_3` ru «Подушка безопасности!» while the glossary (`financial-cushion`), Mara (`HARBOUR_MARA`, AUTO-20261126-4) and the goals (`GOAL_BUY_PROVISIONS`) say «финансовая подушка». `AMB_BANK_4` en «we call it « the garden of the Pier »» while the glossary lore name of `deposit` is «the Quay garden» (ru «сад Причала» already matches). `AMB_MONSIEUR_2` en «An IOU?» while the glossary lore name of `bond` is «Guild note» (ru «Долговую расписку?» matches «Долговая расписка гильдии»).
+
+Change only these cells (keep fr as it is — the French is the island's voice, not a glossary term):
+- `AMB_CAFE_3` ru: «Финансовая подушка! Отец говорил: «сначала провизия, потом рейс».»
+- `AMB_BANK_4` en: «Ah! Compound interest. At home we call it « the Quay garden ».»
+- `AMB_MONSIEUR_2` en: «A guild note — an IOU?»
+New `game3d/tools/test_amber_words.py` in the style of `game3d/tools/test_mara_name.py` (stdlib `csv`, `unittest`):
+the three assertions, case-insensitive, and every `AMB_*` row has non-empty fr, ru, en. Log the copy in
+`DECISIONS.md` as "copy draft, Aika reviews".
+
+### AUTO-20261208-5 — Game: Amber Cliff's money-changer and sailor teach the market right
+- status: todo
+- size: S
+- paths: `game3d/i18n/amber.csv`, `game3d/tools/test_amber_market_words.py`
+- verify: `python3 -m unittest discover -s game3d/tools -p 'test_*.py' && python3 game3d/tools/check_data.py`
+- expect: green; the new test: ru `AMB_CHANGE_4` contains «дешевле», «дороже» and «Пропасть», en contains «lower», «higher» and «Chasm»; no language of `AMB_MARIN_1` says «больше, чем продавцов» / «more buyers than sellers» / «plus d'acheteurs que de vendeurs»
+- source: docs/backlog/proposals/2026-11-28-user.md#7
+- added: 2026-12-08
+
+Why: `AMB_CHANGE_4` «Покупаю по одной цене, продаю по другой. Разница — это спред.» — as a newcomer I could not tell which price is higher, so I did not see why the spread is a cost for me; and the lore name «Пропасть» (world bible: «у уличного менялы Пропасть шире, чем на Бирже») is missing next to the real term, against the rule «лорными словами с реальным в первый раз». `AMB_MARIN_1` «Сегодня покупателей больше, чем продавцов» teaches a classic mistake: every trade has exactly one buyer and one seller; what moves the price is that buyers are in more of a hurry and pay up.
+
+Change only these two rows, all three languages:
+- `AMB_CHANGE_4`: fr «J'achète moins cher et je revends plus cher. La différence, c'est l'écart — « le Gouffre »,
+  comme disent les marins.» ru «Покупаю дешевле, продаю дороже. Разница — это спред, моряки зовут её «Пропасть».»
+  en «I buy lower and sell higher. The difference is the spread — sailors call it « the Chasm ».»
+- `AMB_MARIN_1`: fr «Vous sentez le vent ? Aujourd'hui, les acheteurs sont plus pressés que les vendeurs : ils
+  paient plus cher.» ru «Чувствуете ветер? Сегодня покупатели торопятся больше продавцов: готовы платить дороже.»
+  en «Do you feel the wind? Today buyers are in more of a hurry than sellers: they will pay more.»
+Keep `AMB_MARIN_2` («Ветер — это поток заявок. Спрос и предложение…»). New `game3d/tools/test_amber_market_words.py`
+in the style of `test_mara_name.py`. Log the copy in `DECISIONS.md` as "copy draft, Aika reviews".
+
+### AUTO-20261208-6 — Glossary: «Финансовая пирамида» gets an entry, with the lore name «Золотой билет»
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryHasPyramidTermTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryHasPyramidTermTest' --tests 'app.CatalogueTest' --tests 'app.GlossaryHasToolTermsTest' --tests 'app.ChasmNameTest'`
+- expect: green; the new test finds id `pyramid-scheme` with all six strings, real ru «Финансовая пирамида», lore ru «Золотой билет»
+- source: docs/backlog/proposals/2026-12-02-user.md#1
+- added: 2026-12-08
+
+Why: the pyramid island's talks (`game3d/i18n/talk.csv:165-183`, `PYR_*`) show the scheme — «Каждый, кто поднялся, приводит двоих», «Билетами новичков, конечно! Пока новички идут.», «Удвоение к пятнице! Без риска!» — but never name it; `docs/lore/glossary.yaml` has no entry (grep «пирамид» → nothing), and on 8091 today «Что такое финансовая пирамида?» and «What is a Ponzi scheme?» answered «Этого слова я пока не знаю». `docs/lore/world-bible.md:71` lists «пирамиды» under the Вестники Окраины, act V (red flags). решено без Айки: the lore name; options (a) «Золотой билет» — the barker's own words (`PYR_BOOTH_1`), (b) «Лестница пирамиды» — clashes with «Лестница» = order book, (c) no lore name; chosen (a): the player hears it on the island and it does not collide with an existing lore word; undo by deleting the entry.
+
+Read `GlossaryHasToolTermsTest.java` (how a test builds a `Catalogue` from the two yaml files) first. Add one entry in
+the existing shape after the last term:
+- `id: pyramid-scheme`
+- `real: { ru: "Финансовая пирамида", en: "Pyramid (Ponzi) scheme" }`
+- `lore: { ru: "Золотой билет", en: "the Golden Ticket" }`
+- `definition: { ru: "Старым участникам платят деньгами новых, а не доходом от дела; рушится, когда новые кончаются.", en: "Old members are paid with new members' money, not with earnings; it falls when newcomers run out." }`
+
+New test `GlossaryHasPyramidTermTest`, modelled on `GlossaryHasToolTermsTest`: the id exists, all six strings are
+non-blank, real ru is «Финансовая пирамида», lore ru «Золотой билет». Do not change other entries or tests.
+
+### AUTO-20261208-7 — Pyramid island: the lesson «Золотой билет — по-настоящему это финансовая пирамида» in the catalogue, tied to the booth talk
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/lessons.gd`, `game3d/i18n/strings.csv`, `game3d/tests/unit/test_pyramid_lesson.gd`
+- verify: `make test-game3d`
+- expect: green; the new test finds `Lessons.ALL["PYRAMID"] == ["V", ["pyramid-scheme"]]`, `Lessons.after_talk("pyramid_booth") == "PYRAMID"`, `Lessons.after_talk("pyramid_crowd") == ""`, the rows `LESSON_PYRAMID`, `LESSON_PYRAMID_REAL`, `LESSON_PYRAMID_TEXT` in ru and en, and «пирамид» in ru `LESSON_PYRAMID_REAL`; `test_lessons_glossary.gd` stays green (needs the glossary entry of the proposal above)
+- source: docs/backlog/proposals/2026-12-02-user.md#2
+- added: 2026-12-08
+
+Why: every other lesson card says «Урок «%s» — по-настоящему это «%s»» (`CHR_LESSON`, strings.csv:131) and unlocks its terms in «Словарь капитана»; island talks unlock nothing (`grep -n 'Game.lesson(' game3d/scripts/*.gd` — only harbour spots, the hall, the voyage and the chronicle). On the pyramid island the captain thinks «Обещают доход без риска и не говорят, откуда он. Запомню эти слова.» (`PYR_BOOTH_4`) and then the talk just closes: the newcomer remembers the fairground, not the term. Depends on the glossary proposal above (the lesson's term must exist in `glossary.yaml`). The one-line call in `harbour.gd` is not in the queue's allowed paths; it is under «After the holiday».
+
+Read `lessons.gd`, `Game.lesson` (`game3d/scripts/game.gd`) and `test_lessons_glossary.gd` first.
+1. `Lessons.ALL`: add `"PYRAMID": ["V", ["pyramid-scheme"]]` (act V: red flags, world bible §4).
+2. `Lessons`: add `const AFTER_TALK := {"pyramid_booth": "PYRAMID"}` and `static func after_talk(talk_id: String) ->
+   String` returning the lesson id or "" — the data a scene reads when a talk is over (doc comment saying so).
+3. `strings.csv`, ru / en: `LESSON_PYRAMID` «Золотой билет» / «The Golden Ticket»; `LESSON_PYRAMID_REAL` «Финансовая
+   пирамида» / «Pyramid (Ponzi) scheme»; `LESSON_PYRAMID_TEXT` «Старым участникам платят билетами новых. Два знака:
+   доход «без риска» и молчание о том, откуда он. Когда новички кончаются, касса закрывается.» / «Old ticket holders
+   are paid with newcomers' tickets. Two signs: a return "with no risk" and silence about where it comes from. When
+   newcomers run out, the till shuts.» No `%s` in the text.
+4. Test: the catalogue entry, `after_talk`, the three keys in ru and en, `Lessons.terms("PYRAMID") == ["pyramid-scheme"]`.
+If `test_i18n_used_keys.gd` (or `game3d/tools/unused_keys.py`) flags the three new keys as unused, have it count keys
+built as `"LESSON_" + id` for every id of `Lessons.ALL` only if it does not already; otherwise leave it. Do not change
+the island's look, its talks, `talks.json` or any scene script.
+
+### AUTO-20261208-8 — Fund words: «СЧА» and «премия к СЧА» get glossary entries
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryHasFundTermsTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryHasFundTermsTest' --tests 'app.CatalogueTest' --tests 'app.GlossaryHasToolTermsTest' --tests 'app.ChasmNameTest'`
+- expect: green; the new test finds ids `nav` and `fund-premium`, each with all six strings, real ru «Стоимость чистых активов (СЧА)» and «Премия и дисконт к СЧА»
+- source: docs/backlog/proposals/2026-12-02-user.md#3
+- added: 2026-12-08
+
+Why: `GET /funds` returns `nav`, `navPerUnit`, `premiumBps` (IDX-SPARK today: NAV per unit 36.63, last price 35.76, premium −237 bps) and the mobile fund screen prints «Цена пая и СЧА», «СЧА на пай», «Премия к СЧА» (`clients/mobile/src/i18n/ru.json:482-490`; en «Unit price vs NAV», «NAV per unit», «Premium to NAV»). The abbreviation is never expanded next to the number, and on 8091 «Что такое СЧА?», «What is NAV?» and «Почему цена фонда ниже его стоимости?» answered «Этого слова я пока не знаю» / only my zero numbers. решено без Айки: lore names; options (a) words from Vetla's basket («Корзина Ветлы» is the index fund's lore name), (b) new words, (c) no lore name; chosen (a), so the two terms sit next to the fund they belong to; undo by deleting the two entries.
+
+Read `GlossaryHasToolTermsTest.java` first. Add two entries in the existing shape, after `fund-ter`:
+- `nav`: real «Стоимость чистых активов (СЧА)» / «Net asset value (NAV)»; lore «Вес корзины» / «the basket's worth»;
+  definition «Сколько стоит всё, что лежит в фонде, минус его долги; на один пай — СЧА на пай.» / «What everything in
+  the fund is worth, minus its debts; per unit, NAV per unit.»
+- `fund-premium`: real «Премия и дисконт к СЧА» / «Premium and discount to NAV»; lore «Наценка корзины» / «the
+  basket's markup»; definition «Насколько цена пая на бирже выше (премия) или ниже (дисконт) СЧА на пай.» / «How far
+  the unit's exchange price is above (premium) or below (discount) the NAV per unit.»
+New test like `GlossaryHasToolTermsTest` for the two ids. Do not touch the mobile files or other entries.
+
+### AUTO-20261208-9 — Words to the captain do not assume a man: «сынок» and «где ещё не был»
+- status: todo
+- size: S
+- paths: `game3d/i18n/talk.csv`, `game3d/i18n/strings.csv`, `game3d/tests/unit/test_neutral_address.gd`
+- verify: `make test-game3d`
+- expect: green; the new test fails before the fix and finds none of «сынок», «дочка», «не был», «не была», «son», «lad» in the ru / en text of any `PYR_*`, `TALK_*`, `AMB_*` or `GOAL_*` row; every `GOAL_*` row still has «пакетбот» / «packet boat» where it had it (`test_provisions_place_words.gd` stays green)
+- source: docs/backlog/proposals/2026-12-02-user.md#4
+- added: 2026-12-08
+
+Why: `docs/lore/world-bible.md:80` — «Молодой капитан (имя и внешность выбирает игрок)»: the player may be a woman. The sweeper says «Я мету эти билеты не первый раз, сынок.» / «…before, son.» (`game3d/i18n/talk.csv:179`, `PYR_SWEEPER_1`), and the goal after the first day says «…побывай на острове, где ещё не был.» (`strings.csv:338`, `GOAL_EXPLORE`). All the captain's own lines are already neutral (checked: none ends in a past-tense «-л»). In the same goal «пакетбот» is never explained — a newcomer does not know the word.
+
+Change only these two rows:
+- `PYR_SWEEPER_1` ru «Я мету эти билеты не первый раз, капитан. Ярмарки приходят и уходят.» / en «I've swept these
+  tickets before, captain. Fairs come and go.»
+- `GOAL_EXPLORE` ru «Сядь на пакетбот (рейсовый кораблик между островами) у причала и побывай на новом для тебя
+  острове.» / en «Take the packet boat (the ferry between the islands) by the pier and visit an island that is new to
+  you.»
+New GUT test: read `talk.csv`, `strings.csv` and `amber.csv` (ru and en columns) and assert the words of `expect` do not
+occur in the rows of those prefixes. Do not change `talks.json` or any other row.
+
+### AUTO-20261208-10 — Index island: the grandfather's «сложный процент» is about a fund, not a deposit
+- status: todo
+- size: S
+- paths: `game3d/i18n/talk.csv`, `game3d/tests/unit/test_index_words.gd`
+- verify: `make test-game3d`
+- expect: green; the new test fails before the fix and finds no «процент» / «interest» in ru / en `TALK_INDEX_GRANDPA_3`, and «рост на рост» / «growth on growth» in it
+- source: docs/backlog/proposals/2026-12-02-user.md#5
+- added: 2026-12-08
+
+Why: `game3d/i18n/talk.csv:156` `TALK_INDEX_GRANDPA_3` «Не спал ночами, но не продал. Вернулось через шесть лет. Сложный процент работает, пока его не трогаешь.» / «…Compound interest works while you leave it alone.» The player meets «сложный процент» in act I at the garden (`LESSON_GARDEN`, the deposit, `glossary.yaml` `deposit`); here it is said of the index basket, which pays no interest. As a newcomer I concluded the fund pays a rate like a deposit. The basket's growth compounds, but it is not interest and it is not promised.
+
+Change only that row: ru «Не спал ночами, но не продал. Вернулось через шесть лет. Рост на рост работает, пока его не
+трогаешь — но никто не обещал, что вернётся.» / en «I did not sleep, but I did not sell. It came back in six years.
+Growth on growth works while you leave it alone — but nobody promised it would come back.» (The second half keeps the
+line from reading as "never sell": it is a story, not a rule.) New GUT test reads `talk.csv` and checks `expect`. Do not
+touch `talks.json` or other rows.
+
+### AUTO-20261208-11 — Contract: every value of the server's public enums is a value the contract knows
+- status: todo
+- size: S
+- paths: `backend/app/src/test/java/app/EnumValuesContractTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.EnumValuesContractTest' --tests 'app.MistakesContractTest'`
+- expect: green; one test per pair below validates every Java constant against its schema; adding a throwaway constant to `TradingMistakes.Code` (checked locally, not committed) makes the test fail with the schema name and the value
+- source: docs/backlog/proposals/2026-12-06-analyst.md#1
+- added: 2026-12-08
+
+Why: LE-324 (#286, merged 2026-12-06) had to add `B8_SIZE_AFTER_STREAK` to `TradingMistakes.Code` (`backend/application/src/main/java/application/review/TradingMistakes.java:34-35`) **and** by hand to the `ReviewMistake.code` enum (`api/openapi.yaml:1448`); LE-300 did the same for B3/B9. Nothing checks the two lists stay equal: `MistakesContractTest` validates one live response, so a code the test does not happen to produce (B3, B8 streak, B9) can leave the contract and nobody notices until a generated client meets it. LE-174 covers only `engine.Rejection` → `Problem.code`. The same hand-kept copies exist for six more enums the REST adapter serialises by `name()`.
+
+New plain JUnit class in package `app` (no Spring, like the one LE-174 describes), using the existing static
+`ContractTest.assertValid(schemaName, json)` (`backend/app/src/test/java/app/ContractTest.java:165`). For each
+pair, loop over `Enum.values()` and validate:
+
+- `TradingMistakes.Code` → schema `ReviewMistake`, body `{"code":"<NAME>","instrument":"SILK-SPARK","at":0,"detail":""}`
+- `engine.OrderView.Status` → `OrderStatus`, body `"<NAME>"`
+- `engine.Conditional.Kind` → `ConditionalKind`; `engine.ConditionalView.State` → `ConditionalState`
+- `application.StatementProjection.Kind` → `StatementKind`; `application.economy.Funds.Kind` → `FundKind`
+- `application.AchievementsProjection.Id` → the `id` property of `Achievement` (build a valid `Achievement` object:
+  read its `required` list in `api/openapi.yaml` first and fill each with a valid value)
+
+If a pair turns out not to be a 1:1 mapping (the adapter renames a value), drop that pair and say so in the PR; do
+not change the contract or main code in this task — a real mismatch found is a new tech-debt note
+(`docs/backlog/tech-debt/`, `kind: bug`). Existing tests are not touched.
+
+### AUTO-20261208-12 — B8 win streak: tests pin the two rules review round 1 chose — a mixed sell order counts by its sum, and the run spans instruments
+- status: todo
+- size: S
+- paths: `backend/application/src/test/java/application/review/TradingMistakesStreakRulesTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.review.*'`
+- expect: green; (1) after `STREAK` winning round trips, one sell order of 20 filled 10 at a profit (+10 000) and 10 at a bigger loss (−20 000) ends the run, so a following jump in size is **not** reported as `B8_SIZE_AFTER_STREAK`; (2) the same order with the profit fill larger than the loss keeps the run, so the jump **is** reported; (3) `STREAK` wins split across `SILK-SPARK` and a second instrument still make a streak. Removing the `sales` map (counting per statement line, the undo DECISIONS.md names) makes (1) fail — checked locally, not committed
+- source: docs/backlog/proposals/2026-12-06-analyst.md#2
+- added: 2026-12-08
+
+Why: `DECISIONS.md` (LE-324, review round 1, lines 1106-1110) decided that "a sale is one sell order … a later fill can turn it from a win into a loss and end the run", and that the streak is "counted across instruments"; `TradingMistakesStreakTest` (`backend/application/src/test/java/application/review/TradingMistakesStreakTest.java:110`) checks only that equal profitable fills of one order count once. The mixed-sign case and the cross-instrument case — the two choices made without Aika — have no test, so a refactor can flip them silently.
+
+Copy the helpers of `TradingMistakesStreakTest` (`buy`, `sell`, `roundTrip`, `streakFindings`) into the new class (it
+is append-only, do not edit it). For the mixed order: `buy(now, 20, 10_000)`, then one SELL `OrderAccepted` of 20 at a
+limit that two `TradeExecuted` fill against two counterparties at 11 000 and 8 000 (case 1) or 13 000 and 9 000 (case
+2), then three earlier-size buys are already in the history from the round trips, so `buy(now, 40, 10_000)` is the
+jump. For the second instrument pick any other spot instrument from `engine.Instrument.ALL`. Main code is not touched.
+
+### AUTO-20261208-13 — 2D game: the order form checks the balance and the fee before it sends
+- status: todo
+- size: S
+- paths: `game/scripts/order_draft.gd`, `game/scripts/ladder.gd`, `game/tests/unit/test_order_draft_balance.gd`
+- verify: `make test-game`
+- expect: all GUT tests pass; the new test shows `OrderDraft.available_for("BUY", balances, "SILK", "SPARK")` is the SPARK `available`, `"SELL"` gives the SILK one, an asset with no row gives 0, an empty balance list gives -1 (unknown, no check); a draft with that `available` and `fee_bps = 10` returns `invalid_reason() == "balance"` for a limit buy whose notional fits but notional + fee does not
+- source: docs/backlog/proposals/2026-12-06-analyst.md#3
+- added: 2026-12-08
+
+Why: LE-042 added `OrderDraft.available`, `fee_bps` and the `"balance"` reason (`game/scripts/order_draft.gd:13-14,27-28`), but `game/scripts/ladder.gd` never sets them (it only sets instrument and scales, `ladder.gd:42-44`), so the check is dead code and the form sends over-balance orders. Tech-debt note `docs/backlog/tech-debt/2026-11-29-LE-042-1.md`, refused by the intake only for `kind: feature` (`docs/backlog/intake-log.md:65`). решено без Айки: does this change the 2D look; options (a) a new hint line, (b) reuse the result label with the existing `ERR_INSUFFICIENT_FUNDS` text, (c) leave it; chosen (b) because it adds no widget and no string and is `game/`, not `game3d/`; undo by deleting the lines added to `_on_submit`.
+
+In `order_draft.gd` add `static func available_for(side: String, balances: Array, base: String, quote: String) -> int`
+(balances as `/me` gives them: dictionaries with `asset` and `available`). In `ladder.gd` `_on_submit`, before
+`to_request()`: `_draft.available = OrderDraft.available_for(_draft.side, _details.get("balances", []), base, quote)`
+(the instrument's `base`/`quote` from `_ins`) and `_draft.fee_bps = int(_ins["feeBps"])`; if
+`_draft.invalid_reason() == "balance"`, set `_result.text = "ERR_INSUFFICIENT_FUNDS"` (the label translates it like
+`FORM_INVALID` today) and return without sending. Change nothing else on screen. Existing test files are untouched.
+
+### AUTO-20261208-14 — Web calendar: the rate is «Базовая ставка», as in the glossary, the mobile app and the «Реальный мир» tab
+- status: todo
+- size: S
+- paths: `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/policy-rate-word.test.ts`
+- verify: `cd clients/web && npm ci && npm test`
+- expect: green; the new test: ru `macro.policyRate` is «Базовая ставка»; no value anywhere in web `ru.json` contains «Ключев» (case-insensitive)
+- source: docs/backlog/proposals/2026-12-06-user.md#1
+- added: 2026-12-08
+
+Why: the web «Экономический календарь» tab opens with «Ключевая ставка 16%» (`clients/web/src/i18n/ru.json:338`, `macro.policyRate`), and two tabs to the right «Реальный мир» says «Базовая ставка, National Bank of Kazakhstan (sample): 16,5%» (`real.baseRate`, `:394`). As a newcomer I read two rates and wonder which one the bank sets. The glossary term `policy-rate` is «Базовая ставка» (`docs/lore/glossary.yaml:58`) and the mobile app uses it (`clients/mobile/src/i18n/ru.json:351`). en is already "Policy rate" in both clients.
+
+Change only the ru value of `macro.policyRate` in `clients/web/src/i18n/ru.json` to «Базовая ставка». Then search the
+web ru file for any other «Ключев…» and replace it the same way (today there is none). Add the new vitest file
+`clients/web/src/i18n/policy-rate-word.test.ts` that imports `./ru.json`, asserts the value, and walks every string
+value asserting none matches `/ключев/i`. Do not touch en, the mobile app or the glossary. Do not edit existing tests.
+
+### AUTO-20261208-15 — Web and mobile bonds: say that time is compressed, so a bond «years» away matures within a day
+- status: todo
+- size: S
+- paths: `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/web/src/i18n/bonds-time-words.test.ts`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/bonds-time-words.test.mjs`
+- verify: `cd clients/web && npm ci && npm test && cd ../mobile && npm ci && npm test`
+- expect: green; the new tests: web `bonds.hint` and mobile `bonds.hint` contain «сжат» (ru) and "compressed" (en), and «год» / "year"
+- source: docs/backlog/proposals/2026-12-06-user.md#2
+- added: 2026-12-08
+
+Why: on the web «Облигации» tab, HBND-SPARK shows «Погашение 07.12.2026, 11:34» — tomorrow — next to «Модиф. дюрация 2,41 г.» and «Купонов выплачено / осталось 0 / 12» (12 quarterly coupons = three years). A newcomer reads that as an error: how can three years of coupons fit before tomorrow? The server's clock makes a simulated year about six hours (`/savings` product `dayMillis` 60000 × 365), but the bonds hint (`clients/web/src/i18n/ru.json:377`, `bonds.hint`; mobile `clients/mobile/src/i18n/ru.json:402`) never says so.
+
+Append one sentence to the end of `bonds.hint` in all four files (keep the sentences already there, keep the mobile
+`{{duration}}` placeholder):
+ru «Время здесь сжато: год симуляции проходит за несколько часов, поэтому погашение через «годы» наступает уже скоро,
+а дюрация и купоны считаются в годах симуляции.»
+en «Time is compressed here: a simulated year passes in a few hours, so a bond «years» from maturity repays soon, and
+duration and coupons count simulated years.»
+No number of hours in the text (the clock speed may change). New tests: a vitest file in `clients/web/src/i18n/` and a
+`node --test` file in `clients/mobile/test/` (read the json with `fs` like the other `.mjs` tests). Log in
+`DECISIONS.md` as "copy draft, Aika reviews". Do not edit existing tests.
+
+### AUTO-20261208-16 — Web calendar: a planned coupon is not shown under «Факт»
+- status: todo
+- size: S
+- paths: `clients/web/src/calendar-cells.ts`, `clients/web/src/calendar-cells.test.ts`, `clients/web/src/components/Calendar.tsx`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`
+- verify: `cd clients/web && npm ci && npm test`
+- expect: green; the new test: for an entry with `done: false` and `actual: 3250` the «Факт» cell is «—» and the «Консенсус» cell says «по условиям: 32,50» (en "set in advance: 32.50"); for `done: true` the actual shows as today
+- source: docs/backlog/proposals/2026-12-06-user.md#3
+- added: 2026-12-08
+
+Why: the web «Экономический календарь» (`clients/web/src/components/Calendar.tsx:85`) shows «06.12.2026, 18:53 · Купон · HBND-SPARK · запланировано · — · — · 32,50» — the amount sits under «Факт» while the status says the event has not happened. «Факт» (`calendar.actual`, `clients/web/src/i18n/ru.json:356`) means "what came out"; a newcomer thinks the coupon was already paid, or that a fact can exist before the event.
+
+решено без Айки: where to show a known amount of a planned event; options (a) under «Консенсус» with «по условиям:»,
+(b) keep it under «Факт» with a note, (c) hide it until done. Chosen (a): the amount is known in advance by the bond's
+terms, so it belongs with what is expected, and nothing is hidden; undo by reverting the commit.
+
+Move `valueText` out of `Calendar.tsx` into a new pure module `clients/web/src/calendar-cells.ts` and add
+`cells(e, locale, t)` returning `{previous, consensus, actual}` strings: when `!e.done && e.actual != null` and
+`e.consensus == null`, `consensus` is `t('calendar.knownInAdvance', { v })` and `actual` is «—»; otherwise as now.
+New keys `calendar.knownInAdvance`: ru «по условиям: {{v}}», en «set in advance: {{v}}». `Calendar.tsx` renders the
+three cells from `cells(...)`. Test with a stub `t`. Do not change the contract or the server. Do not edit existing
+tests.
+
+### AUTO-20261208-17 — Web «Реальный мир»: the source and the bank are named in Russian, and past «upcoming» dates say which day they were upcoming on
+- status: todo
+- size: S
+- paths: `clients/web/src/components/RealWorldPanel.tsx`, `clients/web/src/real-world-words.ts`, `clients/web/src/real-world-words.test.ts`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`
+- verify: `cd clients/web && npm ci && npm test`
+- expect: green; the new test: `sourceLabel({id:'static-sample', name:'Recorded sample…'}, t)` gives the i18n text, an unknown id gives `name`; ru `real.upcoming` contains `{{date}}`
+- source: docs/backlog/proposals/2026-12-06-user.md#4
+- added: 2026-12-08
+
+Why: in Russian the tab reads «USD/KZT · 524,31 KZT · 13.11.2026, 12:00 · Recorded sample (illustrative values, not official)» and «Базовая ставка, National Bank of Kazakhstan (sample): 16,5%»: the server's English `source.name` and `baseRate.bank` are printed as they are (`RealWorldPanel.tsx:15`, `:93`). And it says «Решения: … | Ближайшие: 27.11.2026, 15.01.2027» on 6 December — «ближайшие» on a date already past, because the sample is from 13.11 (`real.upcoming`, `clients/web/src/i18n/ru.json:396`).
+
+решено без Айки: localise the names in the client or the server; options (a) client i18n by `source.id`, falling back to
+`name`, (b) the server answers by `Accept-Language`, (c) leave English. Chosen (a): no contract change, one file of
+words, unknown sources still show their own name; undo by reverting.
+
+New pure module `real-world-words.ts`: `sourceLabel(s, t)` → `t('real.sourceName.' + s.id)` if that key exists
+(`i18n.exists`, pass it in), else `s.name`; `bankLabel(baseRate, t)` → `t('real.sampleBank')` when
+`baseRate.source.id === 'static-sample'`, else `baseRate.bank`. Keys: `real.sourceName.static-sample` ru «Записанный
+образец (числа примерные, не официальные)», en «Recorded sample (illustrative values, not official)»;
+`real.sampleBank` ru «Национальный банк Казахстана (образец)», en «National Bank of Kazakhstan (sample)»;
+`real.upcoming` ru «Следующие решения на {{date}}», en «Next decisions as of {{date}}», with `date` =
+`baseRate.asOf` as a date. Use them in `RealWorldPanel.tsx`. Do not edit existing tests.
+
+### AUTO-20261208-18 — Mobile «Реальный мир»: the same source name in Russian, and upcoming decisions say on which day they were upcoming
+- status: todo
+- size: S
+- paths: `clients/mobile/src/app/real.tsx`, `clients/mobile/src/real-words.ts`, `clients/mobile/test/real-words.test.mjs`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test: `sourceLabel({id:'static-sample', name:'Recorded sample…'}, t, exists)` gives the i18n text, an unknown id gives `name`; ru `real.upcoming` contains `{{asOf}}` and `{{dates}}`
+- source: docs/backlog/proposals/2026-12-06-user.md#5
+- added: 2026-12-08
+
+Why: the mobile screen prints `q.source.name` and `base.source.name` as they come from the server (`clients/mobile/src/app/real.tsx:63`, `:76`): «Источник: Recorded sample (illustrative values, not official) · …» in a Russian app; and «Следующие решения: 27.11.2026, 15.01.2027» (`real.upcoming`, `clients/mobile/src/i18n/ru.json:419`) reads as the future on 6 December, though the sample is from 13 November.
+
+Same decision as the web proposal above (client i18n by `source.id`, fallback to `name`). New pure module
+`clients/mobile/src/real-words.ts` with `sourceLabel(source, t, exists)`; keys `real.sourceName.static-sample` (same ru
+and en text as the web) and `real.upcoming` ru «Следующие решения на {{asOf}}: {{dates}}», en «Next decisions as of
+{{asOf}}: {{dates}}» (`asOf` = `base.asOf` as a date). Use them in `real.tsx`. Do not edit existing tests.
+
+### AUTO-20261208-19 — Web companies: the same words as the glossary and the mobile app, and one line that explains EPS, P/E and the ex-date
+- status: todo
+- size: S
+- paths: `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/web/src/components/Companies.tsx`, `clients/web/src/i18n/company-words.test.ts`
+- verify: `cd clients/web && npm ci && npm test`
+- expect: green; the new test: ru `companies.epsTtm` is «EPS (12 мес.)», ru `companies.recordDate` is «Дата реестра», ru `companies.exDate` is «Дата отсечки»; ru and en `companies.hint` exist and contain «EPS», «P/E» and «отсечк» / "ex-date"
+- source: docs/backlog/proposals/2026-12-06-user.md#6
+- added: 2026-12-08
+
+Why: the web «Компании» tab shows «EPS (TTM) — P/E — Долг / прибыль — Дивидендная доходность» and a dividends table «Дата отсечки · Дата фиксации · Дата выплаты» with no line that says what any of them is (`Companies.tsx` has hints only for "no report" / "no consensus"). «TTM» is an English abbreviation in a Russian screen; the mobile app already says «EPS (12 мес.)» (`clients/mobile/src/i18n/ru.json:300`) and «Дата реестра» (`:337`) where the web says «Дата фиксации» (`clients/web/src/i18n/ru.json:334`) — the same date, two names.
+
+Set ru `companies.epsTtm` «EPS (12 мес.)», ru `companies.recordDate` «Дата реестра» (en stays "EPS (TTM)", "Record
+date"). Add `companies.hint` and show it as `<p className="hint">` under the key-numbers table:
+ru «EPS — прибыль на акцию за последние 12 месяцев. P/E — цена ÷ EPS: сколько лет прибыли стоит акция. Дата
+отсечки — кто владеет акцией на эту дату, получит дивиденд; цена обычно падает примерно на его размер.»
+en «EPS — earnings per share over the last 12 months. P/E — price ÷ EPS: how many years of profit the share costs.
+Ex-date — whoever holds the share on that date gets the dividend; the price usually drops by about that much.»
+(The words follow `docs/lore/glossary.yaml` `eps`, `pe-ratio`, `ex-dividend`.) Log in `DECISIONS.md` as "copy draft,
+Aika reviews". Do not edit existing tests.
+
+### AUTO-20261208-20 — Mobile company screen: the ex-date says «Дата отсечки», as the glossary and the web
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/test/ex-date-word.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test: mobile ru `company.exDate` (the table header at `ru.json:329`) is «Дата отсечки», and the chart marker `chart.exDate` at `:286` begins «Дата отсечки»
+- source: docs/backlog/proposals/2026-12-06-user.md#7
+- added: 2026-12-08
+
+Why: the glossary names the term «Дата отсечки (ex-dividend)» (`docs/lore/glossary.yaml:90`), the web says «Дата отсечки» (`clients/web/src/i18n/ru.json:326`), but the mobile company screen says «Экс-дата» (`clients/mobile/src/i18n/ru.json:329`) and the chart marker `chart.exDate` «Экс-дивидендная дата {{date}}: …» (`:286`). A newcomer who looked the word up in the glossary does not find «экс-дата» there.
+
+Change the ru value at `:329` to «Дата отсечки» and the start of the ru marker at `:286` to «Дата отсечки {{date}}: …»
+(keep the rest of the sentence and its placeholders). en stays. Find the exact key paths in the file first (the
+numbers are today's lines). New `node --test` file reads the json with `fs`. Do not edit existing tests.
+
+### AUTO-20261208-21 — Web assistant: the intro says it also explains words, and «ЦБ» is spelled out
+- status: todo
+- size: S
+- paths: `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/web/src/i18n/assistant-intro-words.test.ts`
+- verify: `cd clients/web && npm ci && npm test`
+- expect: green; the new test: ru `assistant.intro` contains «что значит слово» and does not contain «ЦБ»; en `assistant.intro` contains "what a word means"
+- source: docs/backlog/proposals/2026-12-06-user.md#8
+- added: 2026-12-08
+
+Why: the web «Помощник» panel says «Спросите о своих цифрах: выписка, позиции, журнал, отчёты и ЦБ.» (`clients/web/src/i18n/ru.json:492`). «ЦБ» reads as «ценные бумаги» as easily as «Центробанк» (en says "the central bank"), and the panel never says I may ask what a word means, though the server answers «Что такое спред?» from the glossary. AUTO-20261201-16 fixes the mobile intro and says «do not touch the web client's assistant panel»; this is the web half.
+
+Set ru `assistant.intro` «Спросите о своих цифрах (выписка, позиции, журнал, отчёты, решения Нацбанка) или что значит
+слово, например «Что такое спред?». Помощник объясняет, а не советует.» and en «Ask about your own numbers (statement,
+positions, journal, reports, the central bank's decisions) or what a word means, like «What is a spread?». It
+explains, it does not advise.» New vitest file. Log in `DECISIONS.md` as "copy draft, Aika reviews". Do not edit
+existing tests.
+
+### AUTO-20261209-1 — The doc comment of TemplateAssistant.singulars is attached again, and a test keeps every engine and application doc comment on its declaration
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/arch/DocCommentsAttachedTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.arch.DocCommentsAttachedTest'`
+- expect: green; and `javac -Xlint:dangling-doc-comments -proc:none -d /tmp/dd $(find backend/engine/src/main/java backend/application/src/main/java -name '*.java') 2>&1 | grep -c dangling-doc-comments` prints `0` (on main today it prints `1`)
+- source: docs/backlog/proposals/2026-12-07-analyst.md#1
+- added: 2026-12-09
+
+Why: AUTO-20261202-7 (#310, merged 2026-12-07) put `/** … the letters after which … */ private static final String AFTER_VELAR_OR_HUSHING` between the `singulars` Javadoc and the method (`backend/application/src/main/java/application/assistant/TemplateAssistant.java:100-111`). The method's comment («singular forms to try … A crude rule on purpose») now documents nothing — javac 25 says `TemplateAssistant.java:100: warning: [dangling-doc-comments] documentation comment is not attached to any declaration`. It is the only such warning in `backend/engine` + `backend/application`, so a check costs nothing today; the same slip on a class would silently detach a `Pattern: … See docs/adr/…` comment that CLAUDE.md requires on the type.
+
+1. In `TemplateAssistant.java` move the two lines of `AFTER_VELAR_OR_HUSHING` (its one-line Javadoc and the constant) above the
+   `/** AUTO-20261201-3: singular forms to try …` block, so that block sits directly on `static List<String> singulars`.
+   Change no text and no behaviour.
+2. New test `application.arch.DocCommentsAttachedTest` (JUnit 5, no new dependency): find the repository root by walking up
+   from `System.getProperty("user.dir")` to the directory that holds `settings.gradle`; collect every `.java` file under
+   `backend/engine/src/main/java` and `backend/application/src/main/java`; compile them with
+   `javax.tools.ToolProvider.getSystemJavaCompiler()` and options `-Xlint:dangling-doc-comments -proc:none -d <a @TempDir>`
+   into a `DiagnosticCollector`; assert that no diagnostic has code `compiler.warn.dangling.doc.comment`, and make the
+   failure message list each `file:line`. Also assert the compile task returned `true` and that more than 50 files were
+   compiled (so a wrong root cannot pass empty). `backend/app` and `backend/bots` are not included (they need Spring and
+   SnakeYAML on the classpath); say so in the test's class comment.
+3. Check the test fails before step 1 (one finding at `TemplateAssistant.java:100`) and passes after it. Edit no existing test.
+
+### AUTO-20261209-2 — Journal note: «why» counts characters as the contract does, so 141 emoji are not refused as «longer than 280»
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/web/ApiController.java`, `backend/app/src/test/java/app/TradeNoteWhyLengthTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.TradeNoteWhyLengthTest'`
+- expect: green; a `why` of 141 «😀» (282 UTF-16 units, 141 characters) is placed (201), 281 «я» is refused (400 `BAD_REQUEST`), 280 «я» is placed
+- source: docs/backlog/proposals/2026-12-07-analyst.md#2
+- added: 2026-12-09
+- priority: bug
+
+Why: the contract says `TradeNote.why: { maxLength: 280 }` (`api/openapi.yaml:1394`); JSON Schema's `maxLength` counts characters (code points). The server checks `n.why().length() > 280` (`backend/app/src/main/java/app/web/ApiController.java:112`), which counts UTF-16 units, so every emoji counts twice: a note the contract allows, written on a phone with emoji, gets `400 journal.why is at most 280 characters`. The contract is the source of truth (CLAUDE.md: contract first), so the server moves, not the contract.
+
+Read `ApiController.place` and `backend/app/src/test/java/app/M2cContractTest.java` (how it logs in, deposits and places an
+order with a `journal`) first. Change only the check: `n.why().codePointCount(0, n.why().length()) > 280`; keep the message.
+New test `app.TradeNoteWhyLengthTest` as its own `@SpringBootTest(webEnvironment = RANDOM_PORT, properties =
+{"exchange.journal=memory", "exchange.bots-enabled=false"})`, extending `ContractTest` like `M2cContractTest` does (do not edit
+`ContractTest`): log in, deposit, then `POST /orders` a small LIMIT BUY with `journal.why` = 280 × «я» → 201, 281 × «я» → 400
+`Problem`, 141 × «😀» → 201. Show the emoji case fails before the change. Clients are not touched (their input limits are
+UTF-16 and stricter, which stays safe). Edit no existing test.
+
+### AUTO-20261209-3 — Noise bot: a test pins its four promises — silent at activity 0, quantity within 1..maxQty, limit prices near the reference and never below 1, market orders priced 0
+- status: todo
+- size: S
+- paths: `backend/bots/src/test/java/bots/NoiseTest.java`
+- verify: `./gradlew :backend:bots:test --tests 'bots.NoiseTest'`
+- expect: green; five tests, each with a fixed `Random` seed or a loop over seeds 0..999
+- source: docs/backlog/proposals/2026-12-07-analyst.md#3
+- added: 2026-12-09
+
+Why: `Noise` (`backend/bots/src/main/java/bots/Noise.java:17-31`) runs on all seven markets of `bots.yaml` (lines 25, 61, 80, 111, 126, 142, 161) — the most-used strategy — and is the only strategy with no test of its own: `BotsTest` covers the market maker, `M2bBotsTest` momentum, mean reversion, index investor and fundamentalist (`grep -rn "Noise" backend/bots/src/test` finds nothing). Its rules are easy to break unseen: the limit offset `random.nextInt(30) - 10` (−10..19 minor units, buys below and sells above the reference on average), the fallback to `fairValue` when there is no last price, and the floor `Math.max(1, price)`.
+
+New file only; do not change `Noise.java` or any existing test. Build the `MarketView` with the 12-argument constructor as
+`M2bBotsTest.view` does (copy the helper into the new test). Tests: (1) `activity 0.0` → `decide` returns an empty list for
+seeds 0..999; (2) `activity 1.0`, `maxQty 6` → every `Intent.Place` has `1 ≤ qty ≤ 6` over seeds 0..999; (3) `marketShare 1.0`
+→ every order is `MARKET` with price 0; (4) `marketShare 0.0`, last price 10 000 → every order is `LIMIT`, a BUY priced in
+9 981..10 010 and a SELL in 9 990..10 019; with last price `null` and fair value 10 000 the same bands hold (the fallback);
+(5) last price 5, `marketShare 0.0` → no limit price is below 1. If a band in (4) does not match the code, the test follows
+the code and the PR says so in one line — the test pins today's behaviour, it does not change it.
+
+### AUTO-20261209-4 — Assistant: «What is all this?» and «Что значит всё это?» are ordinary questions, not unknown words
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/LeadingFillerPhraseTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test shows «What is all this?», «What's all that about?» and «Что значит всё это?» with the glossary give the same answer as `new TemplateAssistant()` (no «I don't know that word» / «Этого слова я пока не знаю»), while «What is a thingamajig?» still gets the unknown-word line and «Что такое все сделки?» is not made ordinary by the change (it still goes through the glossary as before); the new test fails on `main` for the three phrases
+- source: docs/backlog/proposals/2026-12-08-analyst.md#1
+- added: 2026-12-09
+- priority: bug
+
+Why: AUTO-20261202-5 (#308, merged 2026-12-07) let filler words follow a pronoun phrase (`TemplateAssistant.java:71-76`: `NOT_A_TERM` = pronoun/demonstrative, one optional word, then up to three of `FILLER_WORDS`), but a filler **before** the pronoun is still a term: on `main` `termAsked("What is all this?")` = `all this` and `looksLikeATerm("all this")` = true; the same for `всё это` (checked by calling both static methods on the compiled classes). So the most common English form of the question issue #261 is about still gets «I don't know that word yet».
+
+Read `TemplateAssistant.java` around `NOT_A_TERM_WORDS`, `FILLER_WORDS`, `NOT_A_TERM` and `looksLikeATerm`, and
+`PronounPhraseTest.java` (the test of #308) for the style. Change `NOT_A_TERM` so that an optional leading
+`all|всё|все` may stand before one of `NOT_A_TERM_WORDS`: `^(?:(?:all|всё|все)\s+)?(?:NOT_A_TERM_WORDS)…` with the
+rest of the pattern unchanged. Only a pronoun or demonstrative may follow the leading filler, so «все сделки» stays a
+phrase the glossary is asked about. Update the Javadoc above `NOT_A_TERM_WORDS` with one sentence naming this task.
+Add the new test file (do not edit `PronounPhraseTest`, it is append-only): use `TemplateDefinitionTest.GLOSSARY` and
+`TemplateDefinitionTest.FACTS` as `PronounPhraseTest` does. Do not touch `singulars` or the glossary.
+
+### AUTO-20261209-5 — docs/STATUS.md lists ADR-0040 and ADR-0041 as Proposed, so the ADR index check passes again
+- status: todo
+- size: S
+- paths: `docs/STATUS.md`
+- verify: `python3 scripts/docs/check_adr_index.py`
+- expect: exit 0 and «agree» (on `main` today it prints `STATUS.md: 'Proposed' in 'ADRs (all)' lacks 0040`, the same for 0041, and exits 1)
+- source: docs/backlog/proposals/2026-12-08-analyst.md#2
+- added: 2026-12-09
+
+Why: `docs/adr/0040-journal-torn-tail.md:3` and `docs/adr/0041-bots-dawn-liquidity.md:3` say `Status: Proposed`, but `docs/STATUS.md:139` still reads `Proposed: 0029–0032, 0034–0039.` The checker LE-047 wrote for exactly this drift is not run by `make test` (open issue #188, Makefile is Aika's), so nobody saw it fail.
+
+Change only the `Proposed:` line under `## ADRs (all)` in `docs/STATUS.md` to `Proposed: 0029–0032, 0034–0041.`
+Do not change the status of any ADR here: accepting 0040/0041 is in issues #287/#290 and touches `docs/adr/`, which
+is Aika's call after the holiday. If by the time this runs either ADR is `Accepted`, move its number to the
+`Accepted:` line instead — the checker is the judge.
+
+### AUTO-20261209-6 — The `Pattern:` comments report is regenerated, since FileJournal now cites ADR-0040 too
+- status: todo
+- size: S
+- paths: `docs/backlog/reports/pattern-comments.md`
+- verify: `python3 scripts/docs/pattern_comments.py >/dev/null && git diff --exit-code docs/backlog/reports/pattern-comments.md`
+- expect: after the task's commit the command exits 0 (the committed report equals a fresh run); before it, the diff shows rows 1 and 2 (`FileJournal`) gaining `0005, 0040` in «ADRs cited»
+- source: docs/backlog/proposals/2026-12-08-analyst.md#3
+- added: 2026-12-09
+
+Why: `docs/backlog/reports/pattern-comments.md` says «Do not edit by hand; rerun the script», but it was generated before LE-398 added ADR-0040 to `FileJournal`'s doc comment (`backend/app/src/main/java/app/journal/FileJournal.java`), so the committed report is stale: a fresh run differs in the two `FileJournal` rows.
+
+Run `python3 scripts/docs/pattern_comments.py` from the repository root and commit the file it writes. Change nothing
+else; if the fresh report shows other differences, commit them too (the script is deterministic) and list them in
+the PR description.

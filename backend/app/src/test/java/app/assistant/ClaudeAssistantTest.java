@@ -29,7 +29,7 @@ class ClaudeAssistantTest {
     ClaudeAssistant with(int status, String reply) {
         return new ClaudeAssistant((uri, headers, body) -> {
             sent.add(new Sent(uri, headers, body));
-            return new ClaudeAssistant.Transport.Response(status, reply);
+            return new AnthropicMessages.Transport.Response(status, reply);
         }, "https://fake.local/", "test-key", "claude-haiku-5-5", 400, json);
     }
 

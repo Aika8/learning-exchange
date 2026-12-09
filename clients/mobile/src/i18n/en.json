@@ -34,7 +34,8 @@
     "review": "Session review",
     "assistant": "Assistant",
     "achievements": "Achievements",
-    "plan": "My plan"
+    "plan": "My plan",
+    "ask": "Ask"
   },
   "instrument": {
     "kind": "Practice instrument",
@@ -588,5 +589,37 @@
     "title": "Glossary",
     "search": "Search",
     "empty": "Nothing found."
+  },
+  "ask": {
+    "title": "Ask",
+    "intro": "Ask in your own words and the app builds a screen from your data. The server computes the numbers, not the model; this is not investment advice.",
+    "placeholder": "For example: which coupons will I get this month?",
+    "send": "Show",
+    "thinking": "Building the screen…",
+    "empty": "Nothing yet",
+    "qty": "{{count}} pcs",
+    "days": "{{count}} bank days",
+    "side": {
+      "BUY": "Buy",
+      "SELL": "Sell"
+    },
+    "origin": {
+      "CLAUDE": "Screen laid out by {{model}}, data is yours",
+      "RULES": "Screen built from keywords",
+      "TEXT": "Text answer"
+    },
+    "fallback": {
+      "NO_PLAN": "the model offered no screen",
+      "INVALID_PLAN": "the model’s screen failed the check",
+      "MODEL_ERROR": "the model did not answer",
+      "ADVICE_QUESTION": "a request for advice gets only an explanation of your numbers",
+      "ADVICE_TEXT": "the model’s text looked like advice and was dropped"
+    },
+    "q": {
+      "coupons": "Which coupons will I get this month?",
+      "balance": "How much cash do I have?",
+      "trades": "My recent trades"
+    },
+    "price": "price {{price}}"
   }
 }
