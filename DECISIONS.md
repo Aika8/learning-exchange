@@ -1155,6 +1155,12 @@ Build and CI
   five bank days and only fixing the comment. `SessionMistakes` does not call `missingPlan` yet, so it is untouched;
   whoever wires B3 into `/session-review` passes `TradingMistakes.planWindow(dayMillis)`. «решено без Айки —
   отменяется так: callers use the four-argument `missingPlan` again (one line each)».
+- AUTO-20261209-2: `TradeNoteWhyLengthTest` adds `exchange.economy-seed=10` to the properties the task named. With
+  exactly `{journal=memory, bots-enabled=false}` Spring reuses the context of `MistakesContractTest` (and other
+  contract tests), and the note test's resting SILK-SPARK bids broke their inherited M2a check. A distinct property
+  gives it its own context, as `M2cContractTest` does with seed 8. The inherited checks run first
+  (`MethodOrderer.MethodName`, test named `z…`). «решено без Айки — отменяется так: drop the seed property and
+  cancel the two placed orders at the end of the test instead».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
