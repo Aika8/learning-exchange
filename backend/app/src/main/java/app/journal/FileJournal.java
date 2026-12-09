@@ -25,6 +25,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.core.JacksonException;
@@ -54,6 +55,8 @@ public final class FileJournal implements Journal {
     private final Clock clock;
     private final JsonMapper json = JsonMapper.builder().addMixIn(Event.class, EventMixin.class).build();
     private final Opener opener;
+    /** One event as one journal line, without the line break; tests pass one that fails mid-batch. */
+    private final Function<Event, String> encode;
     private OutputStream raw;
     private BufferedWriter out;
     /** Set on the first open and never cleared: a dropped writer still means this instance is the live writer. */
@@ -73,17 +76,36 @@ public final class FileJournal implements Journal {
 
     /** {@code clock} only names the {@code .torn-*} file; tests pass a fixed one. */
     public FileJournal(Path file, Clock clock) {
-        this(file, clock, f -> Files.newOutputStream(f, StandardOpenOption.CREATE, StandardOpenOption.APPEND));
+        this(file, clock, FileJournal::openForAppend, null);
     }
 
     FileJournal(Path file, Clock clock, Opener opener) {
+        this(file, clock, opener, null);
+    }
+
+    FileJournal(Path file, Clock clock, Function<Event, String> encode) {
+        this(file, clock, FileJournal::openForAppend, encode);
+    }
+
+    private static OutputStream openForAppend(Path file) throws IOException {
+        return Files.newOutputStream(file, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    }
+
+    private FileJournal(Path file, Clock clock, Opener opener, Function<Event, String> encode) {
         this.file = file;
         this.clock = clock;
         this.opener = opener;
+        this.encode = encode != null ? encode : e -> Upcasters.stamp(json.writerFor(Event.class).writeValueAsString(e));
     }
 
     @Override
     public synchronized void append(List<Event> events) {
+        // The whole batch is encoded before anything is written: an event that cannot be encoded leaves the file and
+        // the writer untouched, so no part of the failed batch reaches the journal later (intent 02 invariant 4).
+        StringBuilder batch = new StringBuilder();
+        for (Event e : events) {
+            batch.append(encode.apply(e)).append(System.lineSeparator()); // what BufferedWriter.newLine() writes
+        }
         long before = -1;
         try {
             if (out == null) {
@@ -104,10 +126,7 @@ public final class FileJournal implements Journal {
                     out.newLine(); // ADR-0040 rule 2: the next event starts on its own line
                 }
             }
-            for (Event e : events) {
-                out.write(Upcasters.stamp(json.writerFor(Event.class).writeValueAsString(e)));
-                out.newLine();
-            }
+            out.write(batch.toString());
             out.flush();
         } catch (IOException e) {
             if (before >= 0 && failedFrom < 0) {
