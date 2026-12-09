@@ -1155,6 +1155,12 @@ Build and CI
   five bank days and only fixing the comment. `SessionMistakes` does not call `missingPlan` yet, so it is untouched;
   whoever wires B3 into `/session-review` passes `TradingMistakes.planWindow(dayMillis)`. «решено без Айки —
   отменяется так: callers use the four-argument `missingPlan` again (one line each)».
+- AUTO-20261206-1: where the "journalling has stopped" check runs before the engine — chosen: one private
+  `requireJournalling()` called at the start of `ExchangeService.execute` (every engine call already passes through
+  it: `run`, `runAt`, the order annotation, the fund fee) and in `setClock` before `sim.set`; `publish` keeps it as a
+  backstop. Not taken: a call at the head of each caller (same effect, easy to miss on a new path). The failed batch
+  itself stays applied in memory (task's accepted trade-off). Решено без Айки — отменяется так: move the call out of
+  `execute` into `run`/`runAt` and the other callers.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
