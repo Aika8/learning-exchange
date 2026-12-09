@@ -8088,3 +8088,54 @@ seeds 0..999; (2) `activity 1.0`, `maxQty 6` → every `Intent.Place` has `1 ≤
 9 981..10 010 and a SELL in 9 990..10 019; with last price `null` and fair value 10 000 the same bands hold (the fallback);
 (5) last price 5, `marketShare 0.0` → no limit price is below 1. If a band in (4) does not match the code, the test follows
 the code and the PR says so in one line — the test pins today's behaviour, it does not change it.
+
+### AUTO-20261209-4 — Assistant: «What is all this?» and «Что значит всё это?» are ordinary questions, not unknown words
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/LeadingFillerPhraseTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test shows «What is all this?», «What's all that about?» and «Что значит всё это?» with the glossary give the same answer as `new TemplateAssistant()` (no «I don't know that word» / «Этого слова я пока не знаю»), while «What is a thingamajig?» still gets the unknown-word line and «Что такое все сделки?» is not made ordinary by the change (it still goes through the glossary as before); the new test fails on `main` for the three phrases
+- source: docs/backlog/proposals/2026-12-08-analyst.md#1
+- added: 2026-12-09
+- priority: bug
+
+Why: AUTO-20261202-5 (#308, merged 2026-12-07) let filler words follow a pronoun phrase (`TemplateAssistant.java:71-76`: `NOT_A_TERM` = pronoun/demonstrative, one optional word, then up to three of `FILLER_WORDS`), but a filler **before** the pronoun is still a term: on `main` `termAsked("What is all this?")` = `all this` and `looksLikeATerm("all this")` = true; the same for `всё это` (checked by calling both static methods on the compiled classes). So the most common English form of the question issue #261 is about still gets «I don't know that word yet».
+
+Read `TemplateAssistant.java` around `NOT_A_TERM_WORDS`, `FILLER_WORDS`, `NOT_A_TERM` and `looksLikeATerm`, and
+`PronounPhraseTest.java` (the test of #308) for the style. Change `NOT_A_TERM` so that an optional leading
+`all|всё|все` may stand before one of `NOT_A_TERM_WORDS`: `^(?:(?:all|всё|все)\s+)?(?:NOT_A_TERM_WORDS)…` with the
+rest of the pattern unchanged. Only a pronoun or demonstrative may follow the leading filler, so «все сделки» stays a
+phrase the glossary is asked about. Update the Javadoc above `NOT_A_TERM_WORDS` with one sentence naming this task.
+Add the new test file (do not edit `PronounPhraseTest`, it is append-only): use `TemplateDefinitionTest.GLOSSARY` and
+`TemplateDefinitionTest.FACTS` as `PronounPhraseTest` does. Do not touch `singulars` or the glossary.
+
+### AUTO-20261209-5 — docs/STATUS.md lists ADR-0040 and ADR-0041 as Proposed, so the ADR index check passes again
+- status: todo
+- size: S
+- paths: `docs/STATUS.md`
+- verify: `python3 scripts/docs/check_adr_index.py`
+- expect: exit 0 and «agree» (on `main` today it prints `STATUS.md: 'Proposed' in 'ADRs (all)' lacks 0040`, the same for 0041, and exits 1)
+- source: docs/backlog/proposals/2026-12-08-analyst.md#2
+- added: 2026-12-09
+
+Why: `docs/adr/0040-journal-torn-tail.md:3` and `docs/adr/0041-bots-dawn-liquidity.md:3` say `Status: Proposed`, but `docs/STATUS.md:139` still reads `Proposed: 0029–0032, 0034–0039.` The checker LE-047 wrote for exactly this drift is not run by `make test` (open issue #188, Makefile is Aika's), so nobody saw it fail.
+
+Change only the `Proposed:` line under `## ADRs (all)` in `docs/STATUS.md` to `Proposed: 0029–0032, 0034–0041.`
+Do not change the status of any ADR here: accepting 0040/0041 is in issues #287/#290 and touches `docs/adr/`, which
+is Aika's call after the holiday. If by the time this runs either ADR is `Accepted`, move its number to the
+`Accepted:` line instead — the checker is the judge.
+
+### AUTO-20261209-6 — The `Pattern:` comments report is regenerated, since FileJournal now cites ADR-0040 too
+- status: todo
+- size: S
+- paths: `docs/backlog/reports/pattern-comments.md`
+- verify: `python3 scripts/docs/pattern_comments.py >/dev/null && git diff --exit-code docs/backlog/reports/pattern-comments.md`
+- expect: after the task's commit the command exits 0 (the committed report equals a fresh run); before it, the diff shows rows 1 and 2 (`FileJournal`) gaining `0005, 0040` in «ADRs cited»
+- source: docs/backlog/proposals/2026-12-08-analyst.md#3
+- added: 2026-12-09
+
+Why: `docs/backlog/reports/pattern-comments.md` says «Do not edit by hand; rerun the script», but it was generated before LE-398 added ADR-0040 to `FileJournal`'s doc comment (`backend/app/src/main/java/app/journal/FileJournal.java`), so the committed report is stale: a fresh run differs in the two `FileJournal` rows.
+
+Run `python3 scripts/docs/pattern_comments.py` from the repository root and commit the file it writes. Change nothing
+else; if the fresh report shows other differences, commit them too (the script is deterministic) and list them in
+the PR description.
