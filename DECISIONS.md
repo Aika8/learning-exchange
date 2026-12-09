@@ -1168,6 +1168,12 @@ Build and CI
   percent rises would then not be "largest"); thresholds from instrument volatility. Nobody calls `check` yet.
   «решено без Айки — отменяется так: поменять константы `PARABOLIC_DAYS`, `KNIFE_DAYS`, `KNIFE_FALL_BPS`,
   `ATR_PERIOD`, `LOTTERY_ATR_BPS` в `EntryChecks` (или удалить класс и его тест)».
+- AUTO-20261209-2: `TradeNoteWhyLengthTest` adds `exchange.economy-seed=10` to the properties the task named. With
+  exactly `{journal=memory, bots-enabled=false}` Spring reuses the context of `MistakesContractTest` (and other
+  contract tests), and the note test's resting SILK-SPARK bids broke their inherited M2a check. A distinct property
+  gives it its own context, as `M2cContractTest` does with seed 8. The inherited checks run first
+  (`MethodOrderer.MethodName`, test named `z…`). «решено без Айки — отменяется так: drop the seed property and
+  cancel the two placed orders at the end of the test instead».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
@@ -1265,3 +1271,10 @@ Build and CI
 - Review finding: `recordException` copied messages like `unknown account: acc-…` into span events. Failures now set
   `exception.type` and an ERROR status with the class name only (`SpanAttributes.failed`); the stack trace stays in
   the log.
+
+## 2026-12-09 — WebSocket trades: once per client
+- The subscribe snapshot of `market.{id}.trades` reads the trades the market already has; their events may still wait
+  in `MarketDataHub`'s inbox, and the next tick sent them again (a duplicate row and React key in both apps' tapes).
+  Now each client keeps the highest trade id sent per trades channel and gets only ids above it; subscribe and the
+  trades broadcast take the client's lock, so a tick cannot slip in between joining and the snapshot. Trade ids are
+  one exchange-wide sequence (`Exchange.nextTradeId`), so "above" is well defined. Clients need no dedupe.

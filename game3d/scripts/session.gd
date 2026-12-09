@@ -59,6 +59,8 @@ func _ready() -> void:
 		Audit.stroll.call_deferred(get_tree())
 	elif not arg("flight").is_empty():
 		Audit.flight.call_deferred(get_tree())
+	elif not arg("comic").is_empty():
+		ComicRender.run.call_deferred(get_tree())
 
 
 func _process(_delta: float) -> void:
@@ -218,7 +220,7 @@ static func arg(key: String) -> String:
 
 ## True for the audit, views and gait runs: no mouse capture, the scripts drive the scene.
 static func tooling() -> bool:
-	return not (arg("audit") + arg("views") + arg("gait") + arg("profile") + arg("people") + arg("attune") + arg("talk") + arg("read") + arg("stroll") + arg("flight")).is_empty() or arg("fps").length() > 1
+	return not (arg("audit") + arg("views") + arg("gait") + arg("profile") + arg("people") + arg("attune") + arg("talk") + arg("read") + arg("stroll") + arg("flight") + arg("comic")).is_empty() or arg("fps").length() > 1
 
 
 static func active() -> bool:

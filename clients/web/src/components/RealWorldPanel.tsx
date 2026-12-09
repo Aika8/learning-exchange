@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { bankLabel, sourceLabel } from '../realLabels';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, unwrap, type RealSource } from '../api/client';
 import { usePaperPositions, useRealWorld } from '../hooks';
@@ -12,7 +13,7 @@ function SourceBadge({ s }: { s: RealSource }) {
   return (
     <>
       <span className="hint">
-        {s.url ? <a href={s.url} target="_blank" rel="noreferrer">{s.name}</a> : s.name}
+        {s.url ? <a href={s.url} target="_blank" rel="noreferrer">{sourceLabel(t, s.id, s.name)}</a> : sourceLabel(t, s.id, s.name)}
       </span>
       {s.sample && <span className="badge warn small" data-testid="sample-badge">{t('real.sample')}</span>}
       {s.delayed && <span className="chip">{t('real.delayed')}</span>}
@@ -90,7 +91,7 @@ export function RealWorldPanel() {
       {rw?.baseRate && (
         <>
           <h3>
-            {t('real.baseRate', { bank: rw.baseRate.bank })}: {pct(rw.baseRate.rateBps)}{' '}
+            {t('real.baseRate', { bank: bankLabel(t, rw.baseRate.bankId, rw.baseRate.bank) })}: {pct(rw.baseRate.rateBps)}{' '}
             <span className="hint">{t('real.asOfShort', { at: time(rw.baseRate.asOf) })}</span> <SourceBadge s={rw.baseRate.source} />
           </h3>
           <p className="hint">
@@ -179,7 +180,7 @@ export function RealWorldPanel() {
                   {formatMinor(p.pnl, sc, i18n.language)} {quoteOf(p.symbol)}
                 </td>
                 <td>
-                  {time(p.quotedAt)} <span className="hint">{p.source}</span>
+                  {time(p.quotedAt)} <span className="hint">{sourceLabel(t, p.source)}</span>
                 </td>
                 <td>
                   {p.open ? (

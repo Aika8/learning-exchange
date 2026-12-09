@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, call, type Instrument, type Schemas } from '../api/client';
 import { refetchAccount } from '../hooks';
 import { parseToMinor } from '../money';
-import { radius, useColors } from '../theme/theme';
+import { radius, scrim, useColors } from '../theme/theme';
 import { Button, Caption, Segmented, Title } from './ui';
 import { Field } from './Field';
 
@@ -63,7 +63,7 @@ export function StopTicket({ instrument, initial, onClose }: { instrument: Instr
 
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(5,9,12,0.45)' }} onPress={onClose} />
+      <Pressable style={{ flex: 1, backgroundColor: scrim }} onPress={onClose} />
       <View style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: 20, gap: 10 }} testID="stop-ticket">
         <Title>{t('stops.ticketTitle', { base: instrument.base })}</Title>
         <Segmented testIDPrefix="stop-mode" value={mode} onChange={setMode} options={[{ value: 'SL', label: t('stops.stopLoss') }, { value: 'TP', label: t('stops.takeProfit') }, { value: 'TPSL', label: t('stops.tpsl') }]} />
