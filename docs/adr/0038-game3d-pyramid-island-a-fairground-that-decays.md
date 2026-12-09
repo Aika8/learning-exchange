@@ -1,6 +1,6 @@
 # 0038. The pyramid island: a pastel fairground under a glass dome that is a facade on props, and decays visit by visit; a place and a style, no mechanics
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-18
 - Pattern(s): Strategy chosen by data (the kept `toy` technique, ADR-0026/0029/0035), Builder (`PyramidIsle`), State by a counter (`PyramidIsle.stage(visits)`), Registry row (`Ports`, ADR-0032)
 

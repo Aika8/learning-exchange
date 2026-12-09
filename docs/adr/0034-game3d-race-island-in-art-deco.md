@@ -1,6 +1,6 @@
 # 0034. The race island: the Grand Prix of the Winds as a streamline art-deco poster; a place and a style, no mechanics yet
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-18
 - Pattern(s): Strategy chosen by data (a seventh technique, ADR-0026/0029), Builder (`RaceIsle`), Registry row (`Ports`, ADR-0032)
 

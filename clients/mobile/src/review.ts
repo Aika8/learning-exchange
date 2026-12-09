@@ -7,10 +7,15 @@
 /** Colour token of a value; the screen maps it to c.textPrimary / c.positive / c.negative. */
 export type SignTone = 'textPrimary' | 'positive' | 'negative';
 
-/** Missing or zero is neutral, above zero is green, below zero is red. */
+/**
+ * Missing or zero is neutral, above zero is green, below zero is red. The sign is taken after `Math.trunc`, as
+ * `formatR` does, so a fraction it prints as "0 R" stays neutral instead of green or red.
+ */
 export function signTone(x: number | null | undefined): SignTone {
-  if (x == null || x === 0) return 'textPrimary';
-  return x > 0 ? 'positive' : 'negative';
+  if (x == null) return 'textPrimary';
+  const whole = Math.trunc(x);
+  if (whole === 0) return 'textPrimary';
+  return whole > 0 ? 'positive' : 'negative';
 }
 
 /** The R text: a dash when the server has no R (no order with a planned risk), else `format(x)`. */

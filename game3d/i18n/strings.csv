@@ -130,6 +130,23 @@ CHR_STORM,"Штормов в пути: %s — волатильность рас�
 CHR_REPORT,"Отчёт %s: сюрприз %s, гэп на открытии %s. %s","%s report: surprise %s, gap at the open %s. %s"
 CHR_LESSON,Урок «%s» — по-настоящему это «%s».,Lesson «%s» — in the real world: «%s».
 CHR_DISCLAIMER,"Летописец пересказывает прошлое и не советует, что покупать.",The Chronicler retells the past and never says what to buy.
+REV_HEAD,"Летописец сверяет журнал заявок биржи (разбор сессии): заявок %s, с заметкой «почему» %s, в плюс %s.","The Chronicler checks the exchange's order journal (session review): %s orders, %s with a «why» note, %s in profit."
+REV_RESULT,Итог заявок за день: %s.,The orders' result for the day: %s.
+REV_EXPECTANCY,Средний R по заявкам с риском: %s.,Mean R over the orders with a planned risk: %s.
+REV_CLEAN,В журнале нет ни одной ошибки из полевого справочника.,The journal shows none of the field guide's mistakes.
+REV_MARGIN,"На полях Летописец отметил ошибки из полевого справочника (%s):","In the margin the Chronicler marked the field guide's mistakes (%s):"
+REV_MORE,…и ещё %s.,…and %s more.
+REV_B1_CHASING_A_MOVE,"%s: покупка после роста на %s от первой цены дня (%s → %s) — движение было чужим (погоня за движением, FOMO).","%s: a buy after a rise of %s from the day's first price (%s → %s) — the move was someone else's (chasing a move, FOMO)."
+REV_B2_BEFORE_REPORT,"%s: покупка за %s банк. дн. до отчёта — отчёт может перепрыгнуть Якорь гэпом (покупка перед отчётом).","%s: a buy %s bank day(s) before the report — a report can gap over the Anchor (buying before a report)."
+REV_B3_NO_REASON,"%s: вход без плана выхода — Якорь не поставлен вместе со входом (сделка без причины).","%s: an entry with no exit planned — no Anchor set together with it (a trade with no reason)."
+REV_B4_WIDE_SPREAD,"%s: вход при спреде %s, обычный — %s; спред съедает цель (неликвидный вход).","%s: an entry at a spread of %s, the usual is %s; the spread eats the target (an illiquid entry)."
+REV_B6_AVERAGING_DOWN,"%s: докупка по %s при средней цене %s — к убыточным %s шт. добавлено %s (усреднение вниз).","%s: bought more at %s with the average cost at %s — %s losing units, %s added (averaging down)."
+REV_B7_NO_EXIT_PLAN,"%s: в трюме %s шт., Якорем прикрыто %s — выход не решён до входа (нет плана выхода).","%s: %s units in the hold, %s covered by an Anchor — no exit decided before the entry (no exit plan)."
+REV_B8_SIZE_AFTER_LOSS,"%s: размер %s шт. при обычном %s — сразу после убытка %s (торговля на эмоциях).","%s: a size of %s units against the usual %s — right after a loss of %s (trading on emotion)."
+REV_B8_SIZE_AFTER_STREAK,"%s: размер %s шт. при обычном %s — сразу после %s удачных сделок подряд (торговля на эмоциях).","%s: a size of %s units against the usual %s — right after %s wins in a row (trading on emotion)."
+REV_B9_IN_STORM,"%s: вход, когда Барометр (волатильность рынка) показывал шторм (вход в шторм).","%s: an entry while the Barometer (market volatility) showed a storm (entering in a storm)."
+REV_B10_REVENGE,"%s: новый вход вскоре после убытка %s по нему же — попытка отыграться (торговля из мести).","%s: a new entry soon after a loss of %s on it — trying to win it back (revenge trading)."
+REV_OTHER,%s: %s.,%s: %s.
 DEBT_LINE,Письмо деда: «Должен Тихому Причалу %s под 36%% годовых». Через год без выплат: %s.,Grandfather's letter: «I owe the Quiet Mooring %s at 36%% a year». A year without payments: %s.
 PROVISIONS_LINE,Провизия на шесть лун отложена: %s. Её не вкладывают и ею не рискуют.,"Provisions for six moons set aside: %s. Never invested, never at risk."
 EV_ANCHOR,"Якорь брошен: стоп %s, лимит %s","Anchor dropped: stop %s, limit %s"
@@ -336,3 +353,5 @@ GOAL_SAIL_OR_STAY,Реши у штурвала «Попутчика»: выйт�
 GOAL_READ_CHRONICLE,Вечером прочти у Летописца разбор дня (отчёт о сделках).,In the evening read the Chronicler's review of the day (trade report).
 GOAL_NEW_DAY,Закрой книгу дня у Летописца и начни новый день.,Close the book of the day with the Chronicler and start a new day.
 GOAL_EXPLORE,"Сядь на пакетбот у причала и побывай на острове, где ещё не был.",Take the packet boat by the pier and visit an island you have not seen.
+GOAL_NEXT,Что дальше? %s,What next? %s
+GOAL_INSTEAD,→ Что сделать: %s,→ What to do: %s

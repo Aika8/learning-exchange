@@ -9,21 +9,21 @@ Updated: 2026-11-17, G3D looks, talk, Amber Cliff. Demos: `docs/demo/M4.md`, `do
   30 000 triangles drawn from the helmsman's camera (162 000 in full), 120 fps in flight. Without the download
   the ship built in code stands in. The monkey has a face, a long tail and four poses. Three masts, not two.
 
-## G3D comic pages, second pass (ADR-0037, Proposed; amends 0027) — `docs/demo/G3D-comic.md`
+## G3D comic pages, second pass (ADR-0037, Accepted; amends 0027) — `docs/demo/G3D-comic.md`
 - Portraits are cut out of their paper by a tool in the project (`tools/cut_portraits.gd`; corrections as data)
   and stand on the frame's edge; each frame's background is the softened scene of the talk; balloons are ovals
   with short tails towards the mouth, a name plate once, a zigzag for a shout; lettering larger and centred;
   figures of different sizes by shot, every second page mirrored. All 46 talks before and after in the demo page.
   No font added yet: two OFL candidates with Cyrillic wait for Aika's yes.
 
-## G3D the ship «Попутчик» and her monkey (ADR-0036, Proposed) — `docs/demo/G3D-ship.md`
+## G3D the ship «Попутчик» and her monkey (ADR-0036, Accepted) — `docs/demo/G3D-ship.md`
 - The hero's ship is the one realistic thing: physically lit, built in code after Aika's six sheets (hull, rig
   with shrouds and deadeyes, carved stern with lit lanterns, a bird figurehead, guns, wheel, anchor, wing sails
   that drip, the etherite crystal, our own flag), and no island's technique redraws her — every surface is drawn
   after the effect, by render order. 22 840 triangles; 118 fps average in flight. A monkey lives in the rig and
   comes ashore with the captain. Audit 0. Nothing below deck; the monkey has no props or expressions yet.
 
-## G3D index island, second look (ADR-0035, Proposed; supersedes 0033) — `docs/demo/G3D-index.md`
+## G3D index island, second look (ADR-0035, Accepted; supersedes 0033) — `docs/demo/G3D-index.md`
 - The index island is now a canal town of the Dutch Golden Age painted in oil: muted warm colour, strokes laid
   out in the world, a golden haze, a low soft sun. A canal with three bridges, twenty gabled houses, the Exchange
   under a clock tower, the coin fountain. Seven islanders of every age talk — the method and its costs. A place
@@ -31,31 +31,31 @@ Updated: 2026-11-17, G3D looks, talk, Amber Cliff. Demos: `docs/demo/M4.md`, `do
 - The pastel toy town (ADR-0033) is off the island; its technique, costumes and sheets are kept for another
   island — `docs/demo/G3D-toy-town.md`.
 
-## G3D race island (ADR-0034, Proposed) — `docs/demo/G3D-race.md`
+## G3D race island (ADR-0034, Accepted) — `docs/demo/G3D-race.md`
 - A seventh island: the Grand Prix of the Winds, our own sky race, drawn as a streamline art-deco poster (flat
   tones, metal in stripes from the normal, a world-fixed sunburst sky). A banked track in the air round the rock,
   the timing tower, pit boxes, a grandstand, four skiffs as decoration. A place and a style: no race or pit-stop
   mechanics (they wait for intent 03, question 13). Five islanders talk. On the flight chart. Audit 0, GUT 135, 118 fps
   average at 1080p. The hangar islet and bridge of sheet 52 are not built.
 
-## G3D free flight (ADR-0032, Proposed) — `docs/demo/G3D-flight.md`
+## G3D free flight (ADR-0032, Accepted) — `docs/demo/G3D-flight.md`
 - The player flies the ship between all five islands: sail, wheel, height, wind; islands are solid, the world has
   an edge; a chart at the pier marks a destination or "fly free"; compass and chart in the HUD; moor at any pier.
   The SAILING state, the ×60 clock, the storm and the Anchor watch are kept; the instant packet boat is gone.
   GUT 125. Open: nobody has flown it by hand.
 
-## G3D crypto island (ADR-0031, Proposed) — `docs/demo/G3D-crypto.md`
+## G3D crypto island (ADR-0031, Accepted) — `docs/demo/G3D-crypto.md`
 - A fifth island: a night town of neon towers with the Exchange That Never Closes, drawn as synthwave pixel art
   (twelve colours in flat tones, texels fixed to the world, sharp edges, a striped sun, a ground grid, nothing animated; reworked after Aika found screen pixels hard on the eyes). A place and a style: no
   crypto mechanics (they wait for intent 03). Four islanders and three robots; the game's own wind coin, no real
   coin's mark or name (a test guards it). Audit 0, GUT 113, 118 fps average at 1080p (1 %-low 57–69).
 
-## G3D short sellers' island (ADR-0030, Proposed) — `docs/demo/G3D-shorts.md`
+## G3D short sellers' island (ADR-0030, Accepted) — `docs/demo/G3D-shorts.md`
 - A fourth island: a tilted town of crooked houses and leaning towers with the Exchange of Falling Prices, drawn as
   noir (black, white, one red; fog, slanted rain). A place and a style: no shorting mechanics (they wait for intent
   03). Four islanders talk; the captain is redrawn in noir on landing. Audit 0, GUT 109, 118 fps average at 1080p.
 
-## G3D techniques (ADR-0029, Proposed) — `docs/demo/G3D-techniques.md`
+## G3D techniques (ADR-0029, Accepted) — `docs/demo/G3D-techniques.md`
 - Silk Reach is drawn as katazome (indigo, cream, a rare rust; patterns in world space), Amber Cliff in pen and
   watercolour, from Aika's sheets 27–34. The captain is redrawn in the technique of every port; a test holds every
   technique to it. GUT 105. Open: the islands' shapes do not follow those sheets yet.
@@ -135,8 +135,8 @@ Updated: 2026-11-17, G3D looks, talk, Amber Cliff. Demos: `docs/demo/M4.md`, `do
 - iOS simulator / Maestro still not run (no Xcode); mobile checked in Expo web at 375×812.
 
 ## ADRs (all)
-Accepted: 0001–0012, 0013 (M4), 0014, 0015, 0016, 0018–0028. Superseded: 0017 (by 0019), 0033 (by 0035).
-Proposed: 0029–0032, 0034–0039.
+Accepted: 0001–0012, 0013 (M4), 0014, 0015, 0016, 0018–0032, 0034–0038, 0040–0043 (0029–0043 accepted 2026-12-09).
+Superseded: 0017 (by 0019), 0033 (by 0035). Proposed: 0039.
 
 ## Risks (M4)
 - The advice guard is regex-based: strict, may also drop harmless model text (template answers instead).

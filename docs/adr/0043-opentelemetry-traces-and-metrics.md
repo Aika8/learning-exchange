@@ -1,6 +1,6 @@
 # 0043. Trace one order end to end with OpenTelemetry; metrics through Micrometer; the core stays observability-free
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-09
 - Pattern(s): Port & Adapter (a `Telemetry` port), Decorator (journal, Claude gateway), Context propagation across a
   thread hop, Span links for a batch

@@ -1,6 +1,6 @@
 # 0035. The index island becomes a canal town painted in oil (the Dutch Golden Age); supersedes 0033
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-18
 - Supersedes: [0033](0033-game3d-index-island-as-a-toy-town.md) for the island's look and layout
 - Pattern(s): Strategy chosen by data (an eighth technique, ADR-0026/0029), Builder (`IndexIsle` rebuilt), Registry row (`Ports`, unchanged)
