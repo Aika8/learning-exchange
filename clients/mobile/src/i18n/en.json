@@ -435,7 +435,13 @@
     "openTitle": "Open a practice position",
     "qty": "Quantity",
     "openButton": "Open",
-    "opened": "Practice position #{{id}} opened"
+    "opened": "Practice position #{{id}} opened",
+    "sources": {
+      "static-sample": "Recorded sample (illustrative values, not official)"
+    },
+    "banks": {
+      "NBK": "National Bank of Kazakhstan (sample)"
+    }
   },
   "journal": {
     "title": "Trade journal (optional)",
