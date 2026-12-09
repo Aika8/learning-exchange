@@ -84,7 +84,7 @@ class GenUiEvalTest {
             usage.add(json.readTree(r.body()).path("usage"));
             return r;
         }, "https://api.anthropic.com", key, json);
-        ClaudeScreenPlanner planner = new ClaudeScreenPlanner(api, model, 1024);
+        ClaudeScreenPlanner planner = new ClaudeScreenPlanner(api, model, 2048);
         PlanValidator validator = new PlanValidator(new AdviceGuard());
 
         int passed = 0;

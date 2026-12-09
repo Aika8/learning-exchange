@@ -65,7 +65,7 @@ strict JSON schema whose enums come from the catalog class (one source of truth 
 `tool_choice: auto` with `disable_parallel_tool_use` and a system prompt that says to always call the tool. A forced
 `tool_choice` (`any`/`tool`) would be the textbook choice, but the current Opus and Sonnet models reject it with a 400,
 and the model is configurable (`genui.model`, default `claude-haiku-5-5`); "no tool call" is simply one more fallback
-case. The system prompt and the tool definition carry a `cache_control` breakpoint (prompt caching): they are the same
+case. Haiku 5.5 thinks by default and thinking counts toward `max_tokens`, so the cap is 2048, not a tight one. The system prompt and the tool definition carry a `cache_control` breakpoint (prompt caching): they are the same
 for every question, and only the question follows them.
 
 **Fallback (Chain of responsibility):** Claude planner (when `ANTHROPIC_API_KEY` is set) → keyword planner (rules,
@@ -86,7 +86,7 @@ and highest close, not bars from zero, so a 1% move does not look like a doublin
 labelled as a per-unit price, never shown as if it were the row's total.
 
 **Eval (real API, on demand, not in CI):** `GENUI_EVAL=1 ANTHROPIC_API_KEY=… ./gradlew :backend:app:test --tests
-app.genui.GenUiEvalTest -i` — 15 questions → expected sources and parameters; passes at 13/15.
+app.genui.GenUiEvalTest -i` — 15 questions → expected sources and parameters; the test fails below 13/15. Not run yet (no key when this was written).
 
 ## Why this and not the alternatives
 | Alternative | Why not (now) |

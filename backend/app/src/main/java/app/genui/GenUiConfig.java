@@ -34,7 +34,7 @@ public class GenUiConfig {
 
     @Bean
     GenUiService genUiService(@Value("${genui.model:claude-haiku-5-5}") String model,
-                              @Value("${genui.max-tokens:1024}") int maxTokens,
+                              @Value("${genui.max-tokens:2048}") int maxTokens,
                               @Value("${genui.timeout-seconds:10}") int timeoutSeconds,
                               @Value("${assistant.base-url:https://api.anthropic.com}") String baseUrl,
                               @Value("${assistant.use-key:true}") boolean useKey,
