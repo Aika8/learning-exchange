@@ -8369,3 +8369,16 @@ New text: ru «Поставь первую заявку на Лестнице (�
 найдётся встречная — цель выполнена, когда сделка прошла.» en "Place your first order on the Ladder (order book) in
 the Exchange hall. A limit order may wait for a counter-order — the goal is done once a trade happens." Quote the
 cells (they contain commas). The new test reads the CSV row. No change to scripts or the look.
+
+### AUTO-20261209-21 — Web bpsPercent: keep the sign of a negative value under 1 % and use one minus sign
+- status: todo
+- size: S
+- paths: `clients/web/src/m2a.ts`, `clients/web/src/bps-percent-sign.test.ts`
+- verify: `cd clients/web && npm ci && npx vitest run src/bps-percent-sign.test.ts src/m2a.test.ts src/m2b.test.ts src/m2c.test.ts src/fraction-text.test.ts`
+- expect: green; the new test failed before the fix: `bpsPercent(-50,'en')` is "−0.5" (today "0.5"), and a negative value prints the same minus "−" as `x100`; every value already pinned keeps its text
+- source: issue#342#1
+- added: 2026-12-09
+
+Why: `clients/web/src/m2a.ts:77-84` — `whole = Math.trunc(v / 100)` is 0 for −99…−1 bps, so the sign is lost ("0.5" for −50); other negatives print ASCII "-" while `x100`/`signedPercent` print "−". All current callers pass absolute values, so nothing wrong is shown today, but the next direct caller gets a silently wrong number. Found by AUTO-20261205-5, reviewer, 2026-12-09
+
+Make `bpsPercent` format `Math.abs` of the truncated value and prefix "−" when the truncated value is negative (or document and assert that it accepts only non-negative input). Existing `*.test.ts` files are append-only; put new cases in a new test file.
