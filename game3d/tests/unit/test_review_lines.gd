@@ -75,7 +75,7 @@ func test_numbers_come_from_the_detail_unchanged() -> void:
 	assert_eq(b7["args"], ["FORGE-SPARK", 7, 6])
 	var b8 := ReviewLines.note({"code": "B8_SIZE_AFTER_LOSS", "instrument": "A", "at": 1,
 		"detail": "qty=30 median=10 lossAgoMs=500 loss=-2500"})
-	assert_eq(b8["args"], ["A", 30, 10, {"d": -2500}])
+	assert_eq(b8["args"], ["A", 30, 10, {"m": 2500}])
 
 
 func test_an_unknown_code_is_still_shown() -> void:

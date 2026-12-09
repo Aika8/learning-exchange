@@ -37,7 +37,8 @@ static func lines(review: Dictionary) -> Array[Dictionary]:
 	return out
 
 
-## One margin note: the mistake's own words with the numbers of its `detail`.
+## One margin note: the mistake's own words with the numbers of its `detail`. A loss is shown without its sign:
+## the words already say "a loss of".
 static func note(m: Dictionary) -> Dictionary:
 	var code := str(m.get("code", ""))
 	var what := str(m.get("instrument", ""))
@@ -54,11 +55,11 @@ static func note(m: Dictionary) -> Dictionary:
 		"B7_NO_EXIT_PLAN":
 			return Chronicler.line("REV_" + code, [what, d.get("held", 0), d.get("covered", 0)])
 		"B8_SIZE_AFTER_LOSS":
-			return Chronicler.line("REV_" + code, [what, d.get("qty", 0), d.get("median", 0), {"d": d.get("loss", 0)}])
+			return Chronicler.line("REV_" + code, [what, d.get("qty", 0), d.get("median", 0), {"m": absi(int(d.get("loss", 0)))}])
 		"B8_SIZE_AFTER_STREAK":
 			return Chronicler.line("REV_" + code, [what, d.get("qty", 0), d.get("median", 0), d.get("streak", 0)])
 		"B10_REVENGE":
-			return Chronicler.line("REV_" + code, [what, {"d": d.get("loss", 0)}])
+			return Chronicler.line("REV_" + code, [what, {"m": absi(int(d.get("loss", 0)))}])
 		"B3_NO_REASON", "B9_IN_STORM":
 			return Chronicler.line("REV_" + code, [what])
 	return Chronicler.line("REV_OTHER", [what, code])
