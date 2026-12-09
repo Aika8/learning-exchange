@@ -1155,6 +1155,17 @@ Build and CI
   five bank days and only fixing the comment. `SessionMistakes` does not call `missingPlan` yet, so it is untouched;
   whoever wires B3 into `/session-review` passes `TradingMistakes.planWindow(dayMillis)`. «решено без Айки —
   отменяется так: callers use the four-argument `missingPlan` again (one line each)».
+- LE-305: `application.review.ExitPlan.classify` sorts each own non-margin SELL fill of the session into PLANNED,
+  CHANGED, OVERRIDDEN or UNPLANNED, with realised P&L from `StatementProjection`. Window: `TradingMistakes.PLAN_WINDOW`
+  for the five-argument call (as the task's review note says; no second constant), and a six-argument call taking
+  `TradingMistakes.planWindow(dayMillis)` like B3. Readings the task left open: only own SELL conditionals are exit
+  rules (a BUY rule is not an exit plan); "the entry" is the BUY fill that takes the spot holding from zero, and a SELL
+  rule already waiting then counts as placed with it (as B3 counts a stop placed while a limit entry waits), so the
+  window is measured either side of the entry; a conditional fill that is not PLANNED is CHANGED even when nothing was
+  cancelled (a rule added beside the first, or set only after the window — the plan was not the one set at entry);
+  OVERRIDDEN/UNPLANNED look at what is waiting at the fill, not at the sell order's acceptance. Not taken: a fifth
+  class for "conditional, set late" (the task names four); measuring at order acceptance. «решено без Айки — отменяется
+  так: change `classOf` in `ExitPlan` (one method) and the matching examples in `ExitPlanTest`».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
