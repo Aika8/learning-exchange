@@ -234,6 +234,11 @@ static func chronicle(c: Node3D) -> void:
 		await c.show_review()
 		await Session.wait(0.6)
 		await shot(c, "chronicle-facts-en")
+		c.start_replay()
+		await Session.wait(0.6 * 6)
+		c._playing = false
+		await Session.wait(0.4)
+		await shot(c, "chronicle-replay-en")
 		Locale.set_locale("ru")
 		print("demo: done")
 		c.get_tree().quit()

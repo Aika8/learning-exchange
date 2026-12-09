@@ -58,23 +58,30 @@ func test_the_result_and_the_basket_say_the_facts_numbers() -> void:
 
 func test_each_mistake_is_one_balloon_with_its_field_guide_name() -> void:
 	var p := ChronicleComic.panels(_day(true), _review(["B7_NO_EXIT_PLAN", "B6_AVERAGING_DOWN"]), _tr("en"), "en")
-	assert_eq(p.size(), 4)
+	assert_eq(p.size(), 4, "the result, a frame per mistake, the basket")
 	assert_eq(p[1]["lines"].size(), 1)
 	assert_string_contains(str(p[1]["lines"][0][1]), "No exit plan")
-	assert_string_contains(str(p[1]["lines"][0][1]), "11")
+	assert_string_contains(str(p[1]["lines"][0][1]), "FORGE-SPARK", "short: the name and the instrument")
+	assert_lt(str(p[1]["lines"][0][1]).length(), 70, "a short balloon")
 	assert_string_contains(str(p[2]["lines"][0][1]), "Averaging down")
 
 
-func test_many_mistakes_fill_two_frames_and_the_rest_are_counted() -> void:
+func test_many_mistakes_show_two_and_count_the_rest() -> void:
 	var codes := ["B1_CHASING_A_MOVE", "B3_NO_REASON", "B4_WIDE_SPREAD", "B7_NO_EXIT_PLAN", "B9_IN_STORM", "B10_REVENGE"]
 	var p := ChronicleComic.panels(_day(true), _review(codes), _tr("ru"), "ru")
-	assert_eq(p.size(), 6, "never more than six frames")
-	var balloons := 0
+	assert_eq(p.size(), 4, "never more than four frames, as any talk's page")
 	for panel: Dictionary in p:
-		assert_between((panel["lines"] as Array).size(), 1, ChronicleComic.PER_PANEL)
-		balloons += (panel["lines"] as Array).size()
-	assert_eq(balloons, 1 + ChronicleComic.MAX_MISTAKES + 1)
-	assert_string_contains(str(p[4]["lines"][-1][1]), "2", "…and 2 more")
+		assert_eq((panel["lines"] as Array).size(), 1, "one balloon a frame")
+	assert_string_contains(str(p[2]["lines"][0][1]), "4", "…and 4 more")
+
+
+func test_the_same_mistake_twice_is_one_balloon() -> void:
+	var p := ChronicleComic.panels(_day(true), _review(["B6_AVERAGING_DOWN", "B6_AVERAGING_DOWN", "B3_NO_REASON"]), _tr("en"), "en")
+	assert_eq(p.size(), 4)
+	assert_string_contains(str(p[1]["lines"][0][1]), "×2")
+	assert_string_contains(str(p[2]["lines"][0][1]), "no reason")
+	assert_eq(ChronicleComic.group([{"code": "A", "instrument": "X"}, {"code": "A", "instrument": "Y"}, {"code": "A", "instrument": "X"}]),
+		[{"code": "A", "instrument": "X", "count": 2}, {"code": "A", "instrument": "Y", "count": 1}])
 
 
 func test_a_clean_journal_and_an_unknown_code() -> void:
@@ -122,7 +129,7 @@ func test_the_series_follows_the_day() -> void:
 
 
 func test_the_page_layout_fills_the_sheet_without_overlaps() -> void:
-	for n in range(1, 7):
+	for n in range(1, 5):
 		var l := ChronicleComic.layout(n)
 		assert_eq(l.size(), n)
 		var area := 0.0

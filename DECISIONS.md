@@ -1267,11 +1267,13 @@ Build and CI
   one exchange-wide sequence (`Exchange.nextTradeId`), so "above" is well defined. Clients need no dedupe.
 
 ## 2026-12-10 — G3D the evening chronicle as a comic page
-- Aika chose (2026-12-09) the evening review as a comic page. The chronicle opens on a page of 2–6 frames
-  (`ChronicleComic`): the Chronicler's result, one frame per trading mistake of the session review (at most four, the
-  rest counted; each with its field-guide name), the day against Бабушка Ветла's basket, the no-advice line as the
+- Aika chose (2026-12-09) the evening review as a comic page. The chronicle opens on a page of 2–4 frames
+  (`ChronicleComic`): the Chronicler's result, one frame per trading mistake of the session review (two at most, the
+  same mistake on the same instrument merged as «×2», the rest counted; each a short balloon: the field-guide name and
+  the instrument, the numbers under «All facts»), the day against Бабушка Ветла's basket, the no-advice line as the
   last caption. The right side draws both over the day (`ChronicleChart`, from the same fold as the replay).
   «All facts» shows the text chronicle as before (template lines, the review's measures and every mistake, the
   remote narration, the facts box); the replay always uses it. A view change: no ADR.
 - The page's words are rendered once per language switch and handed to `ComicFrame` as if they were a talk's lines,
-  so the page is laid out, lettered and marked exactly like any talk.
+  so the page is lettered and marked like any talk; its frames are equal halves rather than `ComicPage.LAYOUTS`'
+  narrow one. The chart hides while a replay runs: the replay's events need the column's height.

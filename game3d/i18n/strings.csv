@@ -150,16 +150,16 @@ REV_OTHER,%s: %s.,%s: %s.
 CHC_RESULT,Рейсов: %s. Итог %s (%s). Пошлины и спред: %s.,Voyages: %s. Result %s (%s). Fees and spread: %s.
 CHC_NO_TRADES,Сегодня без сделок. Это тоже решение — так и запишу.,No trades today. That is a decision too — I'll write it down.
 CHC_CLEAN,Ни одной ошибки из полевого справочника. Так и запишу.,Not one mistake from the field guide. I'll write that down.
-CHC_B1_CHASING_A_MOVE,Погоня за движением: %s куплен после роста на %s (%s → %s).,Chasing a move: %s bought after a rise of %s (%s → %s).
-CHC_B2_BEFORE_REPORT,"Покупка перед отчётом: %s, за %s банк. дн. до него.","Buying before a report: %s, %s bank day(s) before it."
-CHC_B3_NO_REASON,"Сделка без причины: %s — ни заметки «почему», ни Якоря при входе.","A trade with no reason: %s — no «why» note, no Anchor with the entry."
-CHC_B4_WIDE_SPREAD,"Неликвидный вход: %s при спреде %s, обычно %s.","An illiquid entry: %s at a spread of %s, usually %s."
-CHC_B6_AVERAGING_DOWN,"Усреднение вниз: %s докуплен по %s при средней %s (было %s шт., +%s).","Averaging down: more %s at %s, average cost %s (%s held, +%s)."
-CHC_B7_NO_EXIT_PLAN,"Нет плана выхода: %s — в трюме %s шт., под Якорем %s.","No exit plan: %s — %s in the hold, %s under the Anchor."
-CHC_B8_SIZE_AFTER_LOSS,"Торговля на эмоциях: %s — %s шт. при обычных %s, сразу после убытка %s.","Trading on emotion: %s — %s units against the usual %s, right after a loss of %s."
-CHC_B8_SIZE_AFTER_STREAK,"Торговля на эмоциях: %s — %s шт. при обычных %s, после %s удач подряд.","Trading on emotion: %s — %s units against the usual %s, after %s wins in a row."
-CHC_B9_IN_STORM,"Вход в шторм: %s куплен, когда Барометр показывал бурю.","Entering in a storm: %s bought while the Barometer showed a storm."
-CHC_B10_REVENGE,"Торговля из мести: %s снова, вскоре после убытка %s.","Revenge trading: %s again, soon after a loss of %s."
+CHC_B1_CHASING_A_MOVE,Погоня за движением: %s куплен после сильного роста.,Chasing a move: %s bought after a big rise.
+CHC_B2_BEFORE_REPORT,Покупка перед отчётом: %s.,Buying before a report: %s.
+CHC_B3_NO_REASON,"Сделка без причины: %s — ни «почему», ни Якоря.","A trade with no reason: %s — no «why», no Anchor."
+CHC_B4_WIDE_SPREAD,Неликвидный вход: %s при широком спреде.,An illiquid entry: %s at a wide spread.
+CHC_B6_AVERAGING_DOWN,Усреднение вниз: %s докуплен в минусе.,Averaging down: more %s bought at a loss.
+CHC_B7_NO_EXIT_PLAN,Нет плана выхода: часть груза %s без Якоря.,No exit plan: some %s cargo has no Anchor.
+CHC_B8_SIZE_AFTER_LOSS,Торговля на эмоциях: %s — размер вырос после убытка.,Trading on emotion: %s — size up after a loss.
+CHC_B8_SIZE_AFTER_STREAK,Торговля на эмоциях: %s — размер вырос после серии удач.,Trading on emotion: %s — size up after a winning streak.
+CHC_B9_IN_STORM,Вход в шторм: %s куплен в бурю.,Entering in a storm: %s bought in a storm.
+CHC_B10_REVENGE,"Торговля из мести: %s снова, сразу после убытка.","Revenge trading: %s again, right after a loss."
 CHC_OTHER,%s: %s.,%s: %s.
 CHC_MORE,…и ещё %s — во «Всех фактах».,…and %s more under «All facts».
 CHC_BASKET_AHEAD,Твоя казна за день: %s. Корзина Бабушки Ветлы: %s — сегодня она впереди.,Your treasury today: %s. Grandma Vetla's basket: %s — ahead today.

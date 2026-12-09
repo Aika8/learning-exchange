@@ -30,6 +30,7 @@ var _frames: Array[ComicFrame] = []
 var _voice: ComicPage  ## not shown: it words the page's frames, as for any talk
 var _facts_panel: PanelContainer
 var _chart: ChronicleChart
+var _chart_panel: PanelContainer
 var _mode: Button
 
 
@@ -149,7 +150,8 @@ func _build_ui() -> void:
 	right.offset_bottom = -110
 	root.add_child(right)
 	var cb := VBoxContainer.new()
-	right.add_child(Hud.panel(cb))
+	_chart_panel = Hud.panel(cb)
+	right.add_child(_chart_panel)
 	cb.add_child(Hud.text("CHC_CHART_TITLE", 18, Hud.BRASS))
 	_chart = ChronicleChart.new()
 	_chart.name = "Chart"
@@ -265,7 +267,9 @@ func render() -> void:
 	_lp.visible = not page
 	_facts_panel.visible = not page
 	_mode.text = "CHRONICLE_ALL_FACTS" if page else "CHRONICLE_PAGE"
-	_chart.set_points(ChronicleComic.series(Game.daylog))
+	_chart_panel.visible = not _replay_box.visible  # the replay's events need the column's height
+	if _chart_panel.visible:
+		_chart.set_points(ChronicleComic.series(Game.daylog))
 	if page:
 		_paint_page(f)
 
@@ -288,7 +292,7 @@ func frames() -> Array[ComicFrame]:
 	return _frames
 
 
-## The day told in 2–6 frames on the page (ChronicleComic.layout), every balloon shown.
+## The day told in 2–4 frames on the page (ChronicleComic.layout), every balloon shown.
 func _paint_page(f: SessionFacts) -> void:
 	for fr in _frames:
 		fr.queue_free()
