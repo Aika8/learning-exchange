@@ -49,19 +49,26 @@ class StopDistanceTest {
         return id;
     }
 
-    private void fire(long ts, long conditionalId, long lastPrice) {
-        events.add(new Event.ConditionalTriggered(ts, conditionalId, ME, lastPrice, nextId++, null));
+    private long fire(long ts, long conditionalId, long lastPrice) {
+        long orderId = nextId++;
+        events.add(new Event.ConditionalTriggered(ts, conditionalId, ME, lastPrice, orderId, null));
+        return orderId;
     }
 
     /** Market days {@code 0 .. lastDay - 1} fully, and day {@code lastDay} up to its close, which is my entry at 1000. */
     private void historyThenEntry(int lastDay) {
+        historyThenEntry(lastDay, 950, 1050);
+    }
+
+    /** The same with each day trading at {@code low} and {@code high}: ATR = high − low once ready. */
+    private void historyThenEntry(int lastDay, long low, long high) {
         for (int d = 0; d < lastDay; d++) {
-            trade(d * DAY + 1, 950);
-            trade(d * DAY + 2, 1050);
+            trade(d * DAY + 1, low);
+            trade(d * DAY + 2, high);
             trade(d * DAY + 3, 1000);
         }
-        trade(lastDay * DAY + 1, 950);
-        trade(lastDay * DAY + 2, 1050);
+        trade(lastDay * DAY + 1, low);
+        trade(lastDay * DAY + 2, high);
         buy(lastDay * DAY + 3, 1000);
     }
 
@@ -200,5 +207,96 @@ class StopDistanceTest {
 
         assertEquals(100L, r.atr());
         assertEquals(50L, r.distanceAtr100());
+    }
+
+    @Test
+    void distanceIsRoundedHalfUp() {
+        historyThenEntry(14, 980, 1020); // ATR 40
+        stop(14 * DAY + 10, Conditional.Kind.STOP_MARKET, Order.Side.SELL, 991); //  900 / 40 =  22.5
+        stop(14 * DAY + 11, Conditional.Kind.STOP_MARKET, Order.Side.SELL, 989); // 1100 / 40 =  27.5
+        stop(14 * DAY + 12, Conditional.Kind.STOP_MARKET, Order.Side.SELL, 1009); // -900 / 40 = -22.5
+        stop(14 * DAY + 13, Conditional.Kind.STOP_MARKET, Order.Side.SELL, 993); //  700 / 40 =  17.5
+        stop(14 * DAY + 14, Conditional.Kind.STOP_MARKET, Order.Side.SELL, 995); //  500 / 40 =  12.5
+
+        List<Row> rows = measure();
+
+        assertEquals(40L, rows.get(0).atr());
+        assertEquals(23L, rows.get(0).distanceAtr100());
+        assertEquals(28L, rows.get(1).distanceAtr100());
+        assertEquals(-22L, rows.get(2).distanceAtr100(), "half up is towards +infinity");
+        assertEquals(18L, rows.get(3).distanceAtr100());
+        assertEquals(13L, rows.get(4).distanceAtr100());
+    }
+
+    @Test
+    void stopAboveTheEntryWhosePricesStayAboveItIsNotNoise() {
+        historyThenEntry(14);
+        trade(14 * DAY + 20, 1100);
+        long id = stop(14 * DAY + 30, Conditional.Kind.STOP_MARKET, Order.Side.SELL, 1050); // raised above the entry
+        trade(15 * DAY + 1, 1050);
+        fire(15 * DAY + 1, id, 1050);
+        trade(15 * DAY + 1, 1045); // the stop's own market sell
+        trade(15 * DAY + 2, 1030); // between the reference and the trigger
+
+        Row r = measure().get(0);
+
+        assertTrue(r.distanceAtr100() < 0);
+        assertTrue(r.fired());
+        assertFalse(r.noise(), "the price never went below the entry, so it did not come back above it");
+    }
+
+    @Test
+    void stopAboveTheEntryThatFellThroughItAndCameBackIsNoise() {
+        historyThenEntry(14);
+        trade(14 * DAY + 20, 1100);
+        long id = stop(14 * DAY + 30, Conditional.Kind.STOP_MARKET, Order.Side.SELL, 1050);
+        trade(15 * DAY + 1, 1050);
+        fire(15 * DAY + 1, id, 1050);
+        trade(15 * DAY + 2, 990); // below the entry
+        trade(15 * DAY + 3, 1010); // and above it again
+
+        assertTrue(measure().get(0).noise());
+    }
+
+    @Test
+    void rejectedTriggerDidNotFire() {
+        historyThenEntry(14);
+        long id = stop(14 * DAY + 10, Conditional.Kind.STOP_MARKET, Order.Side.SELL, 950);
+        trade(15 * DAY + 1, 940);
+        events.add(new Event.ConditionalTriggered(15 * DAY + 1, id, ME, 940, 0, "insufficient position"));
+        trade(15 * DAY + 2, 1010);
+
+        Row r = measure().get(0);
+
+        assertFalse(r.fired(), "a trigger that produced no order did not fire");
+        assertFalse(r.noise());
+    }
+
+    @Test
+    void triggerAtOrAfterTheSessionEndDidNotFire() {
+        historyThenEntry(14);
+        long atEnd = stop(14 * DAY + 10, Conditional.Kind.STOP_MARKET, Order.Side.SELL, 950);
+        long after = stop(14 * DAY + 11, Conditional.Kind.STOP_MARKET, Order.Side.SELL, 940);
+        fire(SESSION_END, atEnd, 940);
+        fire(SESSION_END + 1, after, 930);
+
+        List<Row> rows = measure();
+
+        assertFalse(rows.get(0).fired());
+        assertFalse(rows.get(1).fired());
+    }
+
+    @Test
+    void buyFilledByAConditionalOrderIsNotTheReference() {
+        historyThenEntry(14);
+        long buyStop = stop(14 * DAY + 10, Conditional.Kind.STOP_MARKET, Order.Side.BUY, 1040);
+        long generated = fire(14 * DAY + 11, buyStop, 1040);
+        events.add(new Event.TradeExecuted(14 * DAY + 11, nextId++, SILK, generated, nextId++, ME, MM, 1040, 10,
+                Order.Side.BUY, 0, 0, 0));
+        stop(14 * DAY + 12, Conditional.Kind.STOP_MARKET, Order.Side.SELL, 950);
+
+        Row r = measure().get(0);
+
+        assertEquals(1000L, r.reference(), "the last entry made by the person's own order, not the conditional's");
     }
 }
