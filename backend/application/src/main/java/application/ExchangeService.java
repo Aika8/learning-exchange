@@ -46,6 +46,7 @@ public final class ExchangeService implements TradingService, AutoCloseable {
     private static final Pattern NAME = Pattern.compile("[\\p{L}\\p{N} _-]{1,32}");
 
     private final Sequencer<Exchange> sequencer;
+    private final Telemetry telemetry;
     private final Journal journal;
     /** The first failed append; once set nothing more is journalled, so the journal stays a replayable prefix. */
     private volatile RuntimeException journalFailure;
@@ -70,7 +71,18 @@ public final class ExchangeService implements TradingService, AutoCloseable {
      * the economy's seed, issuers' cash (journalled once, like bank capital) and the real-world data adapter.
      */
     public record Options(Map<String, Long> bankCapital, SavingsProduct savings, long economySeed,
-                          Map<String, Long> issuerCash, RealMarketData realData, boolean withFunds) {
+                          Map<String, Long> issuerCash, RealMarketData realData, boolean withFunds,
+                          Telemetry telemetry) {
+
+        public Options(Map<String, Long> bankCapital, SavingsProduct savings, long economySeed,
+                       Map<String, Long> issuerCash, RealMarketData realData, boolean withFunds) {
+            this(bankCapital, savings, economySeed, issuerCash, realData, withFunds, Telemetry.NONE);
+        }
+
+        /** The same options, observed by {@code telemetry} (ADR-0043). */
+        public Options observedBy(Telemetry telemetry) {
+            return new Options(bankCapital, savings, economySeed, issuerCash, realData, withFunds, telemetry);
+        }
 
         public Options(Map<String, Long> bankCapital, SavingsProduct savings, long economySeed,
                        Map<String, Long> issuerCash, RealMarketData realData) {
@@ -117,7 +129,8 @@ public final class ExchangeService implements TradingService, AutoCloseable {
                 options.savings().dayMillis());
         this.economyCursor = economy.epoch().isPresent() ? economy.lastEconomyTs() : schedule.epoch() - 1;
         this.depositMarginBps = EconomySchedule.START_RATE_BPS - options.savings().rateBps();
-        this.sequencer = new Sequencer<>("exchange", exchange);
+        this.telemetry = options.telemetry();
+        this.sequencer = new Sequencer<>("exchange", exchange, telemetry);
         this.journal = journal;
         this.clock = clock;
         this.startingBalance = Map.copyOf(startingBalance);
@@ -182,27 +195,38 @@ public final class ExchangeService implements TradingService, AutoCloseable {
     @Override
     public OrderView place(String accountId, String instrument, Order.Side side, Order.Type type, long price, long qty,
                            String idempotencyKey) {
-        return sequencer.call(ex -> {
+        return telemetry.span("exchange.place", orderAttributes(instrument, side, type), () -> sequencer.call(ex -> {
             Outcome o = run(ex, new Command.PlaceOrder(accountId, instrument, side, type, price, qty, idempotencyKey));
             return ex.order(o.orderId()).orElseThrow();
-        });
+        }));
     }
 
     @Override
     public OrderView place(String accountId, String instrument, Order.Side side, Order.Type type, long price, long qty,
                            String idempotencyKey, SessionReviewProjection.Note note) {
-        return sequencer.call(ex -> {
+        return telemetry.span("exchange.place", orderAttributes(instrument, side, type), () -> sequencer.call(ex -> {
             Outcome o = run(ex, new Command.PlaceOrder(accountId, instrument, side, type, price, qty, idempotencyKey));
             if (note != null) {
                 // A retried key returns the first order, which already has its note: ALREADY_ANNOTATED is fine then.
-                Outcome a = ex.execute(new Command.AnnotateOrder(accountId, o.orderId(), note.why(), note.marketState(),
+                Outcome a = execute(ex, new Command.AnnotateOrder(accountId, o.orderId(), note.why(), note.marketState(),
                         note.mood(), note.plannedRisk() == null ? 0 : note.plannedRisk()), clock.now());
                 if (a.accepted()) {
                     publish(a.events());
                 }
             }
             return ex.order(o.orderId()).orElseThrow();
-        });
+        }));
+    }
+
+    /** Market facts of an order for its {@code exchange.place} span; nothing about who placed it (ADR-0043). */
+    private static Map<String, String> orderAttributes(String instrument, Order.Side side, Order.Type type) {
+        return Map.of("exchange.instrument", String.valueOf(instrument), "exchange.side", String.valueOf(side),
+                "exchange.order_type", String.valueOf(type));
+    }
+
+    /** Every engine call goes through here, so the telemetry sees each one (ADR-0043). */
+    private Outcome execute(Exchange ex, Command command, long ts) {
+        return telemetry.engine(command, () -> ex.execute(command, ts));
     }
 
     // ---- M2c: ATR, session review, funds (ADR-0022) ----
@@ -297,7 +321,7 @@ public final class ExchangeService implements TradingService, AutoCloseable {
             }
             long fee = Math.min(view.cash(), Math.multiplyExact(view.nav(), f.terBps()) * days / 10_000 / 365);
             long at = st.get().lastChargeAt() + days * savingsProduct.dayMillis();
-            Outcome o = ex.execute(new Command.ChargeFundFee(f.instrument(), f.custody(), f.manager(), "SPARK", fee, days,
+            Outcome o = execute(ex, new Command.ChargeFundFee(f.instrument(), f.custody(), f.manager(), "SPARK", fee, days,
                     view.nav(), view.basketValue()), at);
             if (o.accepted()) {
                 publish(o.events());
@@ -307,10 +331,10 @@ public final class ExchangeService implements TradingService, AutoCloseable {
 
     @Override
     public OrderView cancel(String accountId, long orderId) {
-        return sequencer.call(ex -> {
+        return telemetry.span("exchange.cancel", Map.of("exchange.order_id", Long.toString(orderId)), () -> sequencer.call(ex -> {
             Outcome o = run(ex, new Command.CancelOrder(accountId, orderId));
             return ex.order(o.orderId()).orElseThrow();
-        });
+        }));
     }
 
     @Override
@@ -511,7 +535,7 @@ public final class ExchangeService implements TradingService, AutoCloseable {
 
     /** Like {@link #run} at a given time, but a refusal is an answer, not an error (the economy decides on it). */
     private Outcome runAt(Exchange ex, Command command, long ts) {
-        Outcome o = ex.execute(command, ts);
+        Outcome o = execute(ex, command, ts);
         if (o.accepted()) {
             publish(o.events());
         }
@@ -633,7 +657,7 @@ public final class ExchangeService implements TradingService, AutoCloseable {
 
     /** Runs on the sequencer thread: execute, journal, notify. A rejection changes nothing and is not journalled. */
     private Outcome run(Exchange ex, Command command) {
-        Outcome o = ex.execute(command, clock.now());
+        Outcome o = execute(ex, command, clock.now());
         if (!o.accepted()) {
             throw new CommandRejected(o.rejection());
         }

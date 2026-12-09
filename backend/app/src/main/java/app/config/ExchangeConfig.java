@@ -2,6 +2,9 @@ package app.config;
 
 import app.journal.CountingJournal;
 import app.journal.FileJournal;
+import app.journal.TracingJournal;
+import app.telemetry.Observability;
+import application.Telemetry;
 import application.ExchangeService;
 import application.InMemoryJournal;
 import application.Journal;
@@ -41,11 +44,14 @@ public class ExchangeConfig {
 
     @Bean(destroyMethod = "close")
     ExchangeService exchangeService(Journal journal, SimulationClock clock, ExchangeProperties props,
-                                    RealMarketData realData) {
+                                    RealMarketData realData, Telemetry telemetry, Observability observability) {
         ExchangeService.Options options = new ExchangeService.Options(props.bankCapital(),
                 new TradingService.SavingsProduct("SPARK", props.savings().rateBps(), props.savings().dayMillis()),
-                props.economySeed() == null ? 42 : props.economySeed(), ExchangeService.Options.ISSUER_CASH, realData);
-        return new ExchangeService(Instrument.ALL, journal, clock, props.startingBalance(), options);
+                props.economySeed() == null ? 42 : props.economySeed(), ExchangeService.Options.ISSUER_CASH, realData)
+                .observedBy(telemetry);
+        // ADR-0043: the journal is observed by a decorator around the counting one; the health check keeps its count.
+        Journal traced = new TracingJournal(journal, observability.tracer(), observability.meters());
+        return new ExchangeService(Instrument.ALL, traced, clock, props.startingBalance(), options);
     }
 
     /** Real-world data (ADR-0015): the recorded sample until a live source's terms are checked. */

@@ -1227,3 +1227,23 @@ Build and CI
   - Tech debt becomes tasks through intake (files and `tech-debt` issues in the proposal format; `kind: bug` first);
     intake runs after every automerge sweep that merged something and on tech-debt issues, cron as a fallback.
   - Maven Central 429: Gradle retries up to 8 times from 3 s (`gradle.properties`); undo by deleting the two lines.
+
+## OpenTelemetry (ADR-0043), 2026-12-09
+
+- `Telemetry` is passed through `ExchangeService.Options.observedBy(...)` (a 7th record component with the old
+  6-argument constructor kept), so no existing caller or test changes; `Telemetry.NONE` is the default.
+- Every engine call goes through one private `ExchangeService.execute`, so the four former `ex.execute` call sites
+  (run, runAt, the order note, the fund fee) are all observed and none can be forgotten later.
+- Read calls (`book`, `orders`, `balances`…) get no use-case span, only the `sequencer.queue` span from `carry`: a bot
+  step therefore shows its reads as short queue spans. Kept on purpose — it shows that reads also wait for the writer.
+- Spans below the root are made only inside a *sampled* trace (`isValid() && isSampled()`); metrics always.
+- The broadcast's links are collected in a second queue next to the event inbox; a cause can land one tick later
+  than its events. Harmless for a teaching link, documented rather than locked.
+- A tick with no traced cause makes no `market-data.broadcast` span (10 empty root traces a second otherwise).
+- `exchange.orders` counts what the engine was asked to place (bots included), tagged by instrument, side and outcome
+  (`accepted` or the rejection code); order ids are span attributes only, never metric tags.
+- `claude.messages` is a span even without a parent (a Claude call is rare and worth seeing); token counts are read
+  from `usage` in the response body; the prompt, the answer and the key are never read into telemetry.
+- `bot-tick-every` counts real ticks with a plain counter (deterministic), not a random sampler.
+- Local stack image pinned: `grafana/otel-lgtm:0.41.2` (Makefile `OTEL_IMAGE`); Aika approved the pull on 2026-12-09.
+- `/actuator/health` and `/actuator/metrics` are exposed on the dev server; our own `/api/v1/health` is unchanged.

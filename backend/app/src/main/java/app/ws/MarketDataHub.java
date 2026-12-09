@@ -5,6 +5,15 @@ import app.web.Dto;
 import application.MarketListener;
 import application.TradingService;
 import engine.Event;
+import app.telemetry.Observability;
+import io.micrometer.core.instrument.Gauge;
+import io.opentelemetry.api.OpenTelemetry;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanBuilder;
+import io.opentelemetry.api.trace.SpanContext;
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Context;
+import io.opentelemetry.context.Scope;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -20,6 +29,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -38,6 +48,10 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>Pattern: Observer (twice: the hub observes the core, clients observe channels). The listener only enqueues on
  * the sequencer thread; all I/O happens on the tick thread. See docs/adr/0003-contract-first-api.md and
  * 0006-single-writer-and-sim-clock.md.
+ *
+ * <p>Tracing (ADR-0043): one tick sends events of many commands, so its {@code market-data.broadcast} span cannot
+ * have them all as parent. {@link #onEvents} remembers the span that produced each batch; the tick's span gets a
+ * <em>link</em> to each of them. A tick that carries nothing traced makes no span.
  */
 @Component
 public class MarketDataHub extends TextWebSocketHandler implements MarketListener {
@@ -49,6 +63,9 @@ public class MarketDataHub extends TextWebSocketHandler implements MarketListene
     private final DevAuth auth;
     private final JsonMapper json;
     private final ConcurrentLinkedQueue<Event> inbox = new ConcurrentLinkedQueue<>();
+    /** The traced spans whose events are in the inbox: the broadcast links to them. */
+    private final ConcurrentLinkedQueue<SpanContext> causes = new ConcurrentLinkedQueue<>();
+    private final Tracer tracer;
     private final Map<String, Client> clients = new ConcurrentHashMap<>();
     private final ScheduledExecutorService ticker = Executors.newSingleThreadScheduledExecutor(
             Thread.ofPlatform().name("market-data").daemon().factory());
@@ -58,9 +75,20 @@ public class MarketDataHub extends TextWebSocketHandler implements MarketListene
     private final BookThrottle books = new BookThrottle(BOOK_MIN_MILLIS);
 
     public MarketDataHub(TradingService market, DevAuth auth, JsonMapper json) {
+        this(market, auth, json, new Observability(OpenTelemetry.noop().getTracer(Observability.SCOPE), null));
+    }
+
+    /** Observed: a {@code market-data.broadcast} span per traced tick and the {@code exchange.ws.clients} gauge. */
+    @Autowired
+    public MarketDataHub(TradingService market, DevAuth auth, JsonMapper json, Observability observability) {
         this.market = market;
         this.auth = auth;
         this.json = json;
+        this.tracer = observability.tracer();
+        if (observability.meters() != null) {
+            Gauge.builder("exchange.ws.clients", clients, Map::size).description("Connected WebSocket clients")
+                    .register(observability.meters());
+        }
         market.subscribe(this);
         ticker.scheduleAtFixedRate(this::tickSafely, TICK_MILLIS, TICK_MILLIS, TimeUnit.MILLISECONDS);
     }
@@ -72,6 +100,10 @@ public class MarketDataHub extends TextWebSocketHandler implements MarketListene
 
     @Override
     public void onEvents(List<Event> events) {
+        SpanContext cause = Span.current().getSpanContext();
+        if (cause.isValid() && cause.isSampled()) {
+            causes.add(cause);
+        }
         inbox.addAll(events);
     }
 
@@ -147,12 +179,35 @@ public class MarketDataHub extends TextWebSocketHandler implements MarketListene
     }
 
     void tick() {
+        List<SpanContext> links = new ArrayList<>();
+        for (SpanContext c; (c = causes.poll()) != null; ) {
+            links.add(c);
+        }
+        if (links.isEmpty()) {
+            send(Span.getInvalid());
+            return;
+        }
+        SpanBuilder b = tracer.spanBuilder("market-data.broadcast").setParent(Context.root())
+                .setAttribute("ws.clients", (long) clients.size());
+        links.forEach(b::addLink);
+        Span span = b.startSpan();
+        try (Scope ignored = span.makeCurrent()) {
+            send(span);
+        } finally {
+            span.end();
+        }
+    }
+
+    /** Drains the inbox and pushes what changed; {@code span} (maybe invalid) gets the event count. */
+    private void send(Span span) {
         Set<String> dirtyBooks = new LinkedHashSet<>();
         Map<String, List<Dto.TradeDto>> trades = new LinkedHashMap<>();
         Map<String, Set<String>> accountReasons = new LinkedHashMap<>();
         boolean clockChanged = false;
+        long drained = 0;
         Event e;
         while ((e = inbox.poll()) != null) {
+            drained++;
             switch (e) {
                 case Event.TradeExecuted t -> {
                     dirtyBooks.add(t.instrument());
@@ -199,6 +254,7 @@ public class MarketDataHub extends TextWebSocketHandler implements MarketListene
                 case Event.FundFeeCharged f -> { }
             }
         }
+        span.setAttribute("exchange.events", drained);
         if (clients.isEmpty()) {
             return;
         }

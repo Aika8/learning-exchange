@@ -65,6 +65,11 @@ public final class TradingBot {
         return accountId;
     }
 
+    /** The market this bot trades. */
+    public String instrument() {
+        return instrument;
+    }
+
     /** Commands the exchange refused (e.g. not enough money); a bot just carries on, like a person would. */
     public long rejected() {
         return rejected;

@@ -1,5 +1,7 @@
 package app.genui;
 
+import app.assistant.ObservedTransport;
+import app.telemetry.Observability;
 import app.assistant.AnthropicMessages;
 import application.TradingService;
 import application.assistant.AdviceGuard;
@@ -38,13 +40,16 @@ public class GenUiConfig {
                               @Value("${genui.timeout-seconds:10}") int timeoutSeconds,
                               @Value("${assistant.base-url:https://api.anthropic.com}") String baseUrl,
                               @Value("${assistant.use-key:true}") boolean useKey,
-                              TradingService market, Assistant assistant, FactsCollector facts, JsonMapper json) {
+                              TradingService market, Assistant assistant, FactsCollector facts, JsonMapper json,
+                              Observability observability) {
         ScreenResolver resolver = new ScreenResolver(market);
         List<ScreenPlanner> planners = new ArrayList<>();
         String key = System.getenv("ANTHROPIC_API_KEY");
         if (useKey && key != null && !key.isBlank()) {
-            AnthropicMessages api = new AnthropicMessages(AnthropicMessages.Transport.jdk(Duration.ofSeconds(timeoutSeconds)),
-                    baseUrl, key, json);
+            AnthropicMessages.Transport transport = new ObservedTransport(
+                    AnthropicMessages.Transport.jdk(Duration.ofSeconds(timeoutSeconds)), "genui",
+                    observability.tracer(), observability.meters(), json);
+            AnthropicMessages api = new AnthropicMessages(transport, baseUrl, key, json);
             planners.add(new ClaudeScreenPlanner(api, model, maxTokens));
             log.info("genui: {} with keyword and text fallbacks", model);
         } else {
