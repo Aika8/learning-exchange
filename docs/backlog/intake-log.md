@@ -264,3 +264,8 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261209-23 ← docs/backlog/proposals/2026-12-09-analyst.md#2 «The teaching index points at MarketDataHub in a form its link checker can resolve»
 - accepted: AUTO-20261209-24 ← issue#361#1 «Assistant: «What is all of this?» is an ordinary question, not an unknown word»
 - accepted: AUTO-20261209-25 ← issue#360#1 «Assistant: «What are all these spreads?» defines the term like «What are these spreads?»»
+- accepted: AUTO-20261209-26 ← docs/backlog/proposals/2026-12-09-user.md#1 «Assistant: a question with two terms defines both — «плечо и стоп-аут», «spread and fee», «difference between X and Y»»
+- accepted: AUTO-20261209-27 ← docs/backlog/proposals/2026-12-09-user.md#2 «Glossary: «Лонг» and «Брокер» get entries — the words a newcomer from Kazakhstan already hears»
+- accepted: AUTO-20261209-28 ← docs/backlog/proposals/2026-12-09-user.md#3 «Glossary: duration spells out «процентный пункт» and the direction; insider buys say why they mean more; P/E's lore name names nobody unknown»
+- accepted: AUTO-20261209-29 ← docs/backlog/proposals/2026-12-09-user.md#4 «Race and crypto islands: the stop words give the real term and the lore name, and the aviator says «доход от работы»»
+- accepted: AUTO-20261209-30 ← docs/backlog/proposals/2026-12-09-user.md#5 «Game: the explore goal stays doable after every island has been seen»

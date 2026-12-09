@@ -8447,3 +8447,120 @@ Allow an optional «of» after the leading «all» in `NOT_A_TERM` (`^(?:(?:all(
 Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.java:229-238` — `lookUp` peels a leading demonstrative (`Demonstrative.FIRST`) but not a leading «all/всё/все» before it, so a known term asked as «all these X» is never defined; found by AUTO-20261209-4, reviewer, 2026-12-09
 
 In `lookUp`, before the demonstrative retry, also drop a leading «all|всё|все» when a demonstrative follows it, then retry as for «these spreads». Add a new test file; do not edit existing tests.
+
+### AUTO-20261209-26 — Assistant: a question with two terms defines both — «плечо и стоп-аут», «spread and fee», «difference between X and Y»
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/TwoTermQuestionTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test fails before the change: «Что такое спред и комиссия?» answers exactly «Спред — Разница между лучшей ценой продажи и лучшей ценой покупки. Комиссия — Плата бирже с каждой сделки.»; «What is a spread and a fee?» and «What's the difference between a spread and a fee?» answer the two en definitions in that order; «Что такое спред и почему я теряю деньги?» answers as before (the spread, then the numbers); «Что такое спред и бусы?» answers the spread only, with no «Этого слова я пока не знаю»; every existing test stays green
+- source: docs/backlog/proposals/2026-12-09-user.md#1
+- added: 2026-12-09
+
+Why: on 8091 today (CHRONICLER) «Что такое плечо и стоп-аут?» answered only «Заёмные паруса (Плечо) — Торговля на заёмные деньги…» and «What is leverage and stop-out?» only «Borrowed sails (Leverage) — …»; «Что такое спред и комиссия?» only the spread — the second word is dropped with no hint that it was. «What's the difference between a limit order and a market order?» answered «You have no orders in this period yet. In this period you paid 0.00 SPARK in fees…». Asking two words at once, or the difference between two, is the first thing a newcomer does after reading two terms next to each other. `TemplateAssistant.lookUpWords` (`TemplateAssistant.java:251`) tries the starts of the phrase only, so the part after «и» / «and» is never looked up.
+
+Read `TemplateAssistant.java` (`answer`, `termAsked`, `lookUp`, `lookUpWords`, `define`) and
+`TemplateDefinitionTest.java` (its three-term `GLOSSARY` and `FACTS`, which the new test reuses) first.
+1. In `answer`, after a term was found for the asked phrase: if the phrase contains « и » (ru) or « and » (en) as a
+   separate word, take the part after its first occurrence, drop a leading «a|an|the», and look it up with the same
+   `lookUp` (so plurals and lore names work). If that finds a term **different** from the first, add its `define(…)`
+   right after the first definition. If it finds nothing, add nothing (no «unknown word» line for the second part).
+   Everything after that (the `aboutMe` check and the numbers) stays as now.
+2. In `termAsked` (or a small helper it calls), an English question «what is the difference between X and Y» /
+   «what's the difference between X and Y» / «difference between X and Y» gives the phrase «X and Y», so step 1
+   handles it. Russian «чем X отличается от Y» needs case endings and is out of scope.
+3. Doc comment on the new helper naming this task. New test `TwoTermQuestionTest` with the cases of `expect`, built
+   like `TermQuestionPluralTest` (it asserts `AdviceGuard` does not flag the answer).
+Do not change `define`, `AdviceGuard`, the glossary or any existing test.
+
+### AUTO-20261209-27 — Glossary: «Лонг» and «Брокер» get entries — the words a newcomer from Kazakhstan already hears
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryHasLongAndBrokerTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryHasLongAndBrokerTest' --tests 'app.GlossaryHasToolTermsTest' --tests 'app.AssistantGlossaryContractTest' --tests 'app.CatalogueTest'`
+- expect: green; the new test finds ids `long-position` and `broker`, each with all six strings non-blank, real ru «Лонг (длинная позиция)» and «Брокер», lore ru «Покупка в трюм» and «Лоцман Биржи»; no real or lore name of the two equals a name of another term
+- source: docs/backlog/proposals/2026-12-09-user.md#2
+- added: 2026-12-09
+
+Why: on 8091 «Что такое лонг и шорт?» and «What is a broker?» answered «Этого слова я пока не знаю — вот ваши цифры…». The mobile size screen says «Покупка (лонг)» (`clients/mobile/src/i18n/ru.json`, `size.*`) and the short sale is already queued (AUTO-20261205-10), but nothing defines the long side; and «брокер» is the first word anyone in Kazakhstan hears about buying shares, while this app has none and never says why. решено без Айки: the two lore names; options (a) «Покупка в трюм» (ties to «Груз» = position, AUTO-20261201-11, and «Трюм пуст» = `POST_NOTHING`) and «Лоцман Биржи» (a pilot brings a ship into port, as a broker brings an order to the exchange), (b) no lore names (breaks the six-strings rule), (c) «Попутный рейс» for the long (collides with «Попутный парус» = trailing take-profit); chosen (a): no collision with an existing lore word; undo by deleting the two entries.
+
+Read `GlossaryHasToolTermsTest.java` first (how a test builds a `Catalogue` from the yaml) and keep the entry shape.
+Append after the last term (after any entries other tasks appended first):
+- `long-position`: real «Лонг (длинная позиция)» / "Long position"; lore «Покупка в трюм» / "Buying into the hold";
+  definition «Купить сейчас, чтобы продать позже: прибыль, если цена выросла, убыток, если упала; без плеча нельзя
+  потерять больше вложенного.» / "Buying now to sell later: a profit if the price rose, a loss if it fell; without
+  leverage the loss cannot exceed what was put in."
+- `broker`: real «Брокер» / "Broker"; lore «Лоцман Биржи» / "the Exchange pilot"; definition «Посредник, через
+  которого частный человек отправляет заявки на биржу и держит бумаги; здесь эту роль играет само приложение.» /
+  "The go-between through which a private person sends orders to an exchange and holds securities; here the app itself
+  plays that part."
+New test as in `expect`. Do not change other entries or existing tests. Log the lore names in `DECISIONS.md` as
+"lore draft, Aika reviews".
+
+### AUTO-20261209-28 — Glossary: duration spells out «процентный пункт» and the direction; insider buys say why they mean more; P/E's lore name names nobody unknown
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryPlainDefinitionsTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryPlainDefinitionsTest' --tests 'app.GlossaryHasToolTermsTest' --tests 'app.AssistantGlossaryContractTest' --tests 'app.CatalogueTest'`
+- expect: green; the new test: ru definition of `duration` contains «процентный пункт» and «падает», en contains "percentage point" and "falls"; ru definition of `insider-trades` contains «по многим причинам», en "many reasons"; lore of `pe-ratio` is «Мерило лет» / "the Measure of years" and no glossary string contains «Гран» or "Gran"
+- source: docs/backlog/proposals/2026-12-09-user.md#3
+- added: 2026-12-09
+
+Why: reading the glossary top to bottom as a newcomer: `duration` «На сколько % изменится цена облигации при изменении ставки на 1 п.п.» (`glossary.yaml:112`) — «п.п.» is never explained (the mobile app got the same fix, AUTO-20261204-4), and «изменится» does not say in which direction, which is the whole lesson. `insider-trades` «…; покупки значат больше продаж.» (`:96`) — states a rule with no reason, so it reads like a signal. `pe-ratio` lore «Мерило Грана» / "Gran's measure" (`:83`) — «Гран» appears nowhere else in the repository (grep: world bible, talk.csv, strings.csv — nothing), so the lore name names a person nobody meets. решено без Айки: the P/E lore name; options (a) «Мерило лет» / "the Measure of years" (says what P/E counts: years of profit), (b) keep «Мерило Грана» and invent Gran in the world bible, (c) keep as is; chosen (a): self-explaining and only one line to change; undo by restoring the old name.
+
+Change only these three entries in `docs/lore/glossary.yaml`:
+- `duration` definition: ru «На сколько процентов падает цена облигации, когда ставка растёт на 1 процентный пункт
+  (п.п.); когда ставка падает — растёт.» / en «How many percent a bond's price falls when rates rise by 1 percentage
+  point, and rises when they fall.»
+- `insider-trades` definition: ru «Раскрытые сделки директоров с акциями своей компании. Продают по многим причинам
+  (налоги, покупка дома), покупают обычно по одной, поэтому покупки говорят о компании больше.» / en «Disclosed trades
+  of directors in their own company's shares. They sell for many reasons (taxes, a house), they buy usually for one,
+  so buys say more about the company.»
+- `pe-ratio` lore: «Мерило лет» / «the Measure of years».
+New test in the style of `GlossaryHasToolTermsTest` with the checks of `expect`. Do not change other entries or
+existing tests. Log the lore name in `DECISIONS.md` as "lore draft, Aika reviews".
+
+### AUTO-20261209-29 — Race and crypto islands: the stop words give the real term and the lore name, and the aviator says «доход от работы»
+- status: todo
+- size: S
+- paths: `game3d/i18n/talk.csv`, `game3d/tools/test_race_crypto_stop_words.py`
+- verify: `python3 -m unittest discover -s game3d/tools -p 'test_*.py' && python3 game3d/tools/check_data.py`
+- expect: green; the new test reads `game3d/i18n/talk.csv` and finds «стоп-лосс» and «Якорь» in ru and "stop-loss" and "Anchor" in en of `TALK_RACE_TOWER_3`; «стоп-аут» in ru and "stop-out" in en of `TALK_CRYPTO_TRADER_3`, which still contains «плеч» / "leverage"; «доход от работы» in ru and "income from work" in en of `TALK_RACE_AVIATOR_3`
+- source: docs/backlog/proposals/2026-12-09-user.md#4
+- added: 2026-12-09
+
+Why: the glossary names the stop «Стоп-лосс» / lore «Якорь» and the forced close «Стоп-аут» / lore «Рубка канатов» (`docs/lore/glossary.yaml`). On the race island the marshal says «У торговцев такое правило — стоп-заявка.» / "Traders call theirs a stop order." (`talk.csv:114`) — neither the glossary's word nor the Anchor the player sets at the Exchange; on the crypto island the trader says «…канаты рубят за минуты.» (`talk.csv:85`) — the lore words of the stop-out with no real term next to them, against the rule «the lore name always next to the real term». The aviator's «Это плата за работу, а не клад. Она мала, зато не зависит от ветра на бирже.» (`talk.csv:122`) — I could not tell which idea this talk teaches.
+
+Change only the ru and en cells of these three rows (AUTO-20261203-2 changes `TALK_CRYPTO_TRADER_1`, not `_3`; keep
+whatever it did):
+- `TALK_RACE_TOWER_3` ru «Уверены все. Поэтому правило пишут заранее. У торговцев такое правило — стоп-лосс, у
+  моряков — Якорь.» / en «Everyone is sure. That is why the rule is written beforehand. Traders call theirs a
+  stop-loss; sailors, the Anchor.»
+- `TALK_CRYPTO_TRADER_3` ru «И потерять так же быстро. С заёмными парусами — с плечом — канаты рубят за минуты: это
+  стоп-аут.» / en «And lose just as fast. With borrowed sails — leverage — the ropes are cut in minutes: that is a
+  stop-out.»
+- `TALK_RACE_AVIATOR_3` ru «Это заработок — доход от работы, а не от рынка. Он мал, зато не зависит от ветра на
+  бирже, то есть от цен.» / en «It is earnings — income from work, not from the market. Small, but it does not depend
+  on the wind at the exchange, that is, on prices.»
+New `game3d/tools/test_race_crypto_stop_words.py` in the style of `game3d/tools/test_mara_name.py` (stdlib `csv`,
+`unittest`). Do not touch `talks.json`, scenes or GUT tests. Log the copy in `DECISIONS.md` as "copy draft, Aika
+reviews".
+
+### AUTO-20261209-30 — Game: the explore goal stays doable after every island has been seen
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tools/test_explore_goal_words.py`
+- verify: `python3 -m unittest discover -s game3d/tools -p 'test_*.py' && python3 game3d/tools/check_data.py`
+- expect: green; the new test reads `game3d/i18n/strings.csv`: ru `GOAL_EXPLORE` contains «пакетбот», «новом для тебя острове» and «знаком», and none of «не был», «не была»; en contains "packet boat", "new to you" and "familiar"
+- source: docs/backlog/proposals/2026-12-09-user.md#5
+- added: 2026-12-09
+
+Why: walking past the first day in my head: on day 2 and later, in port, with provisions and a plan and nothing traded yet, `Goals.next` (`game3d/scripts/core/goals.gd`, `_S.PORT`) returns `EXPLORE` every time, and its text is «Сядь на пакетбот у причала и побывай на острове, где ещё не был.» (`strings.csv:355`). Nothing tracks which islands were seen (`Game.visits` counts only the pyramid, `harbour.gd:158`), so after a week of play the goal still sends me to an island I have not seen when there is none — intent 04: «a goal whose precondition cannot be met is a bug». The words alone can make the goal always doable: a familiar island is a fine place to go too.
+
+Change only the ru and en cells of `GOAL_EXPLORE`: ru «Сядь на пакетбот (рейсовый кораблик между островами) у
+причала: на новом для тебя острове — новый урок, на знакомом можно ещё раз послушать людей.» / en «Take the packet
+boat (the ferry between the islands) by the pier: an island new to you has a new lesson; on a familiar one you can hear
+people again.» This keeps the words AUTO-20261204-8 and AUTO-20261208-9 test for (if they landed first, their tests stay
+green with this text). No advice: do not say where to go. New `game3d/tools/test_explore_goal_words.py` in the style of
+`game3d/tools/test_mara_name.py`. Do not touch `goals.gd` or any GUT test. Log in `DECISIONS.md` as "copy draft, Aika
+reviews".
