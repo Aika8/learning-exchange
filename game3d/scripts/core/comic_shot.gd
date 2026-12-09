@@ -7,8 +7,8 @@ extends RefCounted
 const SHEET := Vector2(1240, 780)  ## the page on a 1920×1080 screen (ComicPage._paint)
 const SCALE := 2.0  ## a render is twice the frame's size on that page
 const SHOTS: Array[String] = ["wide", "two", "low", "close"]
-const MAX_DIST := 3.4
-const TOP_ROOM := 0.04  ## a cut figure's top (hat or hair) never starts above this share of the frame  ## the farthest a `two` camera goes: beyond it the shot is a wide one
+const MAX_DIST := 3.4  ## the farthest a `two` camera goes: beyond it the shot is a wide one
+const TOP_ROOM := 0.04  ## a cut figure's top (hat or hair) never starts above this share of the frame
 
 ## Per shot: vertical field of view (degrees); camera height above the ground (m); distance from the people (m;
 ## 0 = the distance at which two people `apart` metres apart stand where ComicFrame expects them, half the frame
@@ -136,6 +136,22 @@ static func cutout_rect(size: Vector2, people: int, i: int, aspect: float, first
 	var bottom := size.y + h * ComicFrame.SINK if kind == "cut" else size.y - 14.0
 	var top := maxf(bottom - h, TOP_ROOM * size.y if kind == "cut" else 8.0)  # the head stays inside the frame
 	return Rect2(Vector2(cx - w * 0.5, top), Vector2(w, h))
+
+
+## The face part of a drawn portrait standing in `rect`: from the forehead to a little below the mouth (`mouth` =
+## how far down the picture the mouth is), the middle half of its width.
+static func face_box(rect: Rect2, mouth: float) -> Rect2:
+	var top := rect.size.y * mouth * 0.45  # the hat and the hair may sit under a balloon; the face may not
+	return Rect2(rect.position.x + rect.size.x * 0.25, rect.position.y + top, rect.size.x * 0.5, rect.size.y * minf(mouth + 0.06, 1.0) - top)
+
+
+## How far down the balloons that overlap `face` reach (frame pixels); `face`'s top when none does.
+static func balloons_over(balloons: Array[Rect2], face: Rect2) -> float:
+	var low := face.position.y
+	for b in balloons:
+		if b.intersects(face):
+			low = maxf(low, b.end.y)
+	return low
 
 
 ## A point in the frame as the shares of its size ComicFrame reads as a tail, kept inside the frame.

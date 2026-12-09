@@ -106,7 +106,14 @@ static func art_tails(talk: String, page: int, panel: int) -> Dictionary:
 			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(TAILS_FILE))
 			if data is Dictionary:
 				_tails = data
-	return (_tails as Dictionary).get("%s/%d-%d" % [talk, page + 1, panel + 1], {})
+	var found: Variant = (_tails as Dictionary).get("%s/%d-%d" % [talk, page + 1, panel + 1], {})
+	var out := {}
+	if found is Dictionary:  # only well-formed mouths: [x, y] shares; anything else is left to the frame's own guess
+		for who: Variant in found:
+			var at: Variant = found[who]
+			if at is Array and (at as Array).size() == 2 and (at[0] is float or at[0] is int) and (at[1] is float or at[1] is int):
+				out[str(who)] = at
+	return out
 
 
 func place() -> Texture2D:

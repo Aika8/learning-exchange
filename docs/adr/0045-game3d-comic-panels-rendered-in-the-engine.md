@@ -41,7 +41,10 @@ frame, the camera of a shot — unit-tested).
    turned three-quarters to the camera (never the back of the head). In every `two`, `low` and `close` shot the
    speakers are Aika's drawn portraits (`ComicFaces`, the line's emotion) laid over the rendered place where
    `ComicFrame` would stand them — a cut-out figure on the frame's edge, its head never cut at the top; a portrait
-   card or oval in its mount. Only people with no portrait at all (Amber Cliff's five strollers, for now) are 3D there.
+   card or oval fades into the place at its edges (no box). The balloons are laid out as the page lays them, in each
+   language the talk is shown in, and a face a balloon would cover is moved down below it. Each person is decided on
+   their own: one with no portrait at all (Amber Cliff's five strollers, for now) is a 3D figure beside the other's
+   portrait.
 4. **Balloon tails.** The tool knows where each mouth is in the picture (the projected head, or the cut-out's
    mouth) and writes it to `art/comic/tails.json` beside the pictures (they are regenerated together);
    `ComicPage.art_tails` gives it to the frame when the panel has a picture. A `tail` set by hand in

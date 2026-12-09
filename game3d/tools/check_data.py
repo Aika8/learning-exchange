@@ -169,8 +169,16 @@ def main():
                 if not ok:
                     problems.append(f"art/comic/{pic.parent.name}/{pic.name}: no such talk, page or panel")
             tails = art / "tails.json"  # where the mouths are in the rendered panels (ADR-0045)
-            if tails.is_file():
-                for key, mouths in json.loads(tails.read_text(encoding="utf-8")).items():
+            try:
+                tail_data = json.loads(tails.read_text(encoding="utf-8")) if tails.is_file() else {}
+            except ValueError as e:
+                problems.append(f"art/comic/tails.json: not JSON ({e})")
+                tail_data = {}
+            if not isinstance(tail_data, dict):
+                problems.append("art/comic/tails.json: not an object")
+                tail_data = {}
+            if tail_data:
+                for key, mouths in tail_data.items():
                     talk_id, _, num = key.partition("/")
                     nums = num.split("-")
                     talk = data["talks"].get(talk_id)
@@ -182,8 +190,12 @@ def main():
                     if panel is None:
                         problems.append(f"art/comic/tails.json: {key}: no such talk, page or panel")
                         continue
+                    if not isinstance(mouths, dict):
+                        problems.append(f"art/comic/tails.json: {key}: not an object")
+                        continue
                     for who, at in mouths.items():
-                        if who not in panel.get("cast", []) or len(at) != 2 or not all(0 <= v <= 1 for v in at):
+                        ok = isinstance(at, list) and len(at) == 2 and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in at)
+                        if who not in panel.get("cast", []) or not ok:
                             problems.append(f"art/comic/tails.json: {key}: bad tail {who} {at}")
         for key in sorted(keys):
             homes = [(langs, table[key]) for langs, table in words if key in table]

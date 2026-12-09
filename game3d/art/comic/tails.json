@@ -12,7 +12,7 @@
 	"amber_bakery/1-2": {
 		"boulangere": [
 			0.27,
-			0.589
+			0.843
 		]
 	},
 	"amber_bakery/1-3": {
@@ -78,7 +78,7 @@
 	"amber_books/1-2": {
 		"libraire": [
 			0.27,
-			0.65
+			0.75
 		]
 	},
 	"amber_books/1-3": {
@@ -104,7 +104,7 @@
 		],
 		"amb_captain": [
 			0.75,
-			0.786
+			0.849
 		]
 	},
 	"amber_cafe/1-3": {
@@ -116,7 +116,7 @@
 	"amber_cafe/1-4": {
 		"garcon": [
 			0.27,
-			0.494
+			0.756
 		]
 	},
 	"amber_change/1-1": {
@@ -169,12 +169,12 @@
 	},
 	"amber_enfant/1-1": {
 		"enfant": [
-			0.232,
-			0.779
+			0.227,
+			0.789
 		],
 		"amb_captain": [
-			0.766,
-			0.543
+			0.75,
+			0.786
 		]
 	},
 	"amber_enfant/1-2": {
@@ -185,12 +185,12 @@
 	},
 	"amber_etudiante/1-1": {
 		"etudiante": [
-			0.235,
-			0.659
+			0.23,
+			0.668
 		],
 		"amb_captain": [
-			0.765,
-			0.659
+			0.75,
+			0.786
 		]
 	},
 	"amber_etudiante/1-2": {
@@ -201,12 +201,12 @@
 	},
 	"amber_fleuriste/1-1": {
 		"fleuriste": [
-			0.233,
-			0.704
+			0.228,
+			0.714
 		],
 		"amb_captain": [
-			0.765,
-			0.615
+			0.75,
+			0.786
 		]
 	},
 	"amber_fleuriste/1-2": {
@@ -228,13 +228,13 @@
 	"amber_lighthouse/1-2": {
 		"gardienne": [
 			0.27,
-			0.515
+			0.574
 		]
 	},
 	"amber_lighthouse/1-3": {
 		"gardienne": [
 			0.25,
-			0.67
+			0.726
 		],
 		"amb_captain": [
 			0.75,
@@ -255,12 +255,12 @@
 	},
 	"amber_marin/1-1": {
 		"marin": [
-			0.236,
-			0.629
+			0.231,
+			0.638
 		],
 		"amb_captain": [
-			0.766,
-			0.688
+			0.75,
+			0.786
 		]
 	},
 	"amber_marin/1-2": {
@@ -277,12 +277,12 @@
 	},
 	"amber_monsieur/1-2": {
 		"monsieur": [
-			0.234,
-			0.671
+			0.229,
+			0.679
 		],
 		"amb_captain": [
-			0.765,
-			0.648
+			0.74,
+			0.767
 		]
 	},
 	"bot_info/1-1": {
@@ -330,17 +330,17 @@
 	"bot_trader/1-2": {
 		"bot_trader": [
 			0.25,
-			0.544
+			0.753
 		],
 		"captain": [
 			0.75,
-			0.786
+			0.801
 		]
 	},
 	"bot_trader/1-3": {
 		"bot_trader": [
 			0.27,
-			0.498
+			0.753
 		]
 	},
 	"chronicler_day/1-1": {
@@ -356,13 +356,13 @@
 	"chronicler_day/1-2": {
 		"chronicler": [
 			0.27,
-			0.528
+			0.581
 		]
 	},
 	"chronicler_day/1-3": {
 		"chronicler": [
 			0.25,
-			0.644
+			0.824
 		],
 		"captain": [
 			0.75,
@@ -414,7 +414,7 @@
 	"crypto_miner/1-2": {
 		"crypto_miner": [
 			0.402,
-			0.373
+			0.418
 		]
 	},
 	"crypto_trader/1-1": {
@@ -430,7 +430,7 @@
 	"crypto_trader/1-2": {
 		"crypto_trader": [
 			0.386,
-			0.373
+			0.418
 		]
 	},
 	"index_child/1-1": {
@@ -462,17 +462,17 @@
 	"index_exchange/1-2": {
 		"oil_merchant": [
 			0.25,
-			0.602
+			0.795
 		],
 		"captain": [
 			0.75,
-			0.786
+			0.801
 		]
 	},
 	"index_exchange/1-3": {
 		"oil_merchant": [
 			0.27,
-			0.562
+			0.641
 		]
 	},
 	"index_exchange/2-1": {
@@ -484,7 +484,7 @@
 	"index_exchange/2-2": {
 		"oil_merchant": [
 			0.451,
-			0.581
+			0.638
 		]
 	},
 	"index_father/1-1": {
@@ -516,7 +516,7 @@
 	"index_grandpa/1-2": {
 		"oil_grandpa": [
 			0.451,
-			0.581
+			0.638
 		]
 	},
 	"index_granny/1-1": {
@@ -586,7 +586,7 @@
 	"keeper_first/1-3": {
 		"keeper": [
 			0.27,
-			0.537
+			0.788
 		]
 	},
 	"mara_first/1-1": {
@@ -608,7 +608,7 @@
 	"mara_first/1-3": {
 		"mara": [
 			0.25,
-			0.708
+			0.796
 		],
 		"captain": [
 			0.75,
@@ -624,13 +624,13 @@
 	"mara_first/2-2": {
 		"captain": [
 			0.27,
-			0.796
+			0.837
 		]
 	},
 	"mara_first/2-3": {
 		"mara": [
 			0.25,
-			0.676
+			0.886
 		],
 		"captain": [
 			0.75,
@@ -656,7 +656,7 @@
 	"olva_consensus/1-3": {
 		"olva": [
 			0.25,
-			0.786
+			0.959
 		],
 		"captain": [
 			0.75,
@@ -691,14 +691,14 @@
 	},
 	"pyramid_booth/1-1": {
 		"pyr_barker": [
-			0.276,
-			0.421
+			0.505,
+			0.406
 		]
 	},
 	"pyramid_booth/1-2": {
 		"pyr_barker": [
 			0.25,
-			0.508
+			0.579
 		],
 		"captain": [
 			0.75,
@@ -708,7 +708,7 @@
 	"pyramid_booth/1-3": {
 		"captain": [
 			0.27,
-			0.796
+			0.837
 		]
 	},
 	"pyramid_crowd/1-1": {
@@ -723,14 +723,14 @@
 	},
 	"pyramid_happy/1-1": {
 		"pyr_happy": [
-			0.27,
-			0.421
+			0.334,
+			0.406
 		]
 	},
 	"pyramid_happy/1-2": {
 		"pyr_happy": [
 			0.25,
-			0.528
+			0.579
 		],
 		"captain": [
 			0.74,
@@ -750,13 +750,13 @@
 	"pyramid_stairs/1-2": {
 		"pyr_host": [
 			0.27,
-			0.402
+			0.364
 		]
 	},
 	"pyramid_stairs/1-3": {
 		"pyr_host": [
 			0.25,
-			0.508
+			0.676
 		],
 		"captain": [
 			0.75,
@@ -765,14 +765,14 @@
 	},
 	"pyramid_sweeper/1-1": {
 		"pyr_sweeper": [
-			0.27,
-			0.421
+			0.339,
+			0.461
 		]
 	},
 	"pyramid_sweeper/1-2": {
 		"pyr_sweeper": [
 			0.25,
-			0.528
+			0.579
 		],
 		"captain": [
 			0.74,
@@ -781,14 +781,14 @@
 	},
 	"pyramid_worried/1-1": {
 		"pyr_worried": [
-			0.27,
-			0.421
+			0.339,
+			0.406
 		]
 	},
 	"pyramid_worried/1-2": {
 		"pyr_worried": [
 			0.25,
-			0.528
+			0.579
 		],
 		"captain": [
 			0.74,
@@ -882,7 +882,7 @@
 	"race_tower/1-3": {
 		"deco_marshal": [
 			0.306,
-			0.711
+			0.79
 		]
 	},
 	"race_tower/2-1": {
@@ -910,7 +910,7 @@
 	"shorts_exchange/1-2": {
 		"noir_broker": [
 			0.25,
-			0.436
+			0.528
 		],
 		"captain": [
 			0.75,
@@ -920,7 +920,7 @@
 	"shorts_exchange/1-3": {
 		"noir_broker": [
 			0.27,
-			0.378
+			0.594
 		]
 	},
 	"shorts_exchange/2-1": {
@@ -932,7 +932,7 @@
 	"shorts_exchange/2-2": {
 		"noir_broker": [
 			0.421,
-			0.397
+			0.431
 		]
 	},
 	"shorts_lady/1-1": {
@@ -948,7 +948,7 @@
 	"shorts_lady/1-2": {
 		"noir_lady": [
 			0.429,
-			0.397
+			0.484
 		]
 	},
 	"shorts_tramp/1-1": {
@@ -964,7 +964,7 @@
 	"shorts_tramp/1-2": {
 		"noir_tramp": [
 			0.431,
-			0.397
+			0.484
 		]
 	},
 	"shorts_youth/1-1": {

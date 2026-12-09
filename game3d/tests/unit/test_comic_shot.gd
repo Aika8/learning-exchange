@@ -127,3 +127,20 @@ func test_people_in_a_wide_shot_turn_three_quarters_to_the_camera() -> void:
 	for p: Dictionary in s:
 		var face := Vector3(sin(float(p["yaw"])), 0, cos(float(p["yaw"])))
 		assert_gt(face.dot(Vector3.BACK), 0.5, "more towards the camera than towards each other: never the back of the head")
+
+
+func test_a_balloon_over_a_face_is_found_and_one_beside_it_is_not() -> void:
+	var face := ComicShot.face_box(Rect2(100, 40, 200, 400), 0.3)
+	assert_almost_eq(face.position.y, 40.0 + 400 * 0.3 * 0.45, 0.01, "from the forehead…")
+	assert_almost_eq(face.end.y, 40.0 + 400 * 0.36, 0.01, "…to a little below the mouth")
+	var over: Array[Rect2] = [Rect2(80, 0, 200, 150)]
+	assert_eq(ComicShot.balloons_over(over, face), 150.0, "the face must go below 150")
+	var beside: Array[Rect2] = [Rect2(400, 0, 200, 300)]
+	assert_eq(ComicShot.balloons_over(beside, face), face.position.y, "nothing to move")
+
+
+func test_bad_tails_never_reach_the_frame() -> void:
+	ComicPage._tails = {"t/1-1": {"a": [0.5, 0.5], "b": 5, "c": ["x", 1]}, "t/1-2": []}
+	assert_eq(ComicPage.art_tails("t", 0, 0), {"a": [0.5, 0.5]})
+	assert_eq(ComicPage.art_tails("t", 0, 1), {})
+	ComicPage._tails = null

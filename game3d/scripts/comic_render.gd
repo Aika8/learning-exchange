@@ -15,6 +15,93 @@ const POST := "res://shaders/comic_panel.gdshader"
 const KEEPERS := {"mara_first": "Mara", "olva_consensus": "Olva", "olva_last": "Olva", "olva_wait": "Olva",
 	"chronicler_day": "Chronicler", "keeper_first": "PostKeeper", "crypto_miner": "Miner"}
 const PEOPLE_NAMES := ["Mara", "Olva", "Chronicler", "PostKeeper", "Miner"]
+const SAMPLE := {"eps": "1,25", "revenue": "48 000,00", "season": "3", "consensus": "1,10"}  ## words in the slots, as audit --talk
+## A painted card or oval fades into the place at its edges instead of standing in a box.
+const FEATHER := "shader_type canvas_item;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	vec2 d = (UV - vec2(0.5, 0.46)) * vec2(2.0, 1.85);
+	float edge = 1.0 - smoothstep(0.62, 1.0, length(d));
+	COLOR = vec4(c.rgb, c.a * edge * smoothstep(0.0, 0.06, 1.0 - UV.y + 0.06));
+}"
+static var _feather_shader: Shader
+
+
+static func _feather() -> Shader:
+	if _feather_shader == null:
+		_feather_shader = Shader.new()
+		_feather_shader.code = FEATHER
+	return _feather_shader
+
+
+## Where the drawn faces of a panel stand (frame pixels), so that no balloon covers a face: the balloons are laid out
+## as the page lays them (ComicFrame.setup) in every language the talk is shown in; a face a balloon reaches first
+## steps down a little (at most DROP of the frame), then is drawn smaller, its lower edge where it was (not below
+## SHRINK). What still touches is printed.
+const DROP := 0.1
+const SHRINK := 0.65
+static func _place_faces(page: ComicPage, panel: Dictionary, cast: Dictionary, who: Array, face_of: Dictionary, first: String, shot: String, frame: Vector2) -> Dictionary:
+	var drop := {}
+	var scale := {}
+	var places := {}
+	for attempt in 8:
+		places.clear()
+		var tails := {}
+		for i in who.size():
+			var w: String = who[i]
+			if not face_of.has(w):
+				continue
+			var face := str(cast[w].get("face", ""))
+			var at := ComicShot.cutout_rect(frame, who.size(), i, ComicFaces.aspect(face), w == first or first.is_empty(), shot, ComicFaces.kind(face))
+			at.position.y += float(drop.get(w, 0.0))
+			var k := float(scale.get(w, 1.0))
+			at = Rect2(Vector2(at.get_center().x - at.size.x * k * 0.5, at.end.y - at.size.y * k), at.size * k)
+			places[w] = at
+			tails[w] = ComicShot.share(Vector2(at.get_center().x, at.position.y + at.size.y * ComicFaces.mouth(face)), frame)
+		var p := panel.duplicate()
+		p["tail"] = tails
+		var balloons := _balloons(page, p, cast, frame)
+		var moved := false
+		for w: String in places:
+			var face := str(cast[w].get("face", ""))
+			var at: Rect2 = places[w]
+			var head := ComicShot.face_box(at, ComicFaces.mouth(face))
+			var low := ComicShot.balloons_over(balloons, head)
+			if low <= head.position.y:
+				continue
+			var need := low - head.position.y + 4.0
+			var may := frame.y * DROP - float(drop.get(w, 0.0))
+			if may > 1.0:
+				drop[w] = float(drop.get(w, 0.0)) + minf(need, may)
+				moved = true
+			elif float(scale.get(w, 1.0)) > SHRINK + 0.001:
+				var k := float(scale.get(w, 1.0))
+				scale[w] = maxf(SHRINK, k * (at.end.y - low - 4.0) / maxf(at.end.y - at.position.y, 1.0))
+				moved = true
+			elif attempt > 0:
+				print("comic: WARNING %s: a balloon still touches %s" % [page.id, w])
+		if not moved:
+			break
+	return places
+
+
+## The balloon rects of a panel as the page lays them, in every language it can be shown in (frame pixels).
+static func _balloons(page: ComicPage, panel: Dictionary, cast: Dictionary, frame: Vector2) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var langs := ["ru", "en"] if page.speak.is_empty() else [Locale.current()]
+	var was := Locale.current()
+	for lang: String in langs:
+		TranslationServer.set_locale(lang)
+		var f := ComicFrame.new()
+		f.size = frame
+		f.setup(page, panel, cast, {}, 0, [], ImageTexture.new())
+		for b: Dictionary in f.balloons:
+			out.append(b["rect"])
+		if not f.caption.is_empty():
+			out.append(Rect2(0, 0, frame.x, 12.0 + f._text_size(f.caption, frame.x - 60).y + 2 * ComicFrame.PAD.y + 10))
+		f.free()
+	TranslationServer.set_locale(was)
+	return out
 
 
 static func run(tree: SceneTree) -> void:
@@ -59,6 +146,11 @@ static func run(tree: SceneTree) -> void:
 			if anchor.is_empty():
 				failed.append("%s: nobody stands where it happens" % id)
 				continue
+			var page := ComicPage.new()  # not shown: it words the balloons, to keep them off the faces
+			page.script_data = data
+			page.id = id
+			page.speak = data.tongue(id)
+			page._vars = SAMPLE
 			var pages: Array = talk["pages"]
 			for p in pages.size():
 				var panels: Array = pages[p]["panels"]
@@ -67,7 +159,7 @@ static func run(tree: SceneTree) -> void:
 					var key := ComicShot.key(id, p, i)
 					if not one.is_empty() and one != key:
 						continue
-					var r: Dictionary = await _panel(scene, data.cast, panels[i], n, i, anchor, island)
+					var r: Dictionary = await _panel(scene, page, data.cast, panels[i], n, i, anchor, island)
 					if r.is_empty():
 						failed.append(key + ": no clear camera")
 						continue
@@ -77,6 +169,7 @@ static func run(tree: SceneTree) -> void:
 					tails[key] = r["tails"]
 					written += 1
 					print("comic: ", key, " ", panels[i].get("shot", "two"), " → ", file)
+			page.free()
 	var keys := tails.keys()
 	keys.sort()
 	var sorted := {}
@@ -130,7 +223,7 @@ static func _take(n: Node) -> void:
 
 
 ## One panel: returns {image, tails} or {} when no camera could see the people.
-static func _panel(scene: Node3D, cast: Dictionary, panel: Dictionary, count: int, index: int, anchor: Dictionary, island: String) -> Dictionary:
+static func _panel(scene: Node3D, page: ComicPage, cast: Dictionary, panel: Dictionary, count: int, index: int, anchor: Dictionary, island: String) -> Dictionary:
 	var shot := str(panel.get("shot", "two"))
 	var who: Array = panel.get("cast", [])
 	var size := ComicShot.render_size(count, index)
@@ -141,12 +234,15 @@ static func _panel(scene: Node3D, cast: Dictionary, panel: Dictionary, count: in
 		if not mood.has(l[0]):
 			mood[l[0]] = str(l[2]) if l.size() > 2 else "neutral"
 	var first := str(lines[0][0]) if not lines.is_empty() else (str(who[0]) if not who.is_empty() else "")
-	# a close-up of people who all have a drawn face: the place behind, their faces laid over it
+	# at medium and close range everybody with a drawn portrait is that portrait laid over the place; who has none is 3D
 	var drawn: Array = Session.arg("faces").split(",", false) if not Session.arg("faces").is_empty() else ComicShot.FACES_SHOTS
-	var faces := shot in drawn and not who.is_empty() and who.size() <= 2
-	for w: String in who:
-		var face := str(cast[w].get("face", ""))
-		faces = faces and ComicFaces.has(face) and ComicFaces.texture(face, "neutral") != null
+	var face_of := {}  # who → true when they are drawn in this panel
+	if shot in drawn and who.size() <= 2:
+		for w: String in who:
+			var face := str(cast[w].get("face", ""))
+			if ComicFaces.has(face) and ComicFaces.texture(face, "neutral") != null:
+				face_of[w] = true
+	var faces := not face_of.is_empty()
 	var space := scene.get_world_3d().direct_space_state
 	var ground := _ground(space, anchor["pos"])
 	var dist := ComicShot.distance(shot, aspect)
@@ -177,7 +273,7 @@ static func _panel(scene: Node3D, cast: Dictionary, panel: Dictionary, count: in
 	for i in who.size():
 		var at: Vector3 = spots[i]["pos"]
 		at.y = _ground(space, at).y
-		if faces:
+		if face_of.has(who[i]):
 			heads.append(at + Vector3(0, 1.62, 0))
 			continue
 		var body := _figure(cast[who[i]])
@@ -207,7 +303,7 @@ static func _panel(scene: Node3D, cast: Dictionary, panel: Dictionary, count: in
 		centre += h
 	centre /= maxf(1.0, heads.size())
 	# behind drawn faces the camera looks a little down: the place, not only the sky, fills the frame
-	var want := Vector2(ComicShot.slot(1, 0) if heads.size() == 1 else 0.5, ComicShot.FACES_HEAD_Y if faces else float(rig["head_y"])) * Vector2(size)
+	var want := Vector2(ComicShot.slot(1, 0) if heads.size() == 1 else 0.5, ComicShot.FACES_HEAD_Y if faces and bodies.is_empty() else float(rig["head_y"])) * Vector2(size)
 	var look := centre
 	for k in 8:
 		cam.look_at(look, Vector3.UP)
@@ -241,22 +337,18 @@ static func _panel(scene: Node3D, cast: Dictionary, panel: Dictionary, count: in
 	view.add_child(post)
 	var tails := {}
 	var frame := Vector2(size) / ComicShot.SCALE
+	var places := {}  # who → the rect of their drawn face in the frame (frame pixels)
+	if faces:
+		places = _place_faces(page, panel, cast, who, face_of, first, shot, frame)
 	for i in who.size():
 		var w: String = who[i]
-		if faces:
+		if face_of.has(w):
 			var face := str(cast[w].get("face", ""))
 			var tex := ComicFaces.texture(face, str(mood.get(w, "neutral")))
 			if tex == null:
 				tex = ComicFaces.texture(face, "neutral")
-			var kind := ComicFaces.kind(face)
-			var at := ComicShot.cutout_rect(frame, who.size(), i, ComicFaces.aspect(face), w == first or first.is_empty(), shot, kind)
+			var at: Rect2 = places[w]
 			var rect := Rect2(at.position * ComicShot.SCALE, at.size * ComicShot.SCALE)
-			if kind != "cut":  # a card or an oval gets its mount behind it, as on the page
-				var mount := ComicFrame.Mount.new()
-				mount.oval = kind == "oval"
-				mount.position = rect.position
-				mount.size = rect.size
-				view.add_child(mount)
 			var t := TextureRect.new()
 			t.texture = tex
 			t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -265,8 +357,12 @@ static func _panel(scene: Node3D, cast: Dictionary, panel: Dictionary, count: in
 			t.flip_h = i == 1  # the sheets look right: the second faces the first
 			t.position = rect.position
 			t.size = rect.size
+			if ComicFaces.kind(face) != "cut":  # a card or a painted oval melts into the place: no box, no frame
+				var fm := ShaderMaterial.new()
+				fm.shader = _feather()
+				t.material = fm
 			view.add_child(t)
-			tails[w] = ComicShot.share(Vector2(rect.get_center().x, rect.position.y + rect.size.y * ComicFaces.mouth(face)) / ComicShot.SCALE, frame)
+			tails[w] = ComicShot.share(Vector2(at.get_center().x, at.position.y + at.size.y * ComicFaces.mouth(face)), frame)
 		else:
 			tails[w] = ComicShot.share(cam.unproject_position(heads[i]) / ComicShot.SCALE, frame)
 	for k in 4:
