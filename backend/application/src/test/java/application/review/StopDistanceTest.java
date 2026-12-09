@@ -172,4 +172,33 @@ class StopDistanceTest {
         assertNull(r.distanceAtr100());
         assertFalse(r.noise());
     }
+
+    @Test
+    void tpSlThatTookProfitDidNotFireItsStop() {
+        historyThenEntry(14);
+        long id = stop(14 * DAY + 10, Conditional.Kind.TP_SL, Order.Side.SELL, 900); // take-profit activation 1200
+        trade(15 * DAY + 1, 1210);
+        events.add(new Event.ConditionalArmed(15 * DAY + 1, id, ME, 1210));
+        trade(15 * DAY + 2, 1150);
+        fire(15 * DAY + 2, id, 1150); // the trailing take-profit leg
+        trade(15 * DAY + 3, 1160);
+
+        Row r = measure().get(0);
+
+        assertEquals(100L, r.distanceAtr100());
+        assertFalse(r.fired(), "a take-profit exit is not the stop firing");
+        assertFalse(r.noise());
+    }
+
+    @Test
+    void atrUsesOnlyTradesStrictlyBeforeTheStop() {
+        historyThenEntry(14);
+        trade(14 * DAY + 10, 2000); // same timestamp as the stop: would widen the day's range if counted
+        stop(14 * DAY + 10, Conditional.Kind.STOP_MARKET, Order.Side.SELL, 950);
+
+        Row r = measure().get(0);
+
+        assertEquals(100L, r.atr());
+        assertEquals(50L, r.distanceAtr100());
+    }
 }

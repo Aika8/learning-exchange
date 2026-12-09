@@ -32,7 +32,9 @@ import java.util.Set;
  *   <li><b>distanceAtr100</b>: {@code (reference − trigger) × 100 / atr}, rounded half up (towards +∞ at exactly .5);
  *       negative for a stop above the entry. Null when reference or atr is null.</li>
  *   <li><b>insideOneRange</b>: {@code distanceAtr100 < 100}; false when the distance is unknown.</li>
- *   <li><b>fired</b>: the rule triggered before the session's end.</li>
+ *   <li><b>fired</b>: the stop leg triggered before the session's end. For {@code TP_SL}, a trigger that comes
+ *       after the rule's {@code ConditionalArmed} is the take-profit leg (once armed, the engine's OCO no longer
+ *       checks the stop — {@code Conditional.onTrade}), so it does not count.</li>
  *   <li><b>noise</b>: it fired, and a later trade of the instrument in the session printed above the reference price
  *       — the price came back, the stop only caught the day's swing.</li>
  * </ul>
@@ -63,15 +65,18 @@ public final class StopDistance {
         Map<String, Long> lastEntry = new HashMap<>();
         Map<Long, Event.ConditionalPlaced> stops = new LinkedHashMap<>();
         Map<Long, Long> reference = new HashMap<>();
-        Map<Long, Integer> firedAt = new HashMap<>(); // conditional id → index of its trigger event
+        Map<Long, Integer> firedAt = new HashMap<>(); // conditional id → index of its stop leg's trigger event
+        Set<Long> armed = new HashSet<>(); // TP_SL ids whose take-profit armed: a later trigger is not the stop
         for (int i = 0; i < events.size(); i++) {
             switch (events.get(i)) {
                 case Event.ConditionalTriggered c -> {
                     generated.add(c.orderId());
-                    if (stops.containsKey(c.conditionalId()) && c.ts() < to && c.orderId() != 0) {
+                    if (stops.containsKey(c.conditionalId()) && !armed.contains(c.conditionalId()) && c.ts() < to
+                            && c.orderId() != 0) {
                         firedAt.putIfAbsent(c.conditionalId(), i);
                     }
                 }
+                case Event.ConditionalArmed a -> armed.add(a.conditionalId());
                 case Event.TradeExecuted t when t.buyer().equals(account) && !generated.contains(t.buyOrderId()) ->
                         lastEntry.put(t.instrument(), t.price());
                 case Event.ConditionalPlaced c when c.account().equals(account) && c.side() == Order.Side.SELL
