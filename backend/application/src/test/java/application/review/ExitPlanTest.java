@@ -10,6 +10,7 @@ import application.review.ExitPlan.ExitClass;
 import application.review.ExitPlan.Result;
 import application.review.ExitPlan.Row;
 import application.review.ExitPlan.Summary;
+import engine.Accounts;
 import engine.Conditional;
 import engine.Event;
 import engine.Instrument;
@@ -59,6 +60,24 @@ class ExitPlanTest {
         events.add(new Event.ConditionalPlaced(ts, id, ME, SILK, Conditional.Kind.STOP_MARKET, Order.Side.SELL, qty,
                 9_000, 0, 0, 0, 0, null));
         return id;
+    }
+
+    /** A conditional on any instrument, side and account that is not one of the person's own SILK SELL rules. */
+    private long rule(long ts, String account, String instrument, Order.Side side, long qty) {
+        long id = nextId++;
+        events.add(new Event.ConditionalPlaced(ts, id, account, instrument, Conditional.Kind.STOP_MARKET, side, qty,
+                9_000, 0, 0, 0, 0, null));
+        return id;
+    }
+
+    /** A sell from the person's margin sub-account, filled at once against the market maker. */
+    private void marginSell(long ts, long qty, long price) {
+        String sub = Accounts.marginAccount(ME, 1);
+        long mine = nextId++;
+        long theirs = nextId++;
+        events.add(new Event.OrderAccepted(ts, theirs, MM, SILK, Order.Side.BUY, Order.Type.LIMIT, price, qty, null));
+        events.add(new Event.OrderAccepted(ts, mine, sub, SILK, Order.Side.SELL, Order.Type.MARKET, 0, qty, null));
+        events.add(new Event.TradeExecuted(ts, nextId++, SILK, theirs, mine, MM, sub, price, qty, Order.Side.SELL, 0, 0, 0));
     }
 
     private void cancel(long ts, long conditionalId) {
@@ -177,5 +196,69 @@ class ExitPlanTest {
         Result result = classify();
         assertEquals(List.of(new Row(SILK, FROM + MIN, PLANNED, 4, 4_000)), result.rows());
         assertEquals(new Summary(0, 0), result.summary().get(UNPLANNED));
+    }
+
+    @Test
+    void aMarginSellIsNoExitAndLeavesTheSpotPositionOpen() {
+        buy(FROM + MIN, 5, 10_000);
+        long rule = stop(FROM + MIN, 5);
+        marginSell(FROM + 10 * MIN, 5, 10_000);                // the sub-account's sell: not a row, spot still held
+        trigger(FROM + 20 * MIN, rule, 5, 9_000);              // the entry still stands, so the plan was kept
+
+        assertEquals(List.of(new Row(SILK, FROM + 20 * MIN, PLANNED, 5, -5_000)), classify().rows());
+    }
+
+    @Test
+    void anotherPersonsSellRuleNeitherOverridesNorCountsAsPlaced() {
+        buy(FROM + MIN, 2, 10_000);
+        rule(FROM + MIN, "other", SILK, Order.Side.SELL, 2);
+        manualSell(FROM + 10 * MIN, 2, 10_000);                // only their rule waits: UNPLANNED
+        buy(FROM + 20 * MIN, 3, 10_000);
+        long mine = stop(FROM + 20 * MIN, 3);
+        rule(FROM + 21 * MIN, "other", SILK, Order.Side.SELL, 3);
+        trigger(FROM + 30 * MIN, mine, 3, 10_000);             // theirs is not a second placed rule: PLANNED
+
+        assertEquals(List.of(UNPLANNED, PLANNED), classify().rows().stream().map(Row::exitClass).toList());
+    }
+
+    @Test
+    void anOwnBuyRuleIsNoExitRule() {
+        buy(FROM + MIN, 2, 10_000);
+        rule(FROM + MIN, ME, SILK, Order.Side.BUY, 2);
+        manualSell(FROM + 10 * MIN, 2, 10_000);                // only a BUY rule waits: UNPLANNED
+        buy(FROM + 20 * MIN, 3, 10_000);
+        long mine = stop(FROM + 20 * MIN, 3);
+        rule(FROM + 21 * MIN, ME, SILK, Order.Side.BUY, 3);
+        trigger(FROM + 30 * MIN, mine, 3, 10_000);             // the BUY rule is not a second placed rule: PLANNED
+
+        assertEquals(List.of(UNPLANNED, PLANNED), classify().rows().stream().map(Row::exitClass).toList());
+    }
+
+    @Test
+    void aRuleWaitingOnAnotherInstrumentLeavesAManualSellUnplanned() {
+        buy(FROM + MIN, 5, 10_000);
+        rule(FROM + MIN, ME, "AMBER-SPARK", Order.Side.SELL, 5);
+        manualSell(FROM + 10 * MIN, 5, 10_000);
+
+        assertEquals(UNPLANNED, classify().rows().getFirst().exitClass());
+    }
+
+    @Test
+    void aSecondRuleAddedWithoutCancellingTheFirstIsChanged() {
+        buy(FROM + MIN, 5, 10_000);
+        long first = stop(FROM + MIN, 5);
+        stop(FROM + 2 * MIN, 5);                               // added beside the first, nothing cancelled
+        trigger(FROM + 20 * MIN, first, 5, 9_000);
+
+        assertEquals(CHANGED, classify().rows().getFirst().exitClass());
+    }
+
+    @Test
+    void aRulePlacedLongerThanTheWindowBeforeTheEntryIsChanged() {
+        long old = stop(FROM, 5);                              // still waiting when the position opens
+        buy(FROM + WINDOW + MIN, 5, 10_000);
+        trigger(FROM + WINDOW + 20 * MIN, old, 5, 9_000);
+
+        assertEquals(CHANGED, classify().rows().getFirst().exitClass());
     }
 }
