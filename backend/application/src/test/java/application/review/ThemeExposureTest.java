@@ -98,6 +98,28 @@ class ThemeExposureTest {
     }
 
     @Test
+    void exactlyAtTheThresholdTwoFeedersAreOneBet() {
+        // SILK: 25 000 stock + 20 000 via the fund = 45 000 of 75 000 → exactly ONE_BET_BPS.
+        Report r = ThemeExposure.at(Map.of("SILK-SPARK", 25L, "IDX-SPARK", 10L),
+                Map.of("SILK-SPARK", 1_000L, "FORGE-SPARK", 1_500L, "IDX-SPARK", 8_500L), IDX);
+        Theme silk = theme(r, "SILK-SPARK");
+        assertEquals(45_000, silk.exposure());
+        assertEquals(2, silk.positions());
+        assertEquals(ThemeExposure.ONE_BET_BPS, silk.shareBps());
+        assertTrue(silk.oneBet());
+    }
+
+    @Test
+    void aZeroQuantityPositionDoesNotFeedItsCompany() {
+        Report r = ThemeExposure.at(Map.of("FORGE-SPARK", 0L, "IDX-SPARK", 10L),
+                Map.of("SILK-SPARK", 1_000L, "FORGE-SPARK", 1_500L, "IDX-SPARK", 8_500L), IDX);
+        Theme forge = theme(r, "FORGE-SPARK");
+        assertEquals(30_000, forge.exposure());
+        assertEquals(1, forge.positions());
+        assertFalse(forge.oneBet());
+    }
+
+    @Test
     void missingPricesAndEmptyFundsAreLeftOut() {
         Report r = ThemeExposure.at(Map.of("SILK-SPARK", 5L, "IDX-SPARK", 3L),
                 Map.of("IDX-SPARK", 8_500L), Map.of("IDX-SPARK", new FundState(0, Map.of("SILK", 1L), 0)));
