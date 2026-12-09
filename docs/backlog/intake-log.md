@@ -258,3 +258,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261209-18 ← docs/backlog/proposals/2026-12-08-user.md#6 «Mobile position size: the Russian side buttons say «лонг» and «шорт», like the English»
 - accepted: AUTO-20261209-19 ← docs/backlog/proposals/2026-12-08-user.md#7 «Mobile and web: «Защитный спред» on the take-profit form says what it is»
 - accepted: AUTO-20261209-20 ← docs/backlog/proposals/2026-12-08-user.md#8 «Game: the first-order goal says that a limit order may wait in the book»
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-12-09-AUTO-20261205-2-1.md#1 «Make TrainTest independent of a real docs/backlog/PAUSE in the checkout»: path scripts/backlog/test_backlog.py is protected, visual, or build/test/contract configuration
