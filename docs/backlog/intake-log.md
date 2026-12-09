@@ -203,3 +203,41 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 
 ## 2026-12-07
 - not taken (not a small checkable task): issue#322#1 «Say in FileJournal and ADR-0040 that the exchange stops journalling after a failed append»: path docs/adr/0040-journal-torn-tail.md is protected, visual, or build/test/contract configuration
+
+## 2026-12-08
+- accepted: AUTO-20261208-1 ← docs/backlog/proposals/2026-11-28-user.md#1 «Assistant: a term is found by its abbreviation, its short name and its plural»
+- accepted: AUTO-20261208-2 ← docs/backlog/proposals/2026-11-28-user.md#2 «Glossary: the words a newcomer meets on the first screen — share, base and reserve currency, market index, trade journal»
+- accepted: AUTO-20261208-3 ← docs/backlog/proposals/2026-11-28-user.md#5 «Assistant: «What are dividends?» is a term question»
+- accepted: AUTO-20261208-4 ← docs/backlog/proposals/2026-11-28-user.md#6 «Game: Amber Cliff uses the glossary's words — «финансовая подушка», «the Quay garden», «a guild note»»
+- accepted: AUTO-20261208-5 ← docs/backlog/proposals/2026-11-28-user.md#7 «Game: Amber Cliff's money-changer and sailor teach the market right»
+- accepted: AUTO-20261208-6 ← docs/backlog/proposals/2026-12-02-user.md#1 «Glossary: «Финансовая пирамида» gets an entry, with the lore name «Золотой билет»»
+- accepted: AUTO-20261208-7 ← docs/backlog/proposals/2026-12-02-user.md#2 «Pyramid island: the lesson «Золотой билет — по-настоящему это финансовая пирамида» in the catalogue, tied to the booth talk»
+- accepted: AUTO-20261208-8 ← docs/backlog/proposals/2026-12-02-user.md#3 «Fund words: «СЧА» and «премия к СЧА» get glossary entries»
+- accepted: AUTO-20261208-9 ← docs/backlog/proposals/2026-12-02-user.md#4 «Words to the captain do not assume a man: «сынок» and «где ещё не был»»
+- accepted: AUTO-20261208-10 ← docs/backlog/proposals/2026-12-02-user.md#5 «Index island: the grandfather's «сложный процент» is about a fund, not a deposit»
+- accepted: AUTO-20261208-11 ← docs/backlog/proposals/2026-12-06-analyst.md#1 «Contract: every value of the server's public enums is a value the contract knows»
+- accepted: AUTO-20261208-12 ← docs/backlog/proposals/2026-12-06-analyst.md#2 «B8 win streak: tests pin the two rules review round 1 chose — a mixed sell order counts by its sum, and the run spans instruments»
+- accepted: AUTO-20261208-13 ← docs/backlog/proposals/2026-12-06-analyst.md#3 «2D game: the order form checks the balance and the fee before it sends»
+- accepted: AUTO-20261208-14 ← docs/backlog/proposals/2026-12-06-user.md#1 «Web calendar: the rate is «Базовая ставка», as in the glossary, the mobile app and the «Реальный мир» tab»
+- accepted: AUTO-20261208-15 ← docs/backlog/proposals/2026-12-06-user.md#2 «Web and mobile bonds: say that time is compressed, so a bond «years» away matures within a day»
+- accepted: AUTO-20261208-16 ← docs/backlog/proposals/2026-12-06-user.md#3 «Web calendar: a planned coupon is not shown under «Факт»»
+- accepted: AUTO-20261208-17 ← docs/backlog/proposals/2026-12-06-user.md#4 «Web «Реальный мир»: the source and the bank are named in Russian, and past «upcoming» dates say which day they were upcoming on»
+- accepted: AUTO-20261208-18 ← docs/backlog/proposals/2026-12-06-user.md#5 «Mobile «Реальный мир»: the same source name in Russian, and upcoming decisions say on which day they were upcoming»
+- accepted: AUTO-20261208-19 ← docs/backlog/proposals/2026-12-06-user.md#6 «Web companies: the same words as the glossary and the mobile app, and one line that explains EPS, P/E and the ex-date»
+- accepted: AUTO-20261208-20 ← docs/backlog/proposals/2026-12-06-user.md#7 «Mobile company screen: the ex-date says «Дата отсечки», as the glossary and the web»
+- accepted: AUTO-20261208-21 ← docs/backlog/proposals/2026-12-06-user.md#8 «Web assistant: the intro says it also explains words, and «ЦБ» is spelled out»
+- not taken (not a small checkable task): docs/backlog/proposals/2026-11-28-user.md#3 «Glossary: «position», «bid», «ask» and «reserved» get an entry (lore names decided without Aika)»: same title as a queued task
+- not taken (not a small checkable task): docs/backlog/proposals/2026-11-28-user.md#4 «Assistant: a newcomer with no orders gets the first step, not a row of zeros»: same title as a queued task
+- not taken (not a small checkable task): docs/backlog/proposals/2026-11-28-user.md#8 «Game: the Chronicler and the evening goal say when the review opens»: same title as a queued task
+- not taken (not a small checkable task): docs/backlog/proposals/2026-12-03-analyst.md#1 «Session review lists B3 (no reason written, no exit planned) next to the other mistakes»: same title as a queued task
+- not taken (not a small checkable task): docs/backlog/proposals/2026-12-03-analyst.md#2 «Mobile review: signTone takes the sign after truncating, like formatR»: same title as a queued task
+- not taken (not a small checkable task): docs/backlog/proposals/2026-12-03-analyst.md#3 «Web: percent, ×100 and R texts truncate a fraction instead of printing "0.0.4"»: same title as a queued task
+- not taken (not a small checkable task): docs/backlog/proposals/2026-12-03-analyst.md#4 «Engine: a coupon or a second redemption on a redeemed bond journals nothing»: same title as a queued task
+- not taken (not a small checkable task): docs/backlog/proposals/2026-12-03-analyst.md#5 «game3d SessionFacts: a test pins that a plan that never filled stays out of expectancy on a mixed day»: same title as a queued task
+- not taken (not a small checkable task): docs/backlog/proposals/2026-12-03-analyst.md#6 «Mobile: one helper decides whether the locale is Russian»: same title as a queued task
+- not taken (not a small checkable task): docs/backlog/proposals/2026-12-03-analyst.md#7 «ArchUnit: the trading-mistakes review draws no random numbers and reads no clock port»: same title as a queued task
+
+## 2026-12-09
+- accepted: AUTO-20261209-1 ← docs/backlog/proposals/2026-12-07-analyst.md#1 «The doc comment of TemplateAssistant.singulars is attached again, and a test keeps every engine and application doc comment on its declaration»
+- accepted: AUTO-20261209-2 ← docs/backlog/proposals/2026-12-07-analyst.md#2 «Journal note: «why» counts characters as the contract does, so 141 emoji are not refused as «longer than 280»»
+- accepted: AUTO-20261209-3 ← docs/backlog/proposals/2026-12-07-analyst.md#3 «Noise bot: a test pins its four promises — silent at activity 0, quantity within 1..maxQty, limit prices near the reference and never below 1, market orders priced 0»

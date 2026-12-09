@@ -54,9 +54,9 @@ of each scheduled task is one line — the file holds the rest, so changing a pr
 | Reviewer | `prompts/reviewer.md` | hourly at :37 | one stage (task, then deep) of review on one PR |
 | Analyst | `prompts/analyst.md` | daily 16:20 | PR adding `proposals/<date>-analyst.md` |
 | User | `prompts/user.md` | daily 17:20 | PR adding `proposals/<date>-user.md` |
-| Intake | `.github/workflows/intake.yml` (code) | daily 21:50 | commit to `main`: QUEUE.md, intake-log.md |
+| Intake | `.github/workflows/intake.yml` (code) | after every sweep that merged, and daily 21:50; takes every proposal not yet in `intake-log.md`, whatever its day | commit to `main`: QUEUE.md, intake-log.md |
 | Summary | `prompts/summary.md` | daily 01:15 | PR adding `summaries/<date>.md` |
-| Automerge | `.github/workflows/automerge.yml` (code) | after every CI run and hourly at :41 | merges |
+| Automerge | `.github/workflows/automerge.yml` (code) | at the end of every CI run (`ci.yml` job `wake-automerge`), when `review:pass` is added (`automerge-wake.yml`), hourly at :41 | merges |
 
 A run that has nothing to do stops in its first minute (`backlog.py plan` / `review-queue` say so), so an idle
 hour costs little.
@@ -74,11 +74,19 @@ hour costs little.
    pass for runtime breakage), each by a different run. Task stage pass → label `review:task`; the deep stage that
    follows → label `review:pass`. Any fail → label `needs-fix` and the questions.
 5. Executor of a later hour answers `needs-fix` or a red CI: at most 2 fix rounds, then the PR gets `parked` and
-   waits for Aika. A pushed fix removes `review:task` and `review:pass` (automerge.yml), so both stages run again.
-6. Automerge: PAUSE absent, branch and paths allowed, CI green on the head, branch up to date (if behind, it
-   updates the branch; with no CI on the head it dispatches CI; a conflict → `needs-rebase`), and for a task:
+   waits for Aika. After a pushed fix the review markers no longer cover the head, so the automerge sweep removes
+   `review:task` and `review:pass` and both stages run again.
+6. Automerge: PAUSE absent, branch and paths allowed, no AI attribution (the sweep removes the proxy's footer
+   from the PR body itself; attribution in a commit message stops the merge), CI green on the head, branch up to
+   date, and for a task:
    `review:pass` plus reviewer markers `dim=task verdict=pass` and `dim=deep verdict=pass`, both on `sha=<that very head>` (only GitHub's own update-branch merges
    may follow the reviewed commit) → squash merge, then CI on `main`. A task is *done* when its PR is merged.
+   A sweep is a merge train of one: it merges at most one PR and brings at most one other up to date with main
+   (green ones first, then pending, then red ones — red is often only an old base; a branch red after such an
+   update is left for the executor), dispatches CI on it, and updates nothing while an up-to-date PR is still in
+   CI. With no CI on a head it dispatches CI; a conflict → `needs-rebase`. Every CI run ends by starting the next
+   sweep, so the train moves within minutes; `pull_request_target` is not used (GitHub restricts it on public
+   repositories by default).
 
 Labels: `agent`, `review:task` (task stage passed), `review:pass` (both stages passed), `needs-fix`, `needs-rebase`, `parked` (waits for Aika), `blocked-paths` (touched
 a forbidden path; waits for Aika), `hold` (Aika's: do not touch). GitHub creates a label the first time it is used.
