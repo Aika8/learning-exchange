@@ -200,3 +200,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 
 ## 2026-12-06
 - accepted: AUTO-20261206-1 ← issue#317#1 «Refuse writes before the engine applies them once journalling has stopped»
+
+## 2026-12-07
+- not taken (not a small checkable task): issue#322#1 «Say in FileJournal and ADR-0040 that the exchange stops journalling after a failed append»: path docs/adr/0040-journal-torn-tail.md is protected, visual, or build/test/contract configuration
