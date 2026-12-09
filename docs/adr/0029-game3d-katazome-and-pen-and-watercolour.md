@@ -1,6 +1,6 @@
 # 0029. Silk Reach is drawn as katazome, Amber Cliff in pen and watercolour; every technique redraws the captain
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-17
 - Pattern(s): Strategy chosen by data (as ADR-0026); a contract every strategy must meet (it can draw the hero)
 - Supersedes: the technique `dye` of ADR-0026 (decision 1) and the technique `claire` of ADR-0028 (decision 5).

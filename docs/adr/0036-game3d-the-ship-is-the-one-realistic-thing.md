@@ -1,6 +1,6 @@
 # 0036. The ship «Попутчик» is the one realistic thing: PBR, drawn after the island's technique, never redrawn; and she carries a monkey
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-18
 - Pattern(s): Builder (`Wayfarer`), an exception by draw order (not by a mask), pure model + thin node (`MonkeyMind` / `Monkey`)
 
