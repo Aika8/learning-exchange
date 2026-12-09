@@ -8,6 +8,12 @@ static var stage := 0
 static var _shots := 0
 
 
+## `--short`: day one only, for the goals and the evening review (docs/demo/G3D-teaches.md): Act I, Mara's plan,
+## the Ladder with the Anchor and one more unit bought without an Anchor, then straight to the Chronicler.
+static func short() -> bool:
+	return not Session.arg("short").is_empty()
+
+
 static func shot(node: Node, name: String) -> void:
 	_shots += 1
 	await Session.shot(node, "%02d-%s" % [_shots, name])
@@ -80,6 +86,10 @@ static func harbour(h: Node3D) -> void:
 			await close_cards(hud)
 			await h.demo_go("exchange", PI)
 		2:  # back from the hall with cargo and the Anchor
+			if short():
+				await shot(h, "harbour-goal-chronicle")
+				await h.demo_go("chronicler", 0.6)
+				return
 			await h.demo_go("ship", PI / 2)
 		3:  # Silk Reach
 			await h.demo_go("post", PI)
@@ -177,6 +187,11 @@ static func hall(h: Node3D) -> void:
 	if stage == 1:
 		await shot(h, "hall-anchor")
 	await close_cards(hud)
+	if short():  # one unit more, with no Anchor over it: the review's margin will have something to say
+		await h.demo_order("BUY", "MARKET", 1)
+		await Session.wait(1.0)
+		await close_cards(hud)
+		await shot(h, "hall-extra-no-anchor")
 	h.demo_camera(-0.3, 13.0)
 	await Session.wait(0.8)
 	await shot(h, "hall-plan-realworld" if stage == 1 else "hall-forge-anchor")
@@ -206,9 +221,22 @@ static func chronicle(c: Node3D) -> void:
 	await Session.wait(2.5)
 	await close_cards(c.hud())
 	await shot(c, "chronicle")
+	if short():
+		await until(func() -> bool: return not c._review.is_empty(), 10.0)
+		await c.show_review()
+		await Session.wait(0.6)
+		await shot(c, "chronicle-review")
 	Locale.set_locale("en")
 	await Session.wait(0.6)
+	if short():
+		await c.show_review()
+		await Session.wait(0.4)
 	await shot(c, "chronicle-en")
+	if short():
+		Locale.set_locale("ru")
+		print("demo: done")
+		c.get_tree().quit()
+		return
 	Locale.set_locale("ru")
 	c.start_replay()
 	await Session.wait(0.6 * 8)

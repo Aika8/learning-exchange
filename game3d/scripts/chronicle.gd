@@ -1,6 +1,8 @@
 ## Evening chronicle (GameFlow state CHRONICLE): the Chronicler narrates SessionFacts computed from the day log —
 ## R per voyage, expectancy, fees and spread paid, the day against Бабушка Ветла's basket, each lesson's real name.
 ## «Перечитать летопись» replays the day: the same fold over the first n events (ADR-0023). M4: the remote «Летописец» (server assistant) adds a narration; the template lines stay as the fallback.
+## The exchange's session review of the day (`GET /session-review`, one call) adds its measures and, in the margin,
+## the field guide's trading mistakes it found (ReviewLines); without the exchange the chronicle goes on without it.
 extends Node3D
 
 var _cam: Camera3D
@@ -17,6 +19,8 @@ var _hud: GameHud
 var chronicler: Chronicler = Chronicler.Remote.new()
 var _narration: Dictionary = {}  ## the remote «Летописец» answer for the whole day; {} = template only
 var _asked_lang := ""
+var _review: Dictionary = {}  ## the exchange's session review of the day; {} = not (yet) available
+var _scroll: ScrollContainer
 
 
 func _ready() -> void:
@@ -42,6 +46,9 @@ func _ready() -> void:
 	await Game.sync()
 	Game.lesson("CHRONICLE")
 	render()
+	_review = await fetch_review()
+	if is_inside_tree():
+		render()
 	if Session.active():
 		Demo.chronicle(self)
 
@@ -100,14 +107,14 @@ func _build_ui() -> void:
 	lp.offset_bottom = -110
 	root.add_child(lp)
 	left.add_child(Hud.text("CHRONICLE_VOICE", 18, Hud.BRASS))
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	left.add_child(scroll)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left.add_child(_scroll)
 	_lines = VBoxContainer.new()
 	_lines.add_theme_constant_override("separation", 8)
 	_lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_lines)
+	_scroll.add_child(_lines)
 
 	# right: the facts and the replay
 	var right := VBoxContainer.new()
@@ -186,15 +193,21 @@ func render() -> void:
 	var f := Game.facts(_cursor)
 	for c in _lines.get_children():
 		c.queue_free()
-	for l in chronicler.review(f):
+	for l in with_review(chronicler.review(f), _review if _cursor < 0 else {}):
 		var key: String = l["key"]
 		var size := 20 if key == "CHR_INTRO" else 17
 		var color := Hud.MUTED if key == "CHR_DISCLAIMER" or key == "CHR_FEW_TRADES" else Hud.TEXT
 		if key == "CHR_LESSON":
 			color = Hud.BRASS.lightened(0.2)
+		elif key == "REV_HEAD" or key == "REV_MARGIN":
+			color = Hud.BRASS
+		elif key.begins_with("REV_B") or key == "REV_OTHER":
+			color = Hud.ASK.lightened(0.35)
 		var lab := Hud.text(Chronicler.render(l, tr, Locale.current()), size, color)
 		lab.autowrap_mode = TextServer.AUTOWRAP_WORD
 		lab.custom_minimum_size = Vector2(880, 0)
+		if key == "REV_HEAD":
+			lab.set_meta("review", true)
 		_lines.add_child(lab)
 	if _cursor < 0 and not _narration.is_empty():
 		var who := tr("CHR_REMOTE_MODEL") % _narration["model"] if _narration["source"] == "CLAUDE" else tr("CHR_REMOTE_TEMPLATE")
@@ -210,6 +223,37 @@ func render() -> void:
 	_facts.text = _facts_text(f)
 	if _replay_box.visible:
 		_events.text = _events_text(_cursor)
+
+
+## The day's lines with the session review's lines before the closing disclaimer (the disclaimer covers them too).
+static func with_review(lines: Array[Dictionary], review: Dictionary) -> Array[Dictionary]:
+	var extra := ReviewLines.lines(review)
+	if extra.is_empty():
+		return lines
+	var out: Array[Dictionary] = lines.duplicate()
+	var at := out.size()
+	if at > 0 and out[at - 1]["key"] == "CHR_DISCLAIMER":
+		at -= 1
+	for i in extra.size():
+		out.insert(at + i, extra[i])
+	return out
+
+
+## The exchange's review of the captain's orders since the day began; {} when the exchange cannot be reached.
+func fetch_review() -> Dictionary:
+	var path := "/session-review" + ("?from=%d" % Game.day_start if Game.day_start > 0 else "")
+	var r: Dictionary = await ExchangeApi.call_api(HTTPClient.METHOD_GET, path)
+	return r["data"] if r["ok"] and r["data"] is Dictionary else {}
+
+
+## Scrolls the Chronicler's page to the session review (the demo's screenshots).
+func show_review() -> void:
+	await get_tree().process_frame
+	for c in _lines.get_children():
+		if c.has_meta("review"):
+			_scroll.ensure_control_visible(c)
+			_scroll.scroll_vertical = int((c as Control).position.y)
+			return
 
 
 func _ask_remote(f: SessionFacts) -> void:

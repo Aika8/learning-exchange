@@ -1,0 +1,74 @@
+## The exchange's session review (`GET /session-review`, LE-056/057/300/324: the field guide's table B) as lines of the
+## evening chronicle: the measures of the orders (how many, with a note, in profit, result, mean R) and one margin
+## note per trading mistake found. Like the Chronicler, it computes no number: every figure comes from the server,
+## only worded here (the contract says "the client words it"). It names what the captain did, never what to buy.
+## Lines are Chronicler lines ({key, args}), rendered at display time so ru/en switch on the fly.
+class_name ReviewLines
+extends RefCounted
+
+## At most this many margin notes; the rest are counted in one line, so a busy day does not bury the chronicle.
+const MAX_NOTES := 6
+
+## Mistake codes with their own wording; any other code gets REV_OTHER with the code itself.
+const KNOWN := ["B1_CHASING_A_MOVE", "B2_BEFORE_REPORT", "B3_NO_REASON", "B4_WIDE_SPREAD", "B6_AVERAGING_DOWN",
+	"B7_NO_EXIT_PLAN", "B8_SIZE_AFTER_LOSS", "B8_SIZE_AFTER_STREAK", "B9_IN_STORM", "B10_REVENGE"]
+
+
+static func lines(review: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if review.is_empty():
+		return out
+	var orders := int(review.get("orders", 0))
+	out.append(Chronicler.line("REV_HEAD", [orders, int(review.get("annotated", 0)), int(review.get("wins", 0))]))
+	if orders > 0:
+		out.append(Chronicler.line("REV_RESULT", [{"d": int(review.get("result", 0))}]))
+		if review.get("expectancyRx100") != null:
+			out.append(Chronicler.line("REV_EXPECTANCY", [{"r": int(review["expectancyRx100"])}]))
+	var mistakes: Array = review.get("mistakes", []) if review.get("mistakes") is Array else []
+	if mistakes.is_empty():
+		if orders > 0:
+			out.append(Chronicler.line("REV_CLEAN"))
+		return out
+	out.append(Chronicler.line("REV_MARGIN", [mistakes.size()]))
+	for i in mini(mistakes.size(), MAX_NOTES):
+		out.append(note(mistakes[i]))
+	if mistakes.size() > MAX_NOTES:
+		out.append(Chronicler.line("REV_MORE", [mistakes.size() - MAX_NOTES]))
+	return out
+
+
+## One margin note: the mistake's own words with the numbers of its `detail`.
+static func note(m: Dictionary) -> Dictionary:
+	var code := str(m.get("code", ""))
+	var what := str(m.get("instrument", ""))
+	var d := detail(str(m.get("detail", "")))
+	match code:
+		"B1_CHASING_A_MOVE":
+			return Chronicler.line("REV_" + code, [what, {"bps": d.get("riseBps", 0)}, {"p": d.get("first", 0)}, {"p": d.get("last", 0)}])
+		"B2_BEFORE_REPORT":
+			return Chronicler.line("REV_" + code, [what, d.get("daysBefore", 0)])
+		"B4_WIDE_SPREAD":
+			return Chronicler.line("REV_" + code, [what, {"p": d.get("spread", 0)}, {"p": d.get("median", 0)}])
+		"B6_AVERAGING_DOWN":
+			return Chronicler.line("REV_" + code, [what, {"p": d.get("price", 0)}, {"p": d.get("avgCost", 0)}, d.get("held", 0), d.get("added", 0)])
+		"B7_NO_EXIT_PLAN":
+			return Chronicler.line("REV_" + code, [what, d.get("held", 0), d.get("covered", 0)])
+		"B8_SIZE_AFTER_LOSS":
+			return Chronicler.line("REV_" + code, [what, d.get("qty", 0), d.get("median", 0), {"d": d.get("loss", 0)}])
+		"B8_SIZE_AFTER_STREAK":
+			return Chronicler.line("REV_" + code, [what, d.get("qty", 0), d.get("median", 0), d.get("streak", 0)])
+		"B10_REVENGE":
+			return Chronicler.line("REV_" + code, [what, {"d": d.get("loss", 0)}])
+		"B3_NO_REASON", "B9_IN_STORM":
+			return Chronicler.line("REV_" + code, [what])
+	return Chronicler.line("REV_OTHER", [what, code])
+
+
+## `detail` of a mistake: "key=value" pairs separated by spaces, integer values (api/openapi.yaml ReviewMistake).
+static func detail(text: String) -> Dictionary:
+	var out := {}
+	for pair in text.split(" ", false):
+		var kv := pair.split("=", true, 1)
+		if kv.size() == 2 and kv[1].is_valid_int():
+			out[kv[0]] = int(kv[1])
+	return out
