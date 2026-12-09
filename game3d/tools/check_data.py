@@ -168,6 +168,23 @@ def main():
                     ok = 1 <= page <= len(talk["pages"]) and 1 <= panel <= len(talk["pages"][page - 1]["panels"])
                 if not ok:
                     problems.append(f"art/comic/{pic.parent.name}/{pic.name}: no such talk, page or panel")
+            tails = art / "tails.json"  # where the mouths are in the rendered panels (ADR-0044)
+            if tails.is_file():
+                for key, mouths in json.loads(tails.read_text(encoding="utf-8")).items():
+                    talk_id, _, num = key.partition("/")
+                    nums = num.split("-")
+                    talk = data["talks"].get(talk_id)
+                    panel = None
+                    if talk is not None and len(nums) == 2 and all(n.isdigit() for n in nums):
+                        page, index = int(nums[0]), int(nums[1])
+                        if 1 <= page <= len(talk["pages"]) and 1 <= index <= len(talk["pages"][page - 1]["panels"]):
+                            panel = talk["pages"][page - 1]["panels"][index - 1]
+                    if panel is None:
+                        problems.append(f"art/comic/tails.json: {key}: no such talk, page or panel")
+                        continue
+                    for who, at in mouths.items():
+                        if who not in panel.get("cast", []) or len(at) != 2 or not all(0 <= v <= 1 for v in at):
+                            problems.append(f"art/comic/tails.json: {key}: bad tail {who} {at}")
         for key in sorted(keys):
             homes = [(langs, table[key]) for langs, table in words if key in table]
             if not homes:
