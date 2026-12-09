@@ -269,3 +269,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261209-28 ← docs/backlog/proposals/2026-12-09-user.md#3 «Glossary: duration spells out «процентный пункт» and the direction; insider buys say why they mean more; P/E's lore name names nobody unknown»
 - accepted: AUTO-20261209-29 ← docs/backlog/proposals/2026-12-09-user.md#4 «Race and crypto islands: the stop words give the real term and the lore name, and the aviator says «доход от работы»»
 - accepted: AUTO-20261209-30 ← docs/backlog/proposals/2026-12-09-user.md#5 «Game: the explore goal stays doable after every island has been seen»
+- not taken (not a small checkable task): issue#367#1 «Pin the instrument filter of ExitPlan's carried-rule count»: not size S; description empty or longer than ~1500 tokens
