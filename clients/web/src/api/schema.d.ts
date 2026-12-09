@@ -1515,8 +1515,11 @@ export interface components {
             /** Format: int64 */
             policyRateBps: number;
         };
+        /** @description Clients show their own label for `id` (in the user's language) and fall back to `name`. */
         RealSource: {
+            /** @description Stable code of the source, e.g. static-sample; the key clients translate */
             id: string;
+            /** @description English name; a fallback for an id a client does not know */
             name: string;
             url?: string | null;
             /** @description What the terms of use allow, as checked */
@@ -1556,6 +1559,9 @@ export interface components {
             rateBps: number;
         };
         RealBaseRate: {
+            /** @description Stable code of the central bank, e.g. NBK; the key clients translate */
+            bankId: string;
+            /** @description English name; a fallback for a bankId a client does not know */
             bank: string;
             /** Format: int64 */
             rateBps: number;
@@ -1595,6 +1601,7 @@ export interface components {
              * @description Real time of the quote used
              */
             quotedAt: number;
+            /** @description RealSource.id of the quote used; clients show their label for it */
             source: string;
             open: boolean;
             /** Format: int64 */

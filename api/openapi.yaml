@@ -1319,9 +1319,10 @@ components:
     RealSource:
       type: object
       required: [id, name, terms, sample, delayed]
+      description: Clients show their own label for `id` (in the user's language) and fall back to `name`.
       properties:
-        id: { type: string }
-        name: { type: string }
+        id: { type: string, description: 'Stable code of the source, e.g. static-sample; the key clients translate' }
+        name: { type: string, description: 'English name; a fallback for an id a client does not know' }
         url: { type: [string, 'null'] }
         terms: { type: string, description: 'What the terms of use allow, as checked' }
         sample: { type: boolean, description: 'Recorded sample data, not a live feed' }
@@ -1351,9 +1352,10 @@ components:
         rateBps: { type: integer, format: int64 }
     RealBaseRate:
       type: object
-      required: [bank, rateBps, asOf, history, upcoming, source]
+      required: [bankId, bank, rateBps, asOf, history, upcoming, source]
       properties:
-        bank: { type: string }
+        bankId: { type: string, description: 'Stable code of the central bank, e.g. NBK; the key clients translate' }
+        bank: { type: string, description: 'English name; a fallback for a bankId a client does not know' }
         rateBps: { type: integer, format: int64 }
         asOf: { type: integer, format: int64 }
         history: { type: array, items: { $ref: '#/components/schemas/RealRateDecision' } }
@@ -1387,7 +1389,7 @@ components:
         entryPrice: { type: integer, format: int64 }
         openedAt: { type: integer, format: int64, description: 'Simulation time it was opened' }
         quotedAt: { type: integer, format: int64, description: 'Real time of the quote used' }
-        source: { type: string }
+        source: { type: string, description: 'RealSource.id of the quote used; clients show their label for it' }
         open: { type: boolean }
         exitPrice: { type: [integer, 'null'], format: int64 }
         closedAt: { type: [integer, 'null'], format: int64 }

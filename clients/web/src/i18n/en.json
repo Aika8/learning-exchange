@@ -405,7 +405,13 @@
     "quotedAt": "Quote used",
     "close": "Close",
     "closed": "closed",
-    "noPapers": "No paper positions"
+    "noPapers": "No paper positions",
+    "sources": {
+      "static-sample": "Recorded sample (illustrative values, not official)"
+    },
+    "banks": {
+      "NBK": "National Bank of Kazakhstan (sample)"
+    }
   },
   "psize": {
     "title": "Position size (1 R)",

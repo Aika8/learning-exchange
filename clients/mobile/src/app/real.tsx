@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { bankLabel, sourceLabel } from '../realLabels';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, call, type Schemas } from '../api/client';
 import { usePaperPositions, useRealWorld } from '../hooks';
@@ -60,20 +61,20 @@ export default function RealWorldScreen() {
           <Text testID={`quote-${q.symbol}`} style={{ fontSize: 24, fontWeight: '600', color: c.textPrimary, fontVariant: ['tabular-nums'] }}>
             {f.money(q.price, q.scale, q.quoteCurrency)}
           </Text>
-          <Caption>{t('real.source', { source: q.source.name, time: f.when(q.asOf) })}</Caption>
+          <Caption>{t('real.source', { source: sourceLabel(t, q.source.id, q.source.name), time: f.when(q.asOf) })}</Caption>
           {q.source.delayed && <Caption>{t('real.delayed')}</Caption>}
         </Card>
       ))}
       {base && (
         <Card style={{ gap: 6 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-            <Body bold>{t('real.baseRate', { bank: base.bank })}</Body>
+            <Body bold>{t('real.baseRate', { bank: bankLabel(t, base.bankId, base.bank) })}</Body>
             {base.source.sample && <Badge text={t('real.sample')} color={c.warning} />}
           </View>
           <Text testID="real-base-rate" style={{ fontSize: 24, fontWeight: '600', color: c.textPrimary }}>
             {f.pct(base.rateBps)}
           </Text>
-          <Caption>{t('real.source', { source: base.source.name, time: f.date(base.asOf) })}</Caption>
+          <Caption>{t('real.source', { source: sourceLabel(t, base.source.id, base.source.name), time: f.date(base.asOf) })}</Caption>
           <Caption>{t('real.decisions')}</Caption>
           {base.history
             .slice()
@@ -105,7 +106,7 @@ export default function RealWorldScreen() {
               <Line label={t('real.entry')} value={f.money(p.entryPrice, sc, cur)} />
               <Line label={t(p.open ? 'real.current' : 'real.exit')} value={f.money(p.exitPrice ?? p.currentPrice, sc, cur)} />
               <Line label={t('real.pnl')} value={`${p.pnl > 0 ? '+' : ''}${f.money(p.pnl, sc, cur)}`} color={p.pnl >= 0 ? c.positive : c.negative} testID={`paper-pnl-${p.paperId}`} />
-              <Caption>{t('real.quoted', { source: p.source, time: f.when(p.quotedAt) })}</Caption>
+              <Caption>{t('real.quoted', { source: sourceLabel(t, p.source), time: f.when(p.quotedAt) })}</Caption>
               {p.open && (
                 <Pressable testID={`paper-close-${p.paperId}`} onPress={() => close.mutate(p.paperId)} hitSlop={8} style={{ alignSelf: 'flex-end' }}>
                   <Text style={{ color: c.primary, fontWeight: '600' }}>{t('real.close')}</Text>
