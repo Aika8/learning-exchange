@@ -262,3 +262,5 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261209-21 ← issue#342#1 «Web bpsPercent: keep the sign of a negative value under 1 % and use one minus sign»
 - accepted: AUTO-20261209-22 ← docs/backlog/proposals/2026-12-09-analyst.md#1 «Assistant and «Спросить»: the 500-character question limit counts characters, as the contract does»
 - accepted: AUTO-20261209-23 ← docs/backlog/proposals/2026-12-09-analyst.md#2 «The teaching index points at MarketDataHub in a form its link checker can resolve»
+- accepted: AUTO-20261209-24 ← issue#361#1 «Assistant: «What is all of this?» is an ordinary question, not an unknown word»
+- accepted: AUTO-20261209-25 ← issue#360#1 «Assistant: «What are all these spreads?» defines the term like «What are these spreads?»»

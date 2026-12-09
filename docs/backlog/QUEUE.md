@@ -8419,3 +8419,31 @@ Why: the OpenTelemetry merge (#330, ADR-0043) added row 20 to `docs/teaching/REA
 In row 20 only, replace `` `app/ws/MarketDataHub.tick` `` by `` `app/ws/MarketDataHub.java` (`MarketDataHub.tick`) ``.
 Run the checker; if it reports other broken references by the time this runs, fix them the same way (point at the
 file that exists now; never delete a row) and list them in the PR description. Change nothing else.
+
+### AUTO-20261209-24 — Assistant: «What is all of this?» is an ordinary question, not an unknown word
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/AllOfThisPhraseTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test shows «What is all of this?» and «What's all of that about?» with the glossary give the same answer as `new TemplateAssistant()` (no «I don't know that word»), while «What is all of a sudden?»-style noun phrases and «What is a thingamajig?» keep their current answers; the new test fails on `main`
+- source: issue#361#1
+- added: 2026-12-09
+- priority: bug
+
+Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.java:76-78` — `NOT_A_TERM` accepts a leading «all» only directly before the pronoun, so «all of this» is still treated as a term and answered «I don't know that word yet» (issue #261 family); found by AUTO-20261209-4, reviewer, 2026-12-09
+
+Allow an optional «of» after the leading «all» in `NOT_A_TERM` (`^(?:(?:all(?:\s+of)?|всё|все)\s+)?…`), only before one of `NOT_A_TERM_WORDS`. Add a new test file; do not edit existing tests.
+
+### AUTO-20261209-25 — Assistant: «What are all these spreads?» defines the term like «What are these spreads?»
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/LeadingFillerTermTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test shows «What are all these spreads?» and «Что такое все эти спреды?» with the glossary give the spread definition (same as «What are these spreads?»); the new test fails on `main`
+- source: issue#360#1
+- added: 2026-12-09
+- priority: bug
+
+Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.java:229-238` — `lookUp` peels a leading demonstrative (`Demonstrative.FIRST`) but not a leading «all/всё/все» before it, so a known term asked as «all these X» is never defined; found by AUTO-20261209-4, reviewer, 2026-12-09
+
+In `lookUp`, before the demonstrative retry, also drop a leading «all|всё|все» when a demonstrative follows it, then retry as for «these spreads». Add a new test file; do not edit existing tests.
