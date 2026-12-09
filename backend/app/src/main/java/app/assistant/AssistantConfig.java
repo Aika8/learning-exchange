@@ -1,5 +1,6 @@
 package app.assistant;
 
+import app.telemetry.Observability;
 import app.bff.Catalogue;
 import application.TradingService;
 import application.assistant.AdviceGuard;
@@ -32,11 +33,14 @@ public class AssistantConfig {
                         @Value("${assistant.max-tokens:400}") int maxTokens,
                         @Value("${assistant.use-key:true}") boolean useKey,
                         JsonMapper json,
-                        Catalogue catalogue) {
+                        Catalogue catalogue,
+                        Observability observability) {
         String key = System.getenv("ANTHROPIC_API_KEY");
         Assistant primary = null;
         if (useKey && key != null && !key.isBlank()) {
-            primary = new ClaudeAssistant(AnthropicMessages.Transport.jdk(Duration.ofSeconds(20)), baseUrl, key, model, maxTokens, json);
+            AnthropicMessages.Transport transport = new ObservedTransport(AnthropicMessages.Transport.jdk(Duration.ofSeconds(20)),
+                    "assistant", observability.tracer(), observability.meters(), json);
+            primary = new ClaudeAssistant(transport, baseUrl, key, model, maxTokens, json);
             log.info("assistant: {} with template fallback", model);
         } else {
             log.info("assistant: template only (no ANTHROPIC_API_KEY)");

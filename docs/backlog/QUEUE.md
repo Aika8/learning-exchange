@@ -8244,3 +8244,128 @@ Change only ru `size.long` → «Покупка (лонг)» and ru `size.short`
 `clients/mobile/src/components/PositionSize.tsx` still fits on one line in the code (no layout change; if the label is
 used where a short word is needed, say so in the PR instead of changing the component). Log in `DECISIONS.md` as
 "copy draft, Aika reviews".
+
+### AUTO-20261209-13 — Mobile company card: P/E before the first report says «—», not «нет прибыли»
+- status: todo
+- size: S
+- paths: `clients/mobile/src/company.ts`, `clients/mobile/src/app/company.tsx`, `clients/mobile/test/company-pe-no-report.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/company-pe-no-report.test.mjs test/company.test.mjs && npx tsc --noEmit`
+- expect: green; with `epsTtm` null the P/E line shows «—» (en "—"); with `epsTtm` ≤ 0 it still shows `company.peNone` («— (нет прибыли)»); with a P/E it shows the number
+- source: docs/backlog/proposals/2026-12-08-user.md#1
+- added: 2026-12-09
+
+Why: on a fresh exchange the SILK card (`clients/mobile/src/app/company.tsx:73`) shows «EPS (12 мес.) —» and right under it «P/E — (нет прибыли)». `peX100 == null` is read as "no profit", but it is also null when no report exists yet (the card says «Отчётов пока нет» a little lower). A newcomer reads it as "this company loses money". The web card shows a plain «—» in the same state.
+
+Add a pure helper to `clients/mobile/src/company.ts`, e.g. `peLine(epsTtm, peX100)` returning `{ kind: 'none' }`
+when `epsTtm` is null or undefined, `{ kind: 'noProfit' }` when `peX100` is null and `epsTtm` ≤ 0, else
+`{ kind: 'value', x100 }`. In `company.tsx` print «—» for `none`, `t('company.peNone')` for `noProfit`, `f.x100` for
+`value`. Do not change i18n files. New `node:test` file in the style of `test/company.test.mjs` (read how that file
+imports the TypeScript module and do the same). Do not edit existing tests.
+
+### AUTO-20261209-14 — Game: while sailing, the goal says «вернись в Гавань», not «реши: выйти в рейс или остаться»
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/goals.gd`, `game3d/i18n/strings.csv`, `game3d/tests/unit/test_goal_return.gd`
+- verify: `make test-game3d`
+- expect: green; `Goals.next(SAILING, ctx)` and `Goals.for_refusal("FLOW_NO_EDGE")` return id `RETURN_TO_PORT` with action `PORT`; `SAIL_OR_STAY` is still the goal in TRADING; `GOAL_RETURN_TO_PORT` has ru and en text
+- source: docs/backlog/proposals/2026-12-08-user.md#2
+- added: 2026-12-09
+
+Why: in `goals.gd:58` the SAILING state returns `SAIL_OR_STAY`, so a player who is already at sea reads «Реши у штурвала «Попутчика»: выйти в рейс или остаться в Гавани.» — the decision is made, and the sentence does not say what to do now. `for_refusal("FLOW_NO_EDGE")` (`goals.gd:76`) gives the same hint right after the refusal «Сначала вернись в порт.»: the refusal says one thing, the goal another.
+
+Add `RETURN_TO_PORT` at the end of the `Id` enum. Return it (place `"ship"`, action `_S.PORT`) from the SAILING branch
+of `next()` and for `FLOW_NO_EDGE` in `for_refusal()`. Add one row to `strings.csv` after `GOAL_EXPLORE`:
+`GOAL_RETURN_TO_PORT,Время идёт, пока ты в море. Вернись в Гавань, когда захочешь — вечером Летописец разберёт день.,Time passes while you are at sea. Come back to the Harbour when you like — in the evening the Chronicler reviews the day.`
+(keep the CSV quoting rule: a cell with a comma is quoted). The existing tests (`test_goals.gd`,
+`test_goal_refusals.gd`, `test_first_day.gd`, `test_goal_texts.gd`) must stay green unchanged; the new test file pins
+the `expect` lines. No change to scenes or the look.
+
+### AUTO-20261209-15 — Mobile home: the currency account shows an amount of AMBER, not «AMBER · 0 шт.»
+- status: todo
+- size: S
+- paths: `clients/mobile/src/app/home.tsx`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/home-currency-amount.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/home-currency-amount.test.mjs test/i18n.test.mjs test/i18n-placeholders.test.mjs && npx tsc --noEmit`
+- expect: green; the «Валютный счёт» row reads «0 AMBER» (en "0 AMBER"), formatted like the SPARK rows; the brokerage row still says «SILK · 1000 шт.»; a new key `home.fxHint` exists in both languages
+- source: docs/backlog/proposals/2026-12-08-user.md#3
+- added: 2026-12-09
+
+Why: the home screen (`clients/mobile/src/app/home.tsx:41`) shows «Валютный счёт — AMBER · 0 шт.». Money counted in «шт.» (pieces) is how shares are counted, so a newcomer reads AMBER as another share, while the web list says «AMBER-SPARK валюта». Nothing on home says AMBER is a currency.
+
+In `home.tsx` print the AMBER row as `${fmt(amount, 'AMBER')} AMBER`, the way the SPARK rows are printed, and add a
+`sub` caption `t('home.fxHint')`: ru «AMBER — вторая валюта биржи; купить её можно в «Обмен валюты»», en «AMBER is
+the exchange's second currency; buy it under "Currency exchange"». The test reads both JSON files (the key exists,
+ru mentions «валют», en mentions "currency") and greps `home.tsx` for the AMBER row not using `home.pcs`.
+
+### AUTO-20261209-16 — Mobile and web: the take-profit + stop order has one name, without «TP + SL» and «OCO»
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/mobile/test/order-kind-names.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/order-kind-names.test.mjs test/i18n.test.mjs test/i18n-placeholders.test.mjs`
+- expect: green; mobile `stops.tpsl` and web `ckind.TP_SL` are ru «Тейк-профит + стоп-лосс», en "Take-profit + stop-loss"; mobile `stops.hintTP` starts «Трейлинг тейк-профит» like the glossary and the web; no value in the four files contains «OCO» or «TP + SL»
+- source: docs/backlog/proposals/2026-12-08-user.md#4
+- added: 2026-12-09
+
+Why: the phone's order kind buttons say «Стоп-лосс · Тейк-профит · TP + SL» (`clients/mobile/src/i18n/ru.json`, `stops.tpsl`) — two unexplained English abbreviations in a Russian screen; the web says «Тейк-профит + стоп-лосс (OCO)» (`clients/web/src/i18n/ru.json:172`), a third abbreviation. The phone's hint calls the trailing order «Скользящий тейк-профит» while the web (`ru.json:171`) and the glossary (`docs/lore/glossary.yaml:162`) say «Трейлинг тейк-профит».
+
+Change only those values. The test reads the four JSON files directly (paths relative to the mobile folder:
+`../web/src/i18n/*.json`). The button may get wider; the look is not judged here.
+
+### AUTO-20261209-17 — Mobile company card: the dividend dates use the glossary's names — «Дата отсечки», «Дата фиксации»
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/test/dividend-date-names.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/dividend-date-names.test.mjs test/i18n.test.mjs test/i18n-placeholders.test.mjs`
+- expect: green; ru `company.exDate` is «Дата отсечки», `company.recordDate` «Дата фиксации», `company.payAtEx` «в дату отсечки»; no ru value contains «экс-дат» (any case); en is unchanged
+- source: docs/backlog/proposals/2026-12-08-user.md#5
+- added: 2026-12-09
+
+Why: the same date has three names. The phone's card says «Экс-дата» and «Дата реестра» (`clients/mobile/src/i18n/ru.json`, `company.exDate`, `company.recordDate`); the web's card says «Дата отсечки» and «Дата фиксации» (`clients/web/src/i18n/ru.json:326,334`); the glossary's term is «Дата отсечки (ex-dividend)» (`docs/lore/glossary.yaml:90`). A newcomer who looks the word up does not find «экс-дата».
+
+Change the three values, and in `company.exHint`, `company.recordHint` replace the word «экс-дат…» with the matching
+form of «дата отсечки» («на дату отсечки», «до даты отсечки»), changing nothing else in those sentences (task
+AUTO-20261205-11 may already have rewritten them; keep its meaning). The test reads ru.json.
+
+### AUTO-20261209-18 — Mobile position size: the Russian side buttons say «лонг» and «шорт», like the English
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/test/size-side-names.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/size-side-names.test.mjs test/i18n.test.mjs`
+- expect: green; ru `size.long` is «Покупка (лонг)», `size.short` «Продажа (шорт)»; en stays "Long (buy)" / "Short (sell)"
+- source: docs/backlog/proposals/2026-12-08-user.md#6
+- added: 2026-12-09
+
+Why: the position-size helper says in English "Long (buy)" / "Short (sell)" but in Russian only «Покупка» / «Продажа» (`clients/mobile/src/i18n/ru.json`, `size.long`, `size.short`). A short is not an ordinary sale (you sell what you borrowed), and the real-world screen of the same app already says «Рост (лонг)» / «Падение (шорт)». The Russian reader loses the word the glossary and the game's short sellers' island teach.
+
+Change the two values only.
+
+### AUTO-20261209-19 — Mobile and web: «Защитный спред» on the take-profit form says what it is
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/src/components/StopTicket.tsx`, `clients/mobile/test/protective-spread-hint.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/protective-spread-hint.test.mjs test/i18n.test.mjs test/i18n-placeholders.test.mjs && npx tsc --noEmit`
+- expect: green; a key `stops.protectiveHint` exists in ru and en and `StopTicket.tsx` shows it under the protective-spread field
+- source: docs/backlog/proposals/2026-12-08-user.md#7
+- added: 2026-12-09
+
+Why: the trailing take-profit form (`clients/mobile/src/components/StopTicket.tsx:86`) has a field «Защитный спред, SPARK» with no hint; the word appears nowhere else in the app or the glossary. A newcomer cannot guess it, and «спред» elsewhere means the gap between the best bid and ask. The contract (`api/openapi.yaml:895,915`) says it is the distance of the take-profit's limit price from the price where it fired.
+
+ru: «Защитный спред — насколько хуже цены срабатывания может исполниться тейк-профит (лимит = цена срабатывания ∓
+спред). Пусто — значение биржи по умолчанию.» en: "Protective spread: how much worse than the firing price the
+take-profit may fill (limit = firing price ∓ spread). Empty = the exchange's default." Show it as a `Caption` right
+under the field, only when that field is shown. The web form is out of scope here.
+
+### AUTO-20261209-20 — Game: the first-order goal says that a limit order may wait in the book
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tests/unit/test_goal_first_order_text.gd`
+- verify: `make test-game3d`
+- expect: green; ru `GOAL_FIRST_ORDER` mentions that the order may wait («ждать») for a counter-order, en mentions "wait"; still names «Лестнице (стакан заявок)» and «зале Биржи»
+- source: docs/backlog/proposals/2026-12-08-user.md#8
+- added: 2026-12-09
+
+Why: walking the first day, the goal after the plan is «Поставь первую заявку на Лестнице (стакан заявок) в зале Биржи.» (`game3d/i18n/strings.csv`, `GOAL_FIRST_ORDER`). The goal is done when `traded_today` becomes true (`goals.gd:39,52`), i.e. when the order fills. A newcomer who places a limit order below the price sees the same sentence again and thinks the click did nothing. One clause would keep them from getting lost.
+
+New text: ru «Поставь первую заявку на Лестнице (стакан заявок) в зале Биржи. Лимитная заявка может ждать, пока
+найдётся встречная — цель выполнена, когда сделка прошла.» en "Place your first order on the Ladder (order book) in
+the Exchange hall. A limit order may wait for a counter-order — the goal is done once a trade happens." Quote the
+cells (they contain commas). The new test reads the CSV row. No change to scripts or the look.

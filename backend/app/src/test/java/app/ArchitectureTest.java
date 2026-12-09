@@ -25,6 +25,11 @@ class ArchitectureTest {
     static final ArchRule coreKnowsNoAdapters = noClasses().that().resideInAnyPackage("engine..", "application..", "bots..")
             .should().dependOnClassesThat().resideInAnyPackage("app..", "org.springframework..", "tools.jackson..", "com.fasterxml..");
 
+    /** ADR-0043: the core says what it wants observed through {@code application.Telemetry}; only adapters know OTel. */
+    @ArchTest
+    static final ArchRule coreKnowsNoObservabilityLibrary = noClasses().that().resideInAnyPackage("engine..", "application..", "bots..")
+            .should().dependOnClassesThat().resideInAnyPackage("io.opentelemetry..", "io.micrometer..");
+
     @ArchTest
     static final ArchRule botsUseOnlyThePort = noClasses().that().resideInAPackage("bots..")
             .should().dependOnClassesThat().haveFullyQualifiedName("engine.Exchange")

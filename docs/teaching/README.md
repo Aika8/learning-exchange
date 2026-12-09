@@ -25,6 +25,7 @@ For Aika's teaching sessions. For each pattern: where it lives, which ADR explai
 | 17 | Fallback / graceful degradation | `application/assistant/FallbackAssistant.java`; game `core/chronicler.gd` (`Remote` → `Template`) | 0013 |
 | 18 | Throttle | `app/ws/BookThrottle.java` | — (DECISIONS.md, M4) |
 | 19 | Contract first | `api/openapi.yaml`, `ContractTest`, generated `schema.d.ts` | 0003, 0016 |
+| 20 | Observability: traces, context propagation, span links | `application/Telemetry.java` (port), `app/telemetry/OtelTelemetry.java`, `app/journal/TracingJournal.java`, `app/ws/MarketDataHub.tick`; walkthrough [opentelemetry.md](opentelemetry.md) | 0043 |
 
 ## Five-minute exercises
 

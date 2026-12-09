@@ -250,3 +250,11 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261209-10 ← docs/backlog/proposals/2026-12-07-user.md#4 «Game: the «sail or stay» goal says to leave the Exchange hall first, and that the Chronicler is the other way»
 - accepted: AUTO-20261209-11 ← docs/backlog/proposals/2026-12-07-user.md#5 «Game: the silk market keeper has one name in both languages — «The market keeper»»
 - accepted: AUTO-20261209-12 ← docs/backlog/proposals/2026-12-07-user.md#6 «Mobile position size: ru and en name the two sides the same way — «Покупка (лонг)» / «Long (buy)»»
+- accepted: AUTO-20261209-13 ← docs/backlog/proposals/2026-12-08-user.md#1 «Mobile company card: P/E before the first report says «—», not «нет прибыли»»
+- accepted: AUTO-20261209-14 ← docs/backlog/proposals/2026-12-08-user.md#2 «Game: while sailing, the goal says «вернись в Гавань», not «реши: выйти в рейс или остаться»»
+- accepted: AUTO-20261209-15 ← docs/backlog/proposals/2026-12-08-user.md#3 «Mobile home: the currency account shows an amount of AMBER, not «AMBER · 0 шт.»»
+- accepted: AUTO-20261209-16 ← docs/backlog/proposals/2026-12-08-user.md#4 «Mobile and web: the take-profit + stop order has one name, without «TP + SL» and «OCO»»
+- accepted: AUTO-20261209-17 ← docs/backlog/proposals/2026-12-08-user.md#5 «Mobile company card: the dividend dates use the glossary's names — «Дата отсечки», «Дата фиксации»»
+- accepted: AUTO-20261209-18 ← docs/backlog/proposals/2026-12-08-user.md#6 «Mobile position size: the Russian side buttons say «лонг» and «шорт», like the English»
+- accepted: AUTO-20261209-19 ← docs/backlog/proposals/2026-12-08-user.md#7 «Mobile and web: «Защитный спред» on the take-profit form says what it is»
+- accepted: AUTO-20261209-20 ← docs/backlog/proposals/2026-12-08-user.md#8 «Game: the first-order goal says that a limit order may wait in the book»

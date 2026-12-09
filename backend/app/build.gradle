@@ -9,11 +9,16 @@ dependencies {
     implementation project(':backend:bots')
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-websocket'
+    // ADR-0043: traces through the OpenTelemetry SDK (Micrometer Tracing bridge), metrics through Micrometer → OTLP.
+    implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
 
     testImplementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'com.networknt:json-schema-validator:2.0.8'
     testImplementation 'com.tngtech.archunit:archunit-junit5:1.4.1'
+    testImplementation 'org.springframework.boot:spring-boot-micrometer-tracing-test'
+    testImplementation 'io.opentelemetry:opentelemetry-sdk-testing'
 }
 
 // Run from the repo root so bots.yaml and data/ are found where the README says.
