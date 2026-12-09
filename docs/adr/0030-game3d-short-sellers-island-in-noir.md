@@ -1,6 +1,6 @@
 # 0030. The short sellers' island: a tilted town drawn as film noir; a place and a style, no mechanics yet
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-17
 - Pattern(s): Strategy chosen by data (a fourth technique, ADR-0026/0029), Builder (`ShortIsle`)
 

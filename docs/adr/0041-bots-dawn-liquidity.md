@@ -1,6 +1,6 @@
 # 0041. Make the market maker quote wider and thinner at dawn of each sim day
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-02
 - Pattern(s): Strategy (ADR-0007), Clock abstraction (ADR-0006), parameter object from config
 

@@ -1,6 +1,6 @@
 # 0042. Generative UI in «Ветрило»: the model picks blocks and sources, the server fills the data
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-09
 - Pattern(s): Port & Adapter, Whitelist validation (allow-list), Chain of responsibility (planner → keyword planner →
   text answer), Backend-for-Frontend, Interpreter (the client renders a small declarative screen language)
