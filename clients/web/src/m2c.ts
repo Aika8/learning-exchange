@@ -23,7 +23,7 @@ export function sizeByRisk(riskMinor: number, stopDistanceMinor: number): number
 
 /** R × 100 as text: −150 → "−1.5 R". */
 export function rText(rx100: number | null | undefined, locale: string): string {
-  return rx100 == null ? '—' : `${rx100 > 0 ? '+' : ''}${x100(rx100, locale)} R`;
+  return rx100 == null ? '—' : `${Math.trunc(rx100) > 0 ? '+' : ''}${x100(rx100, locale)} R`;
 }
 
 /** The journal note for POST /orders, or undefined when nothing was filled in. */
