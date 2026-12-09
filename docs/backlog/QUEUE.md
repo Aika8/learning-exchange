@@ -8025,3 +8025,66 @@ Set ru `assistant.intro` «Спросите о своих цифрах (выпи
 positions, journal, reports, the central bank's decisions) or what a word means, like «What is a spread?». It
 explains, it does not advise.» New vitest file. Log in `DECISIONS.md` as "copy draft, Aika reviews". Do not edit
 existing tests.
+
+### AUTO-20261209-1 — The doc comment of TemplateAssistant.singulars is attached again, and a test keeps every engine and application doc comment on its declaration
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/arch/DocCommentsAttachedTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.arch.DocCommentsAttachedTest'`
+- expect: green; and `javac -Xlint:dangling-doc-comments -proc:none -d /tmp/dd $(find backend/engine/src/main/java backend/application/src/main/java -name '*.java') 2>&1 | grep -c dangling-doc-comments` prints `0` (on main today it prints `1`)
+- source: docs/backlog/proposals/2026-12-07-analyst.md#1
+- added: 2026-12-09
+
+Why: AUTO-20261202-7 (#310, merged 2026-12-07) put `/** … the letters after which … */ private static final String AFTER_VELAR_OR_HUSHING` between the `singulars` Javadoc and the method (`backend/application/src/main/java/application/assistant/TemplateAssistant.java:100-111`). The method's comment («singular forms to try … A crude rule on purpose») now documents nothing — javac 25 says `TemplateAssistant.java:100: warning: [dangling-doc-comments] documentation comment is not attached to any declaration`. It is the only such warning in `backend/engine` + `backend/application`, so a check costs nothing today; the same slip on a class would silently detach a `Pattern: … See docs/adr/…` comment that CLAUDE.md requires on the type.
+
+1. In `TemplateAssistant.java` move the two lines of `AFTER_VELAR_OR_HUSHING` (its one-line Javadoc and the constant) above the
+   `/** AUTO-20261201-3: singular forms to try …` block, so that block sits directly on `static List<String> singulars`.
+   Change no text and no behaviour.
+2. New test `application.arch.DocCommentsAttachedTest` (JUnit 5, no new dependency): find the repository root by walking up
+   from `System.getProperty("user.dir")` to the directory that holds `settings.gradle`; collect every `.java` file under
+   `backend/engine/src/main/java` and `backend/application/src/main/java`; compile them with
+   `javax.tools.ToolProvider.getSystemJavaCompiler()` and options `-Xlint:dangling-doc-comments -proc:none -d <a @TempDir>`
+   into a `DiagnosticCollector`; assert that no diagnostic has code `compiler.warn.dangling.doc.comment`, and make the
+   failure message list each `file:line`. Also assert the compile task returned `true` and that more than 50 files were
+   compiled (so a wrong root cannot pass empty). `backend/app` and `backend/bots` are not included (they need Spring and
+   SnakeYAML on the classpath); say so in the test's class comment.
+3. Check the test fails before step 1 (one finding at `TemplateAssistant.java:100`) and passes after it. Edit no existing test.
+
+### AUTO-20261209-2 — Journal note: «why» counts characters as the contract does, so 141 emoji are not refused as «longer than 280»
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/web/ApiController.java`, `backend/app/src/test/java/app/TradeNoteWhyLengthTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.TradeNoteWhyLengthTest'`
+- expect: green; a `why` of 141 «😀» (282 UTF-16 units, 141 characters) is placed (201), 281 «я» is refused (400 `BAD_REQUEST`), 280 «я» is placed
+- source: docs/backlog/proposals/2026-12-07-analyst.md#2
+- added: 2026-12-09
+- priority: bug
+
+Why: the contract says `TradeNote.why: { maxLength: 280 }` (`api/openapi.yaml:1394`); JSON Schema's `maxLength` counts characters (code points). The server checks `n.why().length() > 280` (`backend/app/src/main/java/app/web/ApiController.java:112`), which counts UTF-16 units, so every emoji counts twice: a note the contract allows, written on a phone with emoji, gets `400 journal.why is at most 280 characters`. The contract is the source of truth (CLAUDE.md: contract first), so the server moves, not the contract.
+
+Read `ApiController.place` and `backend/app/src/test/java/app/M2cContractTest.java` (how it logs in, deposits and places an
+order with a `journal`) first. Change only the check: `n.why().codePointCount(0, n.why().length()) > 280`; keep the message.
+New test `app.TradeNoteWhyLengthTest` as its own `@SpringBootTest(webEnvironment = RANDOM_PORT, properties =
+{"exchange.journal=memory", "exchange.bots-enabled=false"})`, extending `ContractTest` like `M2cContractTest` does (do not edit
+`ContractTest`): log in, deposit, then `POST /orders` a small LIMIT BUY with `journal.why` = 280 × «я» → 201, 281 × «я» → 400
+`Problem`, 141 × «😀» → 201. Show the emoji case fails before the change. Clients are not touched (their input limits are
+UTF-16 and stricter, which stays safe). Edit no existing test.
+
+### AUTO-20261209-3 — Noise bot: a test pins its four promises — silent at activity 0, quantity within 1..maxQty, limit prices near the reference and never below 1, market orders priced 0
+- status: todo
+- size: S
+- paths: `backend/bots/src/test/java/bots/NoiseTest.java`
+- verify: `./gradlew :backend:bots:test --tests 'bots.NoiseTest'`
+- expect: green; five tests, each with a fixed `Random` seed or a loop over seeds 0..999
+- source: docs/backlog/proposals/2026-12-07-analyst.md#3
+- added: 2026-12-09
+
+Why: `Noise` (`backend/bots/src/main/java/bots/Noise.java:17-31`) runs on all seven markets of `bots.yaml` (lines 25, 61, 80, 111, 126, 142, 161) — the most-used strategy — and is the only strategy with no test of its own: `BotsTest` covers the market maker, `M2bBotsTest` momentum, mean reversion, index investor and fundamentalist (`grep -rn "Noise" backend/bots/src/test` finds nothing). Its rules are easy to break unseen: the limit offset `random.nextInt(30) - 10` (−10..19 minor units, buys below and sells above the reference on average), the fallback to `fairValue` when there is no last price, and the floor `Math.max(1, price)`.
+
+New file only; do not change `Noise.java` or any existing test. Build the `MarketView` with the 12-argument constructor as
+`M2bBotsTest.view` does (copy the helper into the new test). Tests: (1) `activity 0.0` → `decide` returns an empty list for
+seeds 0..999; (2) `activity 1.0`, `maxQty 6` → every `Intent.Place` has `1 ≤ qty ≤ 6` over seeds 0..999; (3) `marketShare 1.0`
+→ every order is `MARKET` with price 0; (4) `marketShare 0.0`, last price 10 000 → every order is `LIMIT`, a BUY priced in
+9 981..10 010 and a SELL in 9 990..10 019; with last price `null` and fair value 10 000 the same bands hold (the fallback);
+(5) last price 5, `marketShare 0.0` → no limit price is below 1. If a band in (4) does not match the code, the test follows
+the code and the PR says so in one line — the test pins today's behaviour, it does not change it.
