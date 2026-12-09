@@ -48,7 +48,7 @@ test-game3d:
 assets:
 	game3d/tools/fetch_assets.sh
 
-# Render every comic panel in the engine (ADR-0044) into game3d/art/comic (+ tails.json). Needs `make assets` and a
+# Render every comic panel in the engine (ADR-0045) into game3d/art/comic (+ tails.json). Needs `make assets` and a
 # visible, uncovered window for a few minutes; ONLY=<talk>[,<talk>…] for some talks.
 comic-panels:
 	cd game3d && godot --headless --path . --import >/dev/null 2>&1; godot --path . --resolution 1920x1080 --always-on-top -- --comic=res://art/comic $(if $(ONLY),--only=$(ONLY),)

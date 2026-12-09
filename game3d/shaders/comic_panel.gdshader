@@ -1,4 +1,4 @@
-// The comic post-effect of a rendered panel (ADR-0044), laid over the island's own technique: flat colour in a few
+// The comic post-effect of a rendered panel (ADR-0045), laid over the island's own technique: flat colour in a few
 // tone steps, a dark line where the picture's tone or colour jumps, halftone dots in the mid shadows and cross
 // hatching in the deep ones — both in the island's ink — and the island's paper in the lights. Only for the panel
 // renders (scripts/comic_render.gd); the game itself never draws with it.

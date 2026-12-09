@@ -126,7 +126,7 @@ replaced). Lettering and the marks round a head are our own. Sheets 06–12 came
 call. Speakers **without** an expression sheet are drawn by a plain stand-in (`ComicDoodle`): only the five strollers
 of Amber Cliff now — Yann the sailor, Rose the florist, the boy Léo, M. Hector and Inès the student.
 
-**Rendered panels (ADR-0044, Proposed).** `make comic-panels` renders every panel of `data/talks.json` from the
+**Rendered panels (ADR-0045, Proposed).** `make comic-panels` renders every panel of `data/talks.json` from the
 game's own island and people into `game3d/art/comic/` (no text in them; the page letters over them). Close-ups use the
 cut-out faces above; wide, two and low shots use the faceless 3D figures — so where a 3D figure still follows an older
 sheet (Mara, Olva: see above), the same talk shows both looks. To go back to the assembled frames, delete the files.

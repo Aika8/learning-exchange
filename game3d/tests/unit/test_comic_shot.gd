@@ -1,4 +1,4 @@
-## ADR-0044: the pure framing of the rendered comic panels — frame sizes as ComicPage lays them out, every shot and
+## ADR-0045: the pure framing of the rendered comic panels — frame sizes as ComicPage lays them out, every shot and
 ## technique of the data has its numbers, people stand where ComicFrame expects them, and the tails stay in frame.
 extends GutTest
 
@@ -104,3 +104,26 @@ func test_a_rendered_panel_gives_its_tails_unless_the_data_sets_one() -> void:
 	assert_has(t, "mara")
 	assert_has(t, "captain")
 	assert_eq(ComicPage.art_tails("no_such_talk", 0, 0), {})
+
+
+func test_medium_and_close_shots_are_drawn_faces_and_wide_ones_are_bodies() -> void:
+	for shot: String in ["close", "two", "low"]:
+		assert_has(ComicShot.FACES_SHOTS, shot)
+	assert_does_not_have(ComicShot.FACES_SHOTS, "wide")
+
+
+func test_a_head_is_never_cut_at_the_top_and_a_card_is_never_cut() -> void:
+	var size := Vector2(697, 369)
+	var cut := ComicShot.cutout_rect(size, 1, 0, 0.8, true, "close")
+	assert_gte(cut.position.y, size.y * ComicShot.TOP_ROOM - 0.01, "the hat starts inside the frame")
+	var card := ComicShot.cutout_rect(size, 1, 0, 0.75, true, "close", "card")
+	assert_lte(card.size.y, size.y * 0.8 + 0.01)
+	assert_lte(card.end.y, size.y, "a card stands inside the frame")
+	assert_gte(card.position.y, 0.0)
+
+
+func test_people_in_a_wide_shot_turn_three_quarters_to_the_camera() -> void:
+	var s := ComicShot.stand(2, Vector3.ZERO, Vector3.RIGHT, Vector3.BACK, "wide")
+	for p: Dictionary in s:
+		var face := Vector3(sin(float(p["yaw"])), 0, cos(float(p["yaw"])))
+		assert_gt(face.dot(Vector3.BACK), 0.5, "more towards the camera than towards each other: never the back of the head")

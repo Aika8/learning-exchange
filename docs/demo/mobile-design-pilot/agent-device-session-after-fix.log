@@ -1,0 +1,138 @@
+$ agent-device open http://localhost:8191/login --platform web
+Opened: http://localhost:8191/login
+Session state: ~/.agent-device/sessions/cwd_422c5b5ceeeb9729_web
+
+$ agent-device viewport 390 844 --platform web
+Viewport set: 390x844
+
+$ agent-device fill editable Agent2 --settle --platform web
+Filled 6 chars
+settled after 636ms: +2 -2 (~4 unchanged)
+- @e23 [text-field]
+- @e24 [button] "Log in" [disabled]
++ @e23-s957121 [text-field] "Agent2"
++ @e24-s957121 [button] "Log in"
+
+$ agent-device click role=button label="Log in" --settle --platform web
+Tapped role=button label="Log in" (195, 359)
+settled after 645ms: +17 -5 (~1 unchanged)
+-  [generic] "⛵ВетрилоA learning bank and broker. All money is practice money.practice moneyLog inYour nameLog inD"
+- @e23 [text-field] "Agent2"
+- @e24 [button] "Log in"
+- @e25 [button] "Russian"
+- @e26 [button] "English"
++  [generic] "Good afternoon, Agent2Cash balancepractice money100,000.00 SPARKAccountsCurrent account100,000.00 SP"
++ @e33-s957127 [button] "Ask"
++ @e34-s957127 [button] "Buy or sell"
++ @e35-s957127 [button] "Currency exchange"
++ @e36-s957127 [button] "Statement"
++ @e37-s957127 [button] "Funds"
++ @e38-s957127 [button] "Session review"
++ @e39-s957127 [button] "Assistant"
++ @e40-s957127 [button] "Achievements"
++ @e41-s957127 [button] "My plan"
++ @e42-s957127 [button] "Glossary"
++ @e27-s957127 [tab] "Home"
++ @e28-s957127 [tab] "Invest"
++ @e29-s957127 [tab] "Exchange"
++ @e30-s957127 [tab] "Deposits"
++ @e31-s957127 [tab] "Real world"
++ @e32-s957127 [tab] "More"
+
+$ agent-device wait text Buy or sell 15000 --platform web
+
+$ agent-device click role=tab label="More" --settle --platform web
+Tapped role=tab label="More" (358, 818)
+settled after 645ms: +6 -9 (~9 unchanged)
+-  [generic] "Good afternoon, Agent2Cash balancepractice money100,000.00 SPARKAccountsCurrent account100,000.00 SP"
+- @e33 [button] "Ask"
+- @e34 [button] "Buy or sell"
+- @e35 [button] "Currency exchange"
++  [generic] "SettingsLanguageRussianEnglishAccountAgent2acc-agent2StatementEconomic calendarBondsGlossaryLog outV"
++ @e54-s957134 [button] "Russian"
++ @e55-s957134 [button] "English"
+- @e37 [button] "Funds"
+- @e38 [button] "Session review"
+- @e39 [button] "Assistant"
+- @e40 [button] "Achievements"
++ @e50-s957134 [button] "Economic calendar"
++ @e51-s957134 [button] "Bonds"
++ @e53-s957134 [button] "Log out"
+… changed lines truncated
+
+$ agent-device click role=button label="Russian" --settle --platform web
+Tapped role=button label="Russian" (115, 117)
+settled after 642ms: +13 -13 (~2 unchanged)
+-  [generic] "SettingsLanguageRussianEnglishAccountAgent2acc-agent2StatementEconomic calendarBondsGlossaryLog outV"
+- @e54 [button] "Russian"
++  [generic] "НастройкиЯзык / LanguageРусскийEnglishУчётная записьAgent2acc-agent2ВыпискаЭкономический календарьОб"
++ @e54-s957140 [button] "Русский"
+- @e49 [button] "Statement"
+- @e50 [button] "Economic calendar"
+- @e51 [button] "Bonds"
+- @e52 [button] "Glossary"
+- @e53 [button] "Log out"
+- @e43 [tab] "Home"
++ @e49-s957140 [button] "Выписка"
++ @e50-s957140 [button] "Экономический календарь"
++ @e51-s957140 [button] "Облигации"
++ @e52-s957140 [button] "Словарь"
++ @e53-s957140 [button] "Выйти"
++ @e43-s957140 [tab] "Главная"
++ @e44-s957140 [tab] "Инвестиции"
++ @e45-s957140 [tab] "Обмен"
++ @e46-s957140 [tab] "Вклады"
++ @e47-s957140 [tab] "Реальный мир"
++ @e48-s957140 [tab] "Ещё"
+… changed lines truncated
+
+$ agent-device click role=tab label="Инвестиции" --settle --platform web
+Tapped role=tab label="Инвестиции" (98, 818)
+settled after 675ms: +28 -8 (~7 unchanged)
+-  [generic] "НастройкиЯзык / LanguageРусскийEnglishУчётная записьAgent2acc-agent2ВыпискаЭкономический календарьОб"
+- @e54 [button] "Русский"
+- @e55 [button] "English"
+- @e49 [button] "Выписка"
+- @e50 [button] "Экономический календарь"
+- @e51 [button] "Облигации"
+- @e52 [button] "Словарь"
+- @e53 [button] "Выйти"
++  [generic] "Акции SILK (текстильная компания)Валютная пара AMBER/SPARK (как USD/KZT)Акции FORGE (машиностроение)"
++  [generic] "Акции SILK (текстильная компания)"
++  [generic] "Валютная пара AMBER/SPARK (как USD/KZT)"
++  [generic] "Акции FORGE (машиностроение)"
++  [generic] "Государственные облигации HBND, рейтинг AAA"
++  [generic] "Высокодоходные облигации GBND, рейтинг CCC"
++  [generic] "Индексный фонд IDX (все компании, TER 0,20%)"
++  [generic] "Активный фонд ACT (выбор управляющего, TER 2%)"
++  [generic] "Карточка компании ›"
++  [generic] "+ Новая"
++ @e73-s957146 [button] "Стоп по цене"
++ @e74-s957146 [button] "Стоп = k × ATR"
++ @e76-s957146 [text-field] "100000.00"
++ @e77-s957146 [text-field] "1"
++ @e78-s957146 [text-field] "99.99"
++ @e79-s957146 [text-field]
++ @e75-s957146 [button] "В стоп-заявку" [disabled]
++ @e56-s957146 [button] "Купить"
++ @e57-s957146 [button] "Продать"
++ @e64-s957146 [generic]
++ @e65-s957146 [generic]
++ @e66-s957146 [generic]
++ @e67-s957146 [generic]
++ @e68-s957146 [generic]
++ @e69-s957146 [generic]
++ @e70-s957146 [generic]
++ @e71-s957146 [generic]
++ @e72-s957146 [generic]
+
+$ agent-device wait text Последняя сделка 8000 --platform web
+
+$ agent-device wait 20000 --platform web
+
+$ agent-device screenshot docs/demo/mobile-design-pilot/agent-device-instrument-after.png --platform web
+docs/demo/mobile-design-pilot/agent-device-instrument-after.png (390x844)
+
+$ agent-device close --platform web
+Closed: default
+

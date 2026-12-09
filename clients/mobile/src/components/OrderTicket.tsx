@@ -6,7 +6,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api, ApiError, call, type BookSnapshot, type Instrument, type Schemas } from '../api/client';
 import { formatMinor, parseToMinor } from '../money';
-import { radius, useColors } from '../theme/theme';
+import { radius, scrim, useColors } from '../theme/theme';
 import { Body, Button, Caption, Chips, Segmented, Title } from './ui';
 
 const MARKET_STATES: Schemas['MarketState'][] = ['TREND_UP', 'TREND_DOWN', 'RANGE', 'VOLATILE', 'NEWS'];
@@ -95,7 +95,7 @@ export function OrderTicket({ side, instrument, book, onClose, plannedRisk }: { 
 
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(5,9,12,0.45)' }} onPress={onClose} />
+      <Pressable style={{ flex: 1, backgroundColor: scrim }} onPress={onClose} />
       <View style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }} testID="order-ticket">
       <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }} keyboardShouldPersistTaps="handled">
         <Title>{t(side === 'BUY' ? 'ticket.titleBuy' : 'ticket.titleSell', { base: instrument.base })}</Title>

@@ -5,7 +5,7 @@ const HARBOUR := preload("res://scenes/harbour.tscn")
 
 
 ## These tests are about frames put together from the place and the figures: every panel is told it has no picture,
-## whatever art/comic holds now (ADR-0044 renders them); the rendered set is checked in test_comic_shot.gd.
+## whatever art/comic holds now (ADR-0045 renders them); the rendered set is checked in test_comic_shot.gd.
 func before_each() -> void:
 	ComicPage._art.clear()
 	var s := ComicScript.read()

@@ -1,4 +1,4 @@
-# 0044. Render the comic panels in the engine from the game's own islands and people
+# 0045. Render the comic panels in the engine from the game's own islands and people
 
 - Status: Proposed
 - Date: 2026-12-09
@@ -37,9 +37,11 @@ frame, the camera of a shot — unit-tested).
    From each way round the place the camera must see the middle and every head and hip (rays against the colliders);
    the first such way is taken. The heads are framed below the top third, which stays background for the balloons
    and the caption. A `two` shot in a tall frame brings the people closer and stops the camera at 3.4 m.
-3. **Faces.** The 3D people stay faceless. A `close` shot of a speaker who has an expression sheet is the place
-   rendered behind and that face cut-out (`ComicFaces`, the line's emotion) laid over it where `ComicFrame` would
-   stand it; speakers without a sheet get a 3D head-and-shoulders. Wide, two and low shots use the 3D bodies.
+3. **Faces.** The 3D people stay faceless (ADR-0024), so they appear only in `wide` shots, where faces are small,
+   turned three-quarters to the camera (never the back of the head). In every `two`, `low` and `close` shot the
+   speakers are Aika's drawn portraits (`ComicFaces`, the line's emotion) laid over the rendered place where
+   `ComicFrame` would stand them — a cut-out figure on the frame's edge, its head never cut at the top; a portrait
+   card or oval in its mount. Only people with no portrait at all (Amber Cliff's five strollers, for now) are 3D there.
 4. **Balloon tails.** The tool knows where each mouth is in the picture (the projected head, or the cut-out's
    mouth) and writes it to `art/comic/tails.json` beside the pictures (they are regenerated together);
    `ComicPage.art_tails` gives it to the frame when the panel has a picture. A `tail` set by hand in
@@ -68,8 +70,8 @@ frame, the camera of a shot — unit-tested).
 - The balloon room and the mouths are known, not hoped for.
 
 ## Risks and costs
-- Faceless 3D people in two-shots read less than drawn faces; close-ups carry the emotion. If Aika finds the two-shots
-  too blank, the next step is the local-model finishing pass (an ADR of its own), not faces on the 3D heads.
+- The 3D figures and the drawn portraits are two looks of one person (Mara and Olva in 3D still follow their older
+  sheets); a wide shot and a close-up of one talk can disagree until the figures are rebuilt to the newer sheets.
 - A camera can still land inside geometry on a crowded island: the run lists such panels; they are fixed by a nudge
   in `ComicShot` or left to the old fallback (delete the file).
 - 137 JPEGs (≈ 30–60 MB) in the repository; regenerating rewrites them all.

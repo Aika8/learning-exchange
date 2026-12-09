@@ -37,7 +37,7 @@ const FONT_FILE := "res://fonts/comic.ttf"  ## the lettering: Comic Relief Regul
 static var _lettering: Font
 const ART_DIR := "res://art/comic"
 static var _art: Dictionary = {}  ## "talk/page-panel" → the picture, or null when there is none
-const TAILS_FILE := "res://art/comic/tails.json"  ## where the mouths are in the rendered panels (tools: ComicRender, ADR-0044)
+const TAILS_FILE := "res://art/comic/tails.json"  ## where the mouths are in the rendered panels (tools: ComicRender, ADR-0045)
 static var _tails: Variant = null
 
 
@@ -97,7 +97,7 @@ static func art(talk: String, page: int, panel: int) -> Texture2D:
 	return _art[key]
 
 
-## Where each mouth is in the picture of a panel, as `tail` shares — written by the panel renderer (ADR-0044); {} when
+## Where each mouth is in the picture of a panel, as `tail` shares — written by the panel renderer (ADR-0045); {} when
 ## the picture has none. A `tail` set by hand in data/talks.json wins.
 static func art_tails(talk: String, page: int, panel: int) -> Dictionary:
 	if _tails == null:

@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, call } from '../api/client';
 import { useSession } from '../store/session';
 import { APP_NAME } from '../config';
-import { radius, useColors } from '../theme/theme';
-import { Body, Button, Caption, Card, PracticeChip, Screen, Title } from '../components/ui';
+import { spacing, useColors } from '../theme/theme';
+import { Body, Button, ButtonRow, Caption, Card, PracticeChip, Screen, TextField, Title } from '../components/ui';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 
 export default function Login() {
@@ -32,27 +32,19 @@ export default function Login() {
 
   return (
     <Screen>
-      <View style={{ alignItems: 'center', gap: 6, marginTop: 48, marginBottom: 16 }}>
+      <View style={{ alignItems: 'center', gap: spacing.xs, marginTop: spacing.xxxl, marginBottom: spacing.md }}>
         <Body color={c.primary} bold>⛵</Body>
         <Title>{APP_NAME}</Title>
         <Caption>{t('login.subtitle')}</Caption>
         <PracticeChip />
       </View>
-      <Card style={{ gap: 12 }}>
+      <Card style={{ gap: spacing.sm }}>
         <Title>{t('login.title')}</Title>
         <Caption>{t('login.name')}</Caption>
-        <TextInput
-          testID="login-name"
-          value={name}
-          onChangeText={setName}
-          autoCapitalize="words"
-          autoCorrect={false}
-          onSubmitEditing={submit}
-          style={{ borderWidth: 1, borderColor: c.border, borderRadius: radius.sm, padding: 12, fontSize: 17, color: c.textPrimary }}
-        />
-        <View style={{ flexDirection: 'row' }}>
+        <TextField testID="login-name" value={name} onChangeText={setName} autoCapitalize="words" autoCorrect={false} onSubmitEditing={submit} />
+        <ButtonRow>
           <Button testID="login-submit" title={t('login.submit')} onPress={submit} disabled={!name.trim()} />
-        </View>
+        </ButtonRow>
         <Caption>{t('login.hint')}</Caption>
         {error && <Caption color={c.negative}>{t(`errors.${error}`)}</Caption>}
       </Card>

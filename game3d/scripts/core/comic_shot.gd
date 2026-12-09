@@ -1,23 +1,24 @@
 ## Pattern: Strategy by data — the camera of a rendered comic panel chosen by its shot, and the comic post-effect's
-## strength by the island's technique (ADR-0044). Pure: frame sizes, where the people stand and face, the camera rig;
-## no scene. scripts/comic_render.gd puts it to work. See docs/adr/0044-game3d-comic-panels-rendered-in-the-engine.md
+## strength by the island's technique (ADR-0045). Pure: frame sizes, where the people stand and face, the camera rig;
+## no scene. scripts/comic_render.gd puts it to work. See docs/adr/0045-game3d-comic-panels-rendered-in-the-engine.md
 class_name ComicShot
 extends RefCounted
 
 const SHEET := Vector2(1240, 780)  ## the page on a 1920×1080 screen (ComicPage._paint)
 const SCALE := 2.0  ## a render is twice the frame's size on that page
 const SHOTS: Array[String] = ["wide", "two", "low", "close"]
-const MAX_DIST := 3.4  ## the farthest a `two` camera goes: beyond it the shot is a wide one
+const MAX_DIST := 3.4
+const TOP_ROOM := 0.04  ## a cut figure's top (hat or hair) never starts above this share of the frame  ## the farthest a `two` camera goes: beyond it the shot is a wide one
 
 ## Per shot: vertical field of view (degrees); camera height above the ground (m); distance from the people (m;
 ## 0 = the distance at which two people `apart` metres apart stand where ComicFrame expects them, half the frame
 ## apart); where the heads sit (share of the frame's height from the top; the top third stays for the balloons);
 ## how far the people stand apart (m); how much they turn from each other towards the camera (radians).
 const CAMERA := {
-	"wide": {"fov": 46.0, "height": 2.6, "dist": 9.0, "head_y": 0.56, "apart": 1.8, "turn": 0.55},
-	"two": {"fov": 36.0, "height": 1.45, "dist": 0.0, "head_y": 0.66, "apart": 1.2, "turn": 0.5},
-	"low": {"fov": 54.0, "height": 0.5, "dist": 2.3, "head_y": 0.36, "apart": 1.1, "turn": 0.4},
-	"close": {"fov": 30.0, "height": 1.6, "dist": 1.6, "head_y": 0.47, "apart": 0.9, "turn": 0.4},
+	"wide": {"fov": 46.0, "height": 2.6, "dist": 9.0, "head_y": 0.56, "apart": 1.8, "turn": 1.0},  # ¾ to the camera
+	"two": {"fov": 36.0, "height": 1.45, "dist": 0.0, "head_y": 0.66, "apart": 1.2, "turn": 1.0},
+	"low": {"fov": 54.0, "height": 0.5, "dist": 2.3, "head_y": 0.36, "apart": 1.1, "turn": 1.0},
+	"close": {"fov": 30.0, "height": 1.6, "dist": 1.6, "head_y": 0.47, "apart": 0.9, "turn": 1.0},
 }
 
 ## Where the heads would be (share of the height from the top) when drawn faces are laid over the place: low, so the
@@ -115,19 +116,26 @@ static func tries(facing: Vector3) -> Array[Vector3]:
 
 
 ## Shots whose people are drawn faces laid over the rendered place rather than 3D bodies (`--faces=` overrides).
-const FACES_SHOTS: Array[String] = ["close"]
+## Everybody who speaks at medium or close range is Aika's drawn face; the faceless 3D bodies only in wide shots,
+## where faces are small (the coordinator's review of the first batch, 2026-12-10).
+const FACES_SHOTS: Array[String] = ["close", "two", "low"]
 
 ## The rect a cut-out face stands in for `shot`, as ComicFrame.setup would stand it: frame size `size`,
 ## person `i` of `people`, the portrait's width/height `aspect`, `first` when this one speaks first.
-static func cutout_rect(size: Vector2, people: int, i: int, aspect: float, first: bool, shot: String = "close") -> Rect2:
+## `kind` is ComicFaces.kind: a "cut" figure stands on the frame's edge and the frame cuts it; a "card" or an
+## "oval" is a picture in the frame, never taller than 0.8 of it and never cut. A head is never cut at the top.
+static func cutout_rect(size: Vector2, people: int, i: int, aspect: float, first: bool, shot: String = "close", kind: String = "cut") -> Rect2:
 	var h := size.y * float(ComicFrame.HEIGHT.get(shot, ComicFrame.HEIGHT["close"])) * (1.0 if people == 1 or first else 0.9)
+	if kind != "cut":
+		h = minf(h, size.y * 0.8)
 	var w := h * aspect
 	if people == 2 and w > size.x * 0.5:
 		w = size.x * 0.5
 		h = w / aspect
 	var cx := clampf(size.x * slot(people, i), w * 0.5 + 6.0, size.x - w * 0.5 - 6.0)
-	var bottom := size.y + h * ComicFrame.SINK
-	return Rect2(Vector2(cx - w * 0.5, bottom - h), Vector2(w, h))
+	var bottom := size.y + h * ComicFrame.SINK if kind == "cut" else size.y - 14.0
+	var top := maxf(bottom - h, TOP_ROOM * size.y if kind == "cut" else 8.0)  # the head stays inside the frame
+	return Rect2(Vector2(cx - w * 0.5, top), Vector2(w, h))
 
 
 ## A point in the frame as the shares of its size ComicFrame reads as a tail, kept inside the frame.

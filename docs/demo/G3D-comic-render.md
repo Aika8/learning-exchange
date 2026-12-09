@@ -1,4 +1,4 @@
-# G3D — comic panels rendered in the engine (ADR-0044, Proposed)
+# G3D — comic panels rendered in the engine (ADR-0045, Proposed)
 
 All 137 panels of `game3d/data/talks.json` rendered from the game's own islands and people, textless, into
 `game3d/art/comic/` (+ `tails.json`, where each mouth is). The page letters, balloons and name plates are the game's,
@@ -12,8 +12,9 @@ To go back to the frames put together from the scene and the cut-out figures, de
 **How a panel is made.** The talk's island is built as in play; the strollers, keepers and the captain are taken
 away and the panel's cast is built again in their costumes where the speaker stands, the first on the left, the
 second on the right. The camera follows the shot: `wide` far and high, `two` at chest height across them, `low`
-from below, `close` head and shoulders. A close-up of somebody with an expression sheet is the place with Aika's
-drawn face laid over it; everybody else is the faceless 3D figure (ADR-0024). Over the island's own technique goes a
+from below, `close` head and shoulders. In `two`, `low` and `close` shots the speakers are Aika's drawn portraits
+with the line's emotion, laid over the rendered place; the faceless 3D figures (ADR-0024) appear only in `wide`
+shots, turned three-quarters to the camera. Over the island's own technique goes a
 comic pass written for this (`shaders/comic_panel.gdshader`): flat tone steps, a line from the picture's edges,
 halftone dots in the mid shadows, hatching in the deep ones, the island's paper in the lights — softer where the
 technique has its own texture (watercolour, oil, pixels).
@@ -34,19 +35,16 @@ After: the rendered panels.
 | Pyramid island — wide, low, two | ![](g3d-comic-render/pyramid_stairs-before.jpg) | ![](g3d-comic-render/pyramid_stairs-after.jpg) |
 
 ## For Aika to judge
-1. **Two-shots lose the faces.** With 3D bodies the two people in a two-shot are faceless; before, they were her
-   drawn busts. An option already in the tool: `--faces=close,two` lays the drawn faces over the rendered place in
-   two-shots too (only for people with a cut-out sheet; the one-portrait islanders stay 3D):
-   ![](g3d-comic-render/hybrid-two-shots.jpg)
-   (left: hybrid, Spark Harbour; middle and right: noir and index, whose people have no cut-out and stay 3D).
-2. **Two looks of one person in one talk.** Mara and Olva in 3D still follow the older sheets (03, 04); their faces
-   follow the later sheets (08, 10) — a wide shot and a close-up of the same talk now show both
-   (`docs/design/README.md` already lists which wins as her call).
+1. **Two looks of one person in one talk.** Mara and Olva in 3D (the wide shots) still follow the older sheets (03,
+   04); their portraits follow the later sheets (08, 10) — `docs/design/README.md` already lists which wins as her call.
+2. Islanders with one portrait card (noir, crypto, index, pyramid) appear as that card in its frame, as on the page
+   before; with several speakers in a small frame a balloon can cover part of a card (pyramid, bottom right).
 3. The halftone and hatching strength per technique (`ComicShot.POST`) and the camera numbers per shot
    (`ComicShot.CAMERA`) are first guesses.
 
 ## Not verified / known
-- Body language is only standing and turning; no gestures per emotion (open animation packs would need her yes).
+- Body language of the 3D figures (wide shots) is only standing and turning; no gestures per emotion (open animation
+  packs would need her yes). Amber Cliff's five strollers have no portrait, so they stay 3D in every shot.
 - A camera is checked against colliders only: something without a collider (glass, foliage) can still stand in
   front of the people. All 137 were rendered; not every one was looked at closely — the eight pages above were.
 - Interiors (`amber_in`: the bank, the bookshop) are rendered at the shop door outside: the game has no interiors.

@@ -168,7 +168,7 @@ def main():
                     ok = 1 <= page <= len(talk["pages"]) and 1 <= panel <= len(talk["pages"][page - 1]["panels"])
                 if not ok:
                     problems.append(f"art/comic/{pic.parent.name}/{pic.name}: no such talk, page or panel")
-            tails = art / "tails.json"  # where the mouths are in the rendered panels (ADR-0044)
+            tails = art / "tails.json"  # where the mouths are in the rendered panels (ADR-0045)
             if tails.is_file():
                 for key, mouths in json.loads(tails.read_text(encoding="utf-8")).items():
                     talk_id, _, num = key.partition("/")

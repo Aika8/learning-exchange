@@ -1,4 +1,4 @@
-## The comic panels rendered in the engine (ADR-0044): `godot --path game3d --resolution 1920x1080 --always-on-top --
+## The comic panels rendered in the engine (ADR-0045): `godot --path game3d --resolution 1920x1080 --always-on-top --
 ## --comic=res://art/comic [--only=<talk>] [--panel=<talk>/<page>-<n>] [--island=<id>]` (`make comic-panels`).
 ## For each panel of data/talks.json: the talk's island built as in play, the strollers, keepers and the captain
 ## taken away, the panel's cast built again in their costumes where the speaker stands, a camera by the panel's shot
@@ -146,7 +146,7 @@ static func _panel(scene: Node3D, cast: Dictionary, panel: Dictionary, count: in
 	var faces := shot in drawn and not who.is_empty() and who.size() <= 2
 	for w: String in who:
 		var face := str(cast[w].get("face", ""))
-		faces = faces and ComicFaces.has(face) and ComicFaces.kind(face) == "cut" and ComicFaces.texture(face, "neutral") != null
+		faces = faces and ComicFaces.has(face) and ComicFaces.texture(face, "neutral") != null
 	var space := scene.get_world_3d().direct_space_state
 	var ground := _ground(space, anchor["pos"])
 	var dist := ComicShot.distance(shot, aspect)
@@ -248,7 +248,15 @@ static func _panel(scene: Node3D, cast: Dictionary, panel: Dictionary, count: in
 			var tex := ComicFaces.texture(face, str(mood.get(w, "neutral")))
 			if tex == null:
 				tex = ComicFaces.texture(face, "neutral")
-			var rect := ComicShot.cutout_rect(Vector2(size), who.size(), i, ComicFaces.aspect(face), w == first or first.is_empty(), shot)
+			var kind := ComicFaces.kind(face)
+			var at := ComicShot.cutout_rect(frame, who.size(), i, ComicFaces.aspect(face), w == first or first.is_empty(), shot, kind)
+			var rect := Rect2(at.position * ComicShot.SCALE, at.size * ComicShot.SCALE)
+			if kind != "cut":  # a card or an oval gets its mount behind it, as on the page
+				var mount := ComicFrame.Mount.new()
+				mount.oval = kind == "oval"
+				mount.position = rect.position
+				mount.size = rect.size
+				view.add_child(mount)
 			var t := TextureRect.new()
 			t.texture = tex
 			t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
