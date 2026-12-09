@@ -37,6 +37,8 @@ const FONT_FILE := "res://fonts/comic.ttf"  ## the lettering: Comic Relief Regul
 static var _lettering: Font
 const ART_DIR := "res://art/comic"
 static var _art: Dictionary = {}  ## "talk/page-panel" → the picture, or null when there is none
+const TAILS_FILE := "res://art/comic/tails.json"  ## where the mouths are in the rendered panels (tools: ComicRender, ADR-0045)
+static var _tails: Variant = null
 
 
 func _init() -> void:
@@ -93,6 +95,25 @@ static func art(talk: String, page: int, panel: int) -> Texture2D:
 				_art[key] = ImageTexture.create_from_image(img)
 				break
 	return _art[key]
+
+
+## Where each mouth is in the picture of a panel, as `tail` shares — written by the panel renderer (ADR-0045); {} when
+## the picture has none. A `tail` set by hand in data/talks.json wins.
+static func art_tails(talk: String, page: int, panel: int) -> Dictionary:
+	if _tails == null:
+		_tails = {}
+		if FileAccess.file_exists(TAILS_FILE):
+			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(TAILS_FILE))
+			if data is Dictionary:
+				_tails = data
+	var found: Variant = (_tails as Dictionary).get("%s/%d-%d" % [talk, page + 1, panel + 1], {})
+	var out := {}
+	if found is Dictionary:  # only well-formed mouths: [x, y] shares; anything else is left to the frame's own guess
+		for who: Variant in found:
+			var at: Variant = found[who]
+			if at is Array and (at as Array).size() == 2 and (at[0] is float or at[0] is int) and (at[1] is float or at[1] is int):
+				out[str(who)] = at
+	return out
 
 
 func place() -> Texture2D:
@@ -207,7 +228,12 @@ func _paint() -> void:
 				if not _met.has(who):
 					_met[who] = true
 					newcomers.append(who)
-			f.setup(self, panels[i], script_data.cast, backdrop, i + _page, newcomers, art(id, _page, i))
+			var picture := art(id, _page, i)
+			var panel: Dictionary = panels[i]
+			if picture != null and not panel.has("tail") and not art_tails(id, _page, i).is_empty():
+				panel = panel.duplicate()
+				panel["tail"] = art_tails(id, _page, i)
+			f.setup(self, panel, script_data.cast, backdrop, i + _page, newcomers, picture)
 			_frames.append(f)
 	for i in _frames.size():
 		_frames[i].show_lines(_reader.shown(i))
