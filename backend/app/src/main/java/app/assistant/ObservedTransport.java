@@ -1,5 +1,6 @@
 package app.assistant;
 
+import app.telemetry.SpanAttributes;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -59,8 +60,7 @@ public final class ObservedTransport implements AnthropicMessages.Transport {
             }
             return r;
         } catch (IOException | RuntimeException e) {
-            span.recordException(e);
-            span.setStatus(StatusCode.ERROR);
+            SpanAttributes.failed(span, e);
             throw e;
         } finally {
             span.end();

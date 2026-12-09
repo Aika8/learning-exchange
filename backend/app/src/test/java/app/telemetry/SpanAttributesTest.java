@@ -37,6 +37,31 @@ class SpanAttributesTest {
     }
 
     @Test
+    void anInstrumentOutsideTheCatalogueIsOneBoundedValue() {
+        Attributes a = SpanAttributes.of(new Command.PlaceOrder(ACCOUNT, "my-secret-text-42", Order.Side.BUY,
+                Order.Type.MARKET, 0, 1, null));
+        assertEquals("other", a.get(AttributeKey.stringKey("exchange.instrument")));
+        assertEquals("other", SpanAttributes.allowed(Map.of("exchange.instrument", "free text")).get(
+                AttributeKey.stringKey("exchange.instrument")));
+        assertEquals("SILK-SPARK", SpanAttributes.instrument("SILK-SPARK"));
+    }
+
+    @Test
+    void aFailureIsRecordedByTypeNotByItsMessage() {
+        var exporter = io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter.create();
+        var provider = io.opentelemetry.sdk.trace.SdkTracerProvider.builder()
+                .addSpanProcessor(io.opentelemetry.sdk.trace.export.SimpleSpanProcessor.create(exporter)).build();
+        var span = provider.get("test").spanBuilder("engine.execute").startSpan();
+        SpanAttributes.failed(span, new IllegalStateException("unknown account: " + ACCOUNT));
+        span.end();
+        var data = exporter.getFinishedSpanItems().getFirst();
+        assertEquals(io.opentelemetry.api.trace.StatusCode.ERROR, data.getStatus().getStatusCode());
+        assertEquals("java.lang.IllegalStateException", data.getAttributes().get(AttributeKey.stringKey("exception.type")));
+        String all = data.getAttributes() + " " + data.getEvents() + " " + data.getStatus();
+        assertFalse(all.contains(ACCOUNT), all);
+    }
+
+    @Test
     void unknownKeysFromTheCoreAreDropped() {
         Attributes a = SpanAttributes.allowed(Map.of("exchange.instrument", "SILK-SPARK", "account", ACCOUNT,
                 "user.name", "Patricia"));

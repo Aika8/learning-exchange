@@ -1,11 +1,11 @@
 package app.journal;
 
+import app.telemetry.SpanAttributes;
 import application.Journal;
 import engine.Event;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.opentelemetry.api.trace.Span;
-import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.context.Scope;
 import java.util.List;
@@ -40,8 +40,7 @@ public final class TracingJournal implements Journal {
         try (Scope ignored = span.makeCurrent()) {
             delegate.append(batch);
         } catch (RuntimeException e) {
-            span.recordException(e);
-            span.setStatus(StatusCode.ERROR);
+            SpanAttributes.failed(span, e);
             throw e;
         } finally {
             span.end();

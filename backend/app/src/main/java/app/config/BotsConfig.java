@@ -1,6 +1,7 @@
 package app.config;
 
 import app.telemetry.Observability;
+import app.telemetry.SpanAttributes;
 import application.SimulationClock;
 import application.Telemetry;
 import application.TradingService;
@@ -56,7 +57,7 @@ public class BotsConfig {
             try (Scope ignored = span.makeCurrent()) {
                 runner.tick();
             } catch (RuntimeException e) {
-                span.recordException(e);
+                SpanAttributes.failed(span, e);
                 log.warn("bot tick failed", e);
             } finally {
                 span.end();

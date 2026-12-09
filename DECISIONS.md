@@ -1247,3 +1247,8 @@ Build and CI
 - `bot-tick-every` counts real ticks with a plain counter (deterministic), not a random sampler.
 - Local stack image pinned: `grafana/otel-lgtm:0.41.2` (Makefile `OTEL_IMAGE`); Aika approved the pull on 2026-12-09.
 - `/actuator/health` and `/actuator/metrics` are exposed on the dev server; our own `/api/v1/health` is unchanged.
+- Review finding: an unknown instrument from a client became a metric tag and a span attribute as typed (unbounded
+  cardinality, free text). Now `SpanAttributes.instrument` maps anything outside `Instrument.ALL` to `other`.
+- Review finding: `recordException` copied messages like `unknown account: acc-…` into span events. Failures now set
+  `exception.type` and an ERROR status with the class name only (`SpanAttributes.failed`); the stack trace stays in
+  the log.

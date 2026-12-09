@@ -9,7 +9,6 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.SpanContext;
-import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.Scope;
@@ -76,8 +75,7 @@ public final class OtelTelemetry implements Telemetry {
             outcomeTag = o.accepted() ? "accepted" : o.rejection().name();
             return o;
         } catch (RuntimeException e) {
-            span.recordException(e);
-            span.setStatus(StatusCode.ERROR);
+            SpanAttributes.failed(span, e);
             throw e;
         } finally {
             span.end();
@@ -86,7 +84,7 @@ public final class OtelTelemetry implements Telemetry {
                     .record(System.nanoTime() - start, TimeUnit.NANOSECONDS);
             if (command instanceof Command.PlaceOrder p) {
                 Counter.builder("exchange.orders").description("Orders the engine was asked to place")
-                        .tag("instrument", p.instrument()).tag("side", String.valueOf(p.side()))
+                        .tag("instrument", SpanAttributes.instrument(p.instrument())).tag("side", String.valueOf(p.side()))
                         .tag("outcome", outcomeTag).register(meters).increment();
             }
         }
@@ -105,8 +103,7 @@ public final class OtelTelemetry implements Telemetry {
             span.setAttribute("exchange.rejection", e.reason().name());
             throw e;
         } catch (RuntimeException e) {
-            span.recordException(e);
-            span.setStatus(StatusCode.ERROR);
+            SpanAttributes.failed(span, e);
             throw e;
         } finally {
             span.end();

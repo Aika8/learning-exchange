@@ -139,8 +139,11 @@ Forces in this codebase:
 - **Overhead on the single writer**: every command now starts/ends a span and records two timers on the sequencer
   thread. With no trace in progress the span calls are no-ops; timers cost ~100 ns. Noticed by
   `exchange.engine.execute` itself and the existing performance tests.
-- **High-cardinality tags**: `instrument` is bounded (the catalogue); order ids are span attributes only, never
-  metric tags.
+- **High-cardinality tags**: `instrument` arrives as a client's string before the engine checks it, so
+  `SpanAttributes.instrument` lets only catalogue ids through and turns anything else into `other` (for metric tags
+  and span attributes alike); order ids are span attributes only, never metric tags.
+- **Exception messages**: engine invariant messages name accounts (`unknown account: acc-…`), so a failure is
+  recorded by its exception type and status only (`SpanAttributes.failed`), never `recordException`.
 - **Boot 4 auto-configuration changes** (property names moved between 3.x and 4.0). Covered by the span-structure
   test, which runs the real auto-configuration.
 - **A new Docker image** (`grafana/otel-lgtm`) for the opt-in stack; pulled only on `make otel-up`.

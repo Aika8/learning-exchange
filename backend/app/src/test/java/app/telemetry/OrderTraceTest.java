@@ -140,6 +140,27 @@ class OrderTraceTest {
     }
 
     @Test
+    void aTypedInstrumentNeitherGrowsTheMetricsNorReachesASpan() throws Exception {
+        HttpClient http = HttpClient.newHttpClient();
+        String token = login(http, "trace-typo");
+        spans.reset();
+        String typed = "my-own-text-" + System.nanoTime();
+        HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create(base() + "/orders"))
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"instrument\":\"" + typed + "\",\"side\":\"BUY\",\"type\":\"MARKET\",\"qty\":1}"))
+                .header("Content-Type", "application/json").header("Authorization", "Bearer " + token).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(404, r.statusCode(), r.body());
+        SpanData engine = await(s -> s.getName().equals("engine.execute")
+                && "UNKNOWN_INSTRUMENT".equals(s.getAttributes().get(AttributeKey.stringKey("exchange.rejection"))));
+        assertEquals("other", engine.getAttributes().get(AttributeKey.stringKey("exchange.instrument")));
+        assertTrue(meters.find("exchange.orders").tag("instrument", typed).counters().isEmpty(), "no tag per typed string");
+        assertNotNull(meters.find("exchange.orders").tag("instrument", "other").tag("outcome", "UNKNOWN_INSTRUMENT").counter());
+        String everything = spans.getFinishedSpanItems().stream().map(s -> s.getName() + " " + s.getAttributes()).toList().toString();
+        assertFalse(everything.contains(typed), everything);
+    }
+
+    @Test
     void theWebSocketHandshakeDoesNotPutTheTokenInASpan() throws Exception {
         HttpClient http = HttpClient.newHttpClient();
         String token = login(http, NAME);
