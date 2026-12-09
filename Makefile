@@ -1,4 +1,4 @@
-.PHONY: ps stop test test-backlog test-backend test-web test-mobile check-game3d-data test-game test-game3d game game3d assets dev reset repl web mobile mobile-web gen-api e2e clean
+.PHONY: otel-up otel-down ps stop test test-backlog test-backend test-web test-mobile check-game3d-data test-game test-game3d game game3d assets dev reset repl web mobile mobile-web gen-api e2e clean
 
 # Run every test in the repo: backend (Gradle), both clients (unit tests, i18n keys, type check) and the game.
 # Works in a clean clone: client dependencies are installed with `npm ci` first. Without Godot the game tests are
@@ -61,9 +61,21 @@ game:
 # Refuses to start when the port is taken. Stop it with Ctrl+C or `make stop`.
 PORT ?= 8080
 JOURNAL ?= data/journal.jsonl
+# OTEL=1 adds the `otel` profile: traces and metrics go to a collector on localhost:4318 (`make otel-up`, ADR-0043).
+OTEL ?=
 dev:
 	@scripts/exchange-procs.sh check $(PORT)
-	./gradlew --console=plain :backend:app:bootRun --args='--server.port=$(PORT) --exchange.journal=$(JOURNAL)'
+	./gradlew --console=plain :backend:app:bootRun --args='--server.port=$(PORT) --exchange.journal=$(JOURNAL)$(if $(OTEL), --spring.profiles.active=otel,)'
+
+# Local OpenTelemetry stack (ADR-0043): one all-in-one container — OTLP collector, Tempo (traces), Prometheus
+# (metrics), Loki, Grafana on http://localhost:3000 (no login). Opt-in: nothing else needs it. Needs Docker.
+OTEL_IMAGE ?= grafana/otel-lgtm:0.41.2
+otel-up:
+	docker run -d --rm --name learning-exchange-otel -p 3000:3000 -p 4317:4317 -p 4318:4318 $(OTEL_IMAGE)
+	@echo "Grafana: http://localhost:3000  — then: make dev OTEL=1 (or PORT=8091 JOURNAL=memory OTEL=1)"
+
+otel-down:
+	docker stop learning-exchange-otel
 
 # Exchange servers and Gradle test workers of every checkout/worktree of this repo: pid, port, age, CPU, folder.
 ps:
