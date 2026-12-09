@@ -35,8 +35,11 @@ import java.util.Set;
  *   <li><b>fired</b>: the stop leg triggered before the session's end. For {@code TP_SL}, a trigger that comes
  *       after the rule's {@code ConditionalArmed} is the take-profit leg (once armed, the engine's OCO no longer
  *       checks the stop — {@code Conditional.onTrade}), so it does not count.</li>
- *   <li><b>noise</b>: it fired, and a later trade of the instrument in the session printed above the reference price
- *       — the price came back, the stop only caught the day's swing.</li>
+ *   <li><b>noise</b>: it fired, the price was at or below the reference (the trigger's last price, or a later trade),
+ *       and after that a trade of the instrument in the session printed above the reference price again — the price
+ *       came back, the stop only caught the day's swing. A stop above the entry that fires and whose prints stay
+ *       between the reference and the trigger (its own exit fills included) never went below the entry, so it is not
+ *       noise.</li>
  * </ul>
  */
 public final class StopDistance {
@@ -94,7 +97,8 @@ public final class StopDistance {
             Long atr = atrBefore(events, c.instrument(), c.ts(), dayMillis);
             Long distance = ref == null || atr == null || atr == 0 ? null : divRoundHalfUp((ref - c.triggerPrice()) * 100, atr);
             Integer fired = firedAt.get(c.conditionalId());
-            boolean noise = fired != null && ref != null && cameBack(events, fired, c.instrument(), ref, to);
+            boolean noise = fired != null && ref != null
+                    && cameBack(events, fired, c.instrument(), ref, to);
             rows.add(new Row(c.conditionalId(), c.instrument(), c.ts(), ref, c.triggerPrice(), atr, distance,
                     distance != null && distance < 100, fired != null, noise));
         }
@@ -113,11 +117,16 @@ public final class StopDistance {
         return Atr.wilder(candles.candles(instrument, PERIOD * 3 + 1), PERIOD).atr();
     }
 
+    /** After the trigger at {@code firedIndex}: the price was at or below the reference, then printed above it. */
     private static boolean cameBack(List<Event> events, int firedIndex, String instrument, long reference, long to) {
+        boolean wentBelow = ((Event.ConditionalTriggered) events.get(firedIndex)).lastPrice() <= reference;
         for (int i = firedIndex + 1; i < events.size(); i++) {
-            if (events.get(i) instanceof Event.TradeExecuted t && t.instrument().equals(instrument) && t.ts() < to
-                    && t.price() > reference) {
-                return true;
+            if (events.get(i) instanceof Event.TradeExecuted t && t.instrument().equals(instrument) && t.ts() < to) {
+                if (t.price() <= reference) {
+                    wentBelow = true;
+                } else if (wentBelow) {
+                    return true;
+                }
             }
         }
         return false;
