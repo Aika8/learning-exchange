@@ -1252,10 +1252,3 @@ Build and CI
 - Review finding: `recordException` copied messages like `unknown account: acc-…` into span events. Failures now set
   `exception.type` and an ERROR status with the class name only (`SpanAttributes.failed`); the stack trace stays in
   the log.
-
-## 2026-12-09 — WebSocket trades: once per client
-- The subscribe snapshot of `market.{id}.trades` reads the trades the market already has; their events may still wait
-  in `MarketDataHub`'s inbox, and the next tick sent them again (a duplicate row and React key in both apps' tapes).
-  Now each client keeps the highest trade id sent per trades channel and gets only ids above it; subscribe and the
-  trades broadcast take the client's lock, so a tick cannot slip in between joining and the snapshot. Trade ids are
-  one exchange-wide sequence (`Exchange.nextTradeId`), so "above" is well defined. Clients need no dedupe.

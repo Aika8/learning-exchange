@@ -14,13 +14,13 @@
 
 Why: the spacing now comes from the 4-pt scale of `docs/design/tokens.json` (6 and 14 are not on it).
 
-## Found while driving the app — fixed in the same PR
+## Found while driving the app
 - **Tab bar had no accessibility role**: agent-device (and a screen reader) saw the six tabs as plain text and had to tap
   by coordinates. Now `tablist` / `tab` with the translated name and the selected state (`src/components/TabBar.tsx`);
-  pixels unchanged (screenshot check 22/22). `agent-device-session-after-fix.log`: `click 'role=tab label="Инвестиции"'`.
+  pixels unchanged (screenshot check 22/22). Fixed in PR #346. `agent-device-session-after-fix.log`: `click 'role=tab label="Инвестиции"'`.
 - **Invest screen, «Encountered two children with the same key»**: the same trade reached the app twice. Cause, on the
   server (`MarketDataHub`): the snapshot sent on subscribe reads the trades the market already has, while their events
-  can still wait in the hub's inbox; the next tick sent them again. Fixed there, so the web client's tape is fixed too:
+  can still wait in the hub's inbox; the next tick sent them again. Fixed there in its own PR #348, so the web client's tape is fixed too:
   each client gets only trade ids above what it was already sent on that channel
   (`backend/app/src/test/java/app/ws/MarketDataHubTradesOnceTest.java` fails on the old code). It is a timing race:
   not reproduced on purpose in the app; `agent-device-instrument-after.png` is 20 s on Invest after the fix, no warning.

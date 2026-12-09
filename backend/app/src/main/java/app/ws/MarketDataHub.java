@@ -157,23 +157,10 @@ public class MarketDataHub extends TextWebSocketHandler implements MarketListene
             }
             switch (op) {
                 case "subscribe" -> {
-                    // Under the client's lock, so a tick cannot slip a trade in between joining and the snapshot.
-                    synchronized (c) {
-                        c.channels.add(channel);
-                        Object snapshot = snapshot(channel);
-                        if (snapshot instanceof List<?> recent) {
-                            c.tradesSentUpTo.put(channel, recent.stream()
-                                    .mapToLong(t -> ((Dto.TradeDto) t).tradeId()).max().orElse(0));
-                        }
-                        send(c, channel, snapshot);
-                    }
+                    c.channels.add(channel);
+                    send(c, channel, snapshot(channel));
                 }
-                case "unsubscribe" -> {
-                    synchronized (c) {
-                        c.channels.remove(channel);
-                        c.tradesSentUpTo.remove(channel);
-                    }
-                }
+                case "unsubscribe" -> c.channels.remove(channel);
                 default -> error(c, channel, "BAD_REQUEST", "op must be subscribe or unsubscribe");
             }
         } catch (RuntimeException e) {
@@ -273,7 +260,7 @@ public class MarketDataHub extends TextWebSocketHandler implements MarketListene
         }
         // Trades and nudges go first: they were drained from the inbox and are never resent, so a failing book
         // snapshot below must not take them down with it (intent 02, invariant 2).
-        trades.forEach((instrument, list) -> broadcastTrades("market." + instrument + ".trades", list));
+        trades.forEach((instrument, list) -> broadcast("market." + instrument + ".trades", list));
         accountReasons.forEach((account, reasons) -> broadcast("account." + account, Map.of("reasons", List.copyOf(reasons))));
         long nowMs = System.currentTimeMillis();
         dirtyBooks.forEach(books::dirty);
@@ -338,26 +325,6 @@ public class MarketDataHub extends TextWebSocketHandler implements MarketListene
         }
     }
 
-    /**
-     * Trades go out once per client: the snapshot sent on subscribe may already hold trades whose events are still in
-     * the inbox (executed before the snapshot, drained after it), so each client gets only ids above what it was sent.
-     */
-    private void broadcastTrades(String channel, List<Dto.TradeDto> list) {
-        for (Client c : clients.values()) {
-            synchronized (c) {
-                if (!c.channels.contains(channel)) {
-                    continue;
-                }
-                long upTo = c.tradesSentUpTo.getOrDefault(channel, 0L);
-                List<Dto.TradeDto> fresh = list.stream().filter(t -> t.tradeId() > upTo).toList();
-                if (!fresh.isEmpty()) {
-                    c.tradesSentUpTo.put(channel, fresh.stream().mapToLong(Dto.TradeDto::tradeId).max().orElse(upTo));
-                    send(c, channel, fresh);
-                }
-            }
-        }
-    }
-
     private void error(Client c, String channel, String code, String message) {
         write(c, Map.of("channel", channel, "error", new Dto.Problem(code, message)));
     }
@@ -396,8 +363,6 @@ public class MarketDataHub extends TextWebSocketHandler implements MarketListene
         final WebSocketSession session;
         final String accountId;
         final Set<String> channels = ConcurrentHashMap.newKeySet();
-        /** Highest trade id sent on each trades channel; guarded by the client's lock. */
-        final Map<String, Long> tradesSentUpTo = new java.util.HashMap<>();
 
         Client(WebSocketSession session, String accountId) {
             this.session = session;
