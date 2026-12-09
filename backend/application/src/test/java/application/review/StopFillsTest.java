@@ -230,4 +230,37 @@ class StopFillsTest {
         assertEquals(9_250, r.trigger());
         assertEquals(500, r.slip());
     }
+
+    /** A TP_SL whose take-profit armed and then fired on the trail: measured from the price that fired it. */
+    @Test
+    void armedTpSlIsMeasuredFromThePriceThatFiredIt() {
+        long id = nextId++;
+        events.add(new Event.ConditionalPlaced(500, id, ME, SILK, Conditional.Kind.TP_SL, Order.Side.SELL, 10,
+                8_500, 0, 9_500, 200, 0, null));
+        events.add(new Event.ConditionalArmed(2_000, id, ME, 9_500));
+        long b = bid(3_000, 9_200, 10);
+        tradeAt(3_000, 9_250);
+        long order = fire(3_000, id, 9_250, Order.Type.MARKET, 0, 10);
+        trade(3_000, b, order, MM, ME, 9_200, 10);
+
+        Row r = measure().getFirst();
+        assertEquals(9_250, r.trigger());
+        assertEquals(500, r.slip());
+    }
+
+    /** A TP_SL whose stop fired before the take-profit armed: measured from the placed stop level. */
+    @Test
+    void tpSlStopBeforeArmingIsMeasuredFromThePlacedLevel() {
+        long id = nextId++;
+        events.add(new Event.ConditionalPlaced(500, id, ME, SILK, Conditional.Kind.TP_SL, Order.Side.SELL, 10,
+                8_500, 0, 9_500, 200, 0, null));
+        long b = bid(3_000, 8_300, 10);
+        tradeAt(3_000, 8_400);
+        long order = fire(3_000, id, 8_400, Order.Type.MARKET, 0, 10);
+        trade(3_000, b, order, MM, ME, 8_300, 10);
+
+        Row r = measure().getFirst();
+        assertEquals(8_500, r.trigger());
+        assertEquals(2_000, r.slip());
+    }
 }
