@@ -1,6 +1,6 @@
 # 0032. The player flies the ship: free flight between all islands replaces the scripted voyage
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-18
 - Pattern(s): Pure model + thin scene (`FlightModel`, as `VoyageModel` before it), Registry (`Ports`), State machine unchanged (`GameFlow`)
 - Supersedes: the voyage scene of ADR-0023 (decision "Sailing": a fixed route with Space for the sail) and the

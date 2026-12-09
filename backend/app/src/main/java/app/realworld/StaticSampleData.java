@@ -55,7 +55,7 @@ public final class StaticSampleData implements RealMarketData {
             for (JsonNode d : r.get("upcoming")) {
                 upcoming.add(date(d.asString()));
             }
-            baseRate = new BaseRate(r.get("bank").asString(), decisions.getLast().rateBps(),
+            baseRate = new BaseRate(r.get("bankId").asString(), r.get("bank").asString(), decisions.getLast().rateBps(),
                     Instant.parse(r.get("asOf").asString()).toEpochMilli(), List.copyOf(decisions), List.copyOf(upcoming), source);
         } catch (IOException e) {
             throw new UncheckedIOException("real/sample.json unreadable", e);

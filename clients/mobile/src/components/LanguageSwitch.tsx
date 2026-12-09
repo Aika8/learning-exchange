@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../store/session';
+import { spacing } from '../theme/theme';
 import { Caption, Card, Segmented } from './ui';
 
 /** Runtime language switch (ADR-0014): the store change is observed by i18n, and every screen re-renders. */
@@ -7,7 +8,7 @@ export function LanguageSwitch() {
   const { t, i18n } = useTranslation();
   const setLang = useSession((s) => s.setLang);
   return (
-    <Card style={{ gap: 8 }}>
+    <Card style={{ gap: spacing.xs }}>
       <Caption>{t('settings.language')}</Caption>
       <Segmented
         testIDPrefix="lang"

@@ -8369,3 +8369,81 @@ New text: ru «Поставь первую заявку на Лестнице (�
 найдётся встречная — цель выполнена, когда сделка прошла.» en "Place your first order on the Ladder (order book) in
 the Exchange hall. A limit order may wait for a counter-order — the goal is done once a trade happens." Quote the
 cells (they contain commas). The new test reads the CSV row. No change to scripts or the look.
+
+### AUTO-20261209-21 — Web bpsPercent: keep the sign of a negative value under 1 % and use one minus sign
+- status: todo
+- size: S
+- paths: `clients/web/src/m2a.ts`, `clients/web/src/bps-percent-sign.test.ts`
+- verify: `cd clients/web && npm ci && npx vitest run src/bps-percent-sign.test.ts src/m2a.test.ts src/m2b.test.ts src/m2c.test.ts src/fraction-text.test.ts`
+- expect: green; the new test failed before the fix: `bpsPercent(-50,'en')` is "−0.5" (today "0.5"), and a negative value prints the same minus "−" as `x100`; every value already pinned keeps its text
+- source: issue#342#1
+- added: 2026-12-09
+
+Why: `clients/web/src/m2a.ts:77-84` — `whole = Math.trunc(v / 100)` is 0 for −99…−1 bps, so the sign is lost ("0.5" for −50); other negatives print ASCII "-" while `x100`/`signedPercent` print "−". All current callers pass absolute values, so nothing wrong is shown today, but the next direct caller gets a silently wrong number. Found by AUTO-20261205-5, reviewer, 2026-12-09
+
+Make `bpsPercent` format `Math.abs` of the truncated value and prefix "−" when the truncated value is negative (or document and assert that it accepts only non-negative input). Existing `*.test.ts` files are append-only; put new cases in a new test file.
+
+### AUTO-20261209-22 — Assistant and «Спросить»: the 500-character question limit counts characters, as the contract does
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/web/AssistantController.java`, `backend/app/src/main/java/app/web/GenUiController.java`, `backend/app/src/main/java/app/web/ApiController.java`, `backend/app/src/test/java/app/QuestionLengthTest.java`, `backend/app/src/test/java/app/web/ContractLengthInCharactersTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.QuestionLengthTest' --tests 'app.web.ContractLengthInCharactersTest'`
+- expect: green; `QuestionLengthTest`: a question of 251 × «😀» (502 UTF-16 units, 251 characters) gets 200 from `POST /assistant/ask` and from `POST /mobile/genui`, 501 × «я» still gets 400 `Problem` on both; it fails on `main` for the emoji case (400 «question is required, at most 500 characters»). `ContractLengthInCharactersTest` finds no `.length() >` comparison with a number in `backend/app/src/main/java/app/web/*.java`
+- source: docs/backlog/proposals/2026-12-09-analyst.md#1
+- added: 2026-12-09
+- priority: bug
+
+Why: AUTO-20261209-2 (#339, merged today) moved `journal.why` to `codePointCount` because JSON Schema's `maxLength` counts characters, not UTF-16 units — but the same mistake is left twice: `AskRequest.question` and `GenUiQuestion.question` are `maxLength: 500` (`api/openapi.yaml:1482`, `:1541`), and both controllers check `body.question().length() > 500` (`backend/app/src/main/java/app/web/AssistantController.java:46`, `backend/app/src/main/java/app/web/GenUiController.java:35`). So a phone question with emoji that the contract allows is refused. `Idempotency-Key` (`maxLength: 64`, `api/openapi.yaml:777`) is checked the same way at `ApiController.java:251`. Nothing stops the next controller from doing it again.
+
+Read `backend/app/src/test/java/app/TradeNoteWhyLengthTest.java` and `M4ContractTest.java` / `GenUiContractTest.java`
+for how these endpoints are called in tests (`assistant.use-key=false`, no key). In the three checks replace
+`s.length() > N` by `s.codePointCount(0, s.length()) > N`; keep every message as it is. New `app.QuestionLengthTest`
+(extends `ContractTest` like `TradeNoteWhyLengthTest`, with its own distinct property such as `exchange.economy-seed=11`
+so it gets its own Spring context, test method named `z…` and `MethodOrderer.MethodName`): the cases in `expect`.
+Write it first and see the emoji case fail. New `app.web.ContractLengthInCharactersTest`: a plain JUnit test that
+reads every `.java` file under `backend/app/src/main/java/app/web/` (path relative to the repository root, as other
+tests read `bots.yaml`) and fails, naming file and line, on the regex `\.length\(\)\s*>\s*\d`; its Javadoc says why
+(JSON Schema `maxLength` counts characters; use `codePointCount`). Do not edit existing tests or `api/openapi.yaml`.
+
+### AUTO-20261209-23 — The teaching index points at MarketDataHub in a form its link checker can resolve
+- status: todo
+- size: S
+- paths: `docs/teaching/README.md`
+- verify: `python3 scripts/docs/check_teaching_links.py`
+- expect: exit 0 (on `main` today: `README.md:28: path app/ws/MarketDataHub.tick matches no tracked file`, `1 broken reference(s) of 69`, exit 1)
+- source: docs/backlog/proposals/2026-12-09-analyst.md#2
+- added: 2026-12-09
+
+Why: the OpenTelemetry merge (#330, ADR-0043) added row 20 to `docs/teaching/README.md:28` with `` `app/ws/MarketDataHub.tick` `` — a path with a method glued on. The checker (`scripts/docs/check_teaching_links.py`, docstring rules 1 and 2) reads anything with a `/` as a file path, so the reference is broken, while `MarketDataHub.tick` (class.member) or `app/ws/MarketDataHub.java` would both resolve. The checker runs in no CI job, so nobody saw it.
+
+In row 20 only, replace `` `app/ws/MarketDataHub.tick` `` by `` `app/ws/MarketDataHub.java` (`MarketDataHub.tick`) ``.
+Run the checker; if it reports other broken references by the time this runs, fix them the same way (point at the
+file that exists now; never delete a row) and list them in the PR description. Change nothing else.
+
+### AUTO-20261209-24 — Assistant: «What is all of this?» is an ordinary question, not an unknown word
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/AllOfThisPhraseTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test shows «What is all of this?» and «What's all of that about?» with the glossary give the same answer as `new TemplateAssistant()` (no «I don't know that word»), while «What is all of a sudden?»-style noun phrases and «What is a thingamajig?» keep their current answers; the new test fails on `main`
+- source: issue#361#1
+- added: 2026-12-09
+- priority: bug
+
+Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.java:76-78` — `NOT_A_TERM` accepts a leading «all» only directly before the pronoun, so «all of this» is still treated as a term and answered «I don't know that word yet» (issue #261 family); found by AUTO-20261209-4, reviewer, 2026-12-09
+
+Allow an optional «of» after the leading «all» in `NOT_A_TERM` (`^(?:(?:all(?:\s+of)?|всё|все)\s+)?…`), only before one of `NOT_A_TERM_WORDS`. Add a new test file; do not edit existing tests.
+
+### AUTO-20261209-25 — Assistant: «What are all these spreads?» defines the term like «What are these spreads?»
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/LeadingFillerTermTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; the new test shows «What are all these spreads?» and «Что такое все эти спреды?» with the glossary give the spread definition (same as «What are these spreads?»); the new test fails on `main`
+- source: issue#360#1
+- added: 2026-12-09
+- priority: bug
+
+Why: `backend/application/src/main/java/application/assistant/TemplateAssistant.java:229-238` — `lookUp` peels a leading demonstrative (`Demonstrative.FIRST`) but not a leading «all/всё/все» before it, so a known term asked as «all these X» is never defined; found by AUTO-20261209-4, reviewer, 2026-12-09
+
+In `lookUp`, before the demonstrative retry, also drop a leading «all|всё|все» when a demonstrative follows it, then retry as for «these spreads». Add a new test file; do not edit existing tests.

@@ -1,6 +1,6 @@
 # 0037. Comic pages, second pass: cut-out figures, the place behind them, oval balloons with tails to the mouth
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-18
 - Amends: [0027](0027-game3d-talk-as-comic-pages.md) — how a page is drawn. What a talk is (data: pages → panels → lines, words as i18n keys, `ComicReader`) does not change.
 - Pattern(s): Data-driven script (unchanged), a build step for assets (`tools/cut_portraits.gd`)

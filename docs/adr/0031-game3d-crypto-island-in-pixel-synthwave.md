@@ -1,6 +1,6 @@
 # 0031. The crypto island: a neon town drawn as synthwave pixel art; a place and a style, no mechanics yet
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-17
 - Pattern(s): Strategy chosen by data (a fifth technique, ADR-0026/0029), Builder (`CryptoIsle`)
 

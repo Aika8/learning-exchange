@@ -20,11 +20,18 @@ export function TabBar() {
   const path = usePathname();
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border, paddingBottom: insets.bottom }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border, paddingBottom: insets.bottom }}>
       {TABS.map((tab) => {
         const on = path === tab.href;
         return (
-          <Pressable key={tab.href} testID={`tab-${tab.href.slice(1)}`} onPress={() => router.replace(tab.href)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: touchMin + 8 }}>
+          <Pressable
+            key={tab.href}
+            testID={`tab-${tab.href.slice(1)}`}
+            accessibilityRole="tab"
+            accessibilityLabel={t(tab.key)}
+            accessibilityState={{ selected: on }}
+            onPress={() => router.replace(tab.href)}
+            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: touchMin + 8 }}>
             <Text style={{ fontSize: 18, color: on ? c.primary : c.textSecondary }}>{tab.icon}</Text>
             <Text style={{ fontSize: 10, textAlign: 'center', color: on ? c.primary : c.textSecondary, fontWeight: on ? '600' : '400' }}>{t(tab.key)}</Text>
           </Pressable>
