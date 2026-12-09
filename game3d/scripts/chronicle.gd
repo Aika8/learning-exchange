@@ -3,6 +3,8 @@
 ## «Перечитать летопись» replays the day: the same fold over the first n events (ADR-0023). M4: the remote «Летописец» (server assistant) adds a narration; the template lines stay as the fallback.
 ## The exchange's session review of the day (`GET /session-review`, one call) adds its measures and, in the margin,
 ## the field guide's trading mistakes it found (ReviewLines); without the exchange the chronicle goes on without it.
+## The evening opens as a comic page (ChronicleComic): the Chronicler tells the result, the mistakes and the day
+## against Бабушка Ветла's basket, with a small chart of both on the right; «All facts» shows everything above.
 extends Node3D
 
 var _cam: Camera3D
@@ -21,6 +23,14 @@ var _narration: Dictionary = {}  ## the remote «Летописец» answer for
 var _asked_lang := ""
 var _review: Dictionary = {}  ## the exchange's session review of the day; {} = not (yet) available
 var _scroll: ScrollContainer
+var _page_mode := true  ## the comic page (true) or all the facts as text (false)
+var _lp: PanelContainer  ## the Chronicler's text: all the facts
+var _sheet: Panel  ## the comic page in the same place
+var _frames: Array[ComicFrame] = []
+var _voice: ComicPage  ## not shown: it words the page's frames, as for any talk
+var _facts_panel: PanelContainer
+var _chart: ChronicleChart
+var _mode: Button
 
 
 func _ready() -> void:
@@ -106,6 +116,19 @@ func _build_ui() -> void:
 	lp.offset_top = 170
 	lp.offset_bottom = -110
 	root.add_child(lp)
+	_lp = lp
+	_sheet = Panel.new()
+	_sheet.name = "ChroniclePage"
+	_sheet.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	_sheet.offset_left = 28
+	_sheet.offset_right = 960
+	_sheet.offset_top = 170
+	_sheet.offset_bottom = -110
+	_sheet.add_theme_stylebox_override("panel", Hud.box(ComicPage.PAPER, ComicPage.INK, 3, 4))
+	root.add_child(_sheet)
+	_voice = ComicPage.new()
+	_voice.script_data = ComicScript.read()
+	add_child(_voice)
 	left.add_child(Hud.text("CHRONICLE_VOICE", 18, Hud.BRASS))
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -125,8 +148,16 @@ func _build_ui() -> void:
 	right.offset_top = 170
 	right.offset_bottom = -110
 	root.add_child(right)
+	var cb := VBoxContainer.new()
+	right.add_child(Hud.panel(cb))
+	cb.add_child(Hud.text("CHC_CHART_TITLE", 18, Hud.BRASS))
+	_chart = ChronicleChart.new()
+	_chart.name = "Chart"
+	_chart.custom_minimum_size = Vector2(0, 330)
+	cb.add_child(_chart)
 	var fb := VBoxContainer.new()
-	right.add_child(Hud.panel(fb))
+	_facts_panel = Hud.panel(fb)
+	right.add_child(_facts_panel)
 	fb.add_child(Hud.text("FACTS_TITLE", 18, Hud.BRASS))
 	fb.add_child(Hud.lore("FACTS_LORE"))
 	_facts = Hud.text("", 16)
@@ -134,6 +165,7 @@ func _build_ui() -> void:
 	fb.add_child(_facts)
 	_replay_box = VBoxContainer.new()
 	var rp := Hud.panel(_replay_box)
+	_replay_box.visibility_changed.connect(func() -> void: rp.visible = _replay_box.visible)  # no empty panel
 	rp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(rp)
 	_replay_box.add_child(Hud.text("REPLAY_TITLE", 18, Hud.BRASS))
@@ -168,6 +200,10 @@ func _build_ui() -> void:
 	var whole := Hud.button("CHRONICLE_WHOLE")
 	whole.pressed.connect(func() -> void: _playing = false; _cursor = -1; _replay_box.visible = false; render())
 	bottom.add_child(whole)
+	_mode = Hud.button("CHRONICLE_ALL_FACTS")
+	_mode.name = "Facts"
+	_mode.pressed.connect(func() -> void: show_page(not _page_mode))
+	bottom.add_child(_mode)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom.add_child(sp)
@@ -180,6 +216,7 @@ func _build_ui() -> void:
 
 ## Replay: the facts and the chronicle as they stood after each event of the day.
 func start_replay() -> void:
+	_page_mode = false
 	_replay_box.visible = true
 	_slider.max_value = Game.daylog.size()
 	_slider.set_value_no_signal(0)
@@ -223,6 +260,60 @@ func render() -> void:
 	_facts.text = _facts_text(f)
 	if _replay_box.visible:
 		_events.text = _events_text(_cursor)
+	var page := _page_mode and _cursor < 0
+	_sheet.visible = page
+	_lp.visible = not page
+	_facts_panel.visible = not page
+	_mode.text = "CHRONICLE_ALL_FACTS" if page else "CHRONICLE_PAGE"
+	_chart.set_points(ChronicleComic.series(Game.daylog))
+	if page:
+		_paint_page(f)
+
+
+## The comic page (true) or all the facts (false).
+func show_page(on: bool) -> void:
+	_page_mode = on
+	if on:
+		_playing = false
+		_cursor = -1
+		_replay_box.visible = false
+	render()
+
+
+func page_shown() -> bool:
+	return _sheet.visible
+
+
+func frames() -> Array[ComicFrame]:
+	return _frames
+
+
+## The day told in 2–6 frames on the page (ChronicleComic.layout), every balloon shown.
+func _paint_page(f: SessionFacts) -> void:
+	for fr in _frames:
+		fr.queue_free()
+	_frames.clear()
+	var panels := ChronicleComic.panels(f, _review, tr, Locale.current())
+	var n := panels.size()
+	var layout := ChronicleComic.layout(n)
+	var area := Vector2(932, 1080 - 170 - 110)  # the sheet's size on the 1920×1080 canvas (its offsets above)
+	var inner := area - Vector2(ComicPage.GUTTER, ComicPage.GUTTER)
+	var backdrop: Dictionary = _voice.script_data.backdrops.get("dusk", {})
+	var met := {}  # a name plate the first time somebody is seen on the page
+	for i in n:
+		var r: Rect2 = layout[i]
+		var fr := ComicFrame.new()
+		fr.position = (Vector2(ComicPage.GUTTER, ComicPage.GUTTER) + r.position * inner).round()
+		fr.size = (r.size * inner - Vector2(ComicPage.GUTTER, ComicPage.GUTTER)).round()
+		_sheet.add_child(fr)
+		var newcomers := []
+		for who: String in panels[i]["cast"]:
+			if not met.has(who):
+				met[who] = true
+				newcomers.append(who)
+		fr.setup(_voice, panels[i], _voice.script_data.cast, backdrop, i, newcomers, null)
+		fr.show_lines((panels[i]["lines"] as Array).size())
+		_frames.append(fr)
 
 
 ## The day's lines with the session review's lines before the closing disclaimer (the disclaimer covers them too).

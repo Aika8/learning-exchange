@@ -1265,3 +1265,13 @@ Build and CI
   Now each client keeps the highest trade id sent per trades channel and gets only ids above it; subscribe and the
   trades broadcast take the client's lock, so a tick cannot slip in between joining and the snapshot. Trade ids are
   one exchange-wide sequence (`Exchange.nextTradeId`), so "above" is well defined. Clients need no dedupe.
+
+## 2026-12-10 — G3D the evening chronicle as a comic page
+- Aika chose (2026-12-09) the evening review as a comic page. The chronicle opens on a page of 2–6 frames
+  (`ChronicleComic`): the Chronicler's result, one frame per trading mistake of the session review (at most four, the
+  rest counted; each with its field-guide name), the day against Бабушка Ветла's basket, the no-advice line as the
+  last caption. The right side draws both over the day (`ChronicleChart`, from the same fold as the replay).
+  «All facts» shows the text chronicle as before (template lines, the review's measures and every mistake, the
+  remote narration, the facts box); the replay always uses it. A view change: no ADR.
+- The page's words are rendered once per language switch and handed to `ComicFrame` as if they were a talk's lines,
+  so the page is laid out, lettered and marked exactly like any talk.
