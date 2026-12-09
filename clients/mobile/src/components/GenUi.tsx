@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { columns, type Drawable, type GenRow } from '../genui';
+import { amountRole, columns, type Drawable, type GenRow } from '../genui';
 import { scaleOf } from '../statement';
 import { formatMinor } from '../money';
 import { type as typo, useColors } from '../theme/theme';
@@ -11,6 +11,7 @@ import { Body, Button, Caption, Card } from './ui';
 import { useFmt } from './format';
 
 const CHART_HEIGHT = 120;
+const DOT = 6;
 
 /**
  * Draws one block of a generated screen (ADR-0042) with the app's own components. The data was filled by the server;
@@ -40,15 +41,20 @@ export function GenUiBlockView({ block, index }: { block: Drawable; index: numbe
         <Card style={{ gap: 10 }}>
           {block.title && <Caption>{block.title}</Caption>}
           {block.rows.length === 0 && <Body color={c.textSecondary}>{t('ask.empty')}</Body>}
-          {block.rows.map((r, i) => (
-            <View key={i} testID={`${id}-row`} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <View style={{ flexShrink: 1 }}>
-                <Body bold>{r.label}</Body>
-                <Caption>{rowDetail(r, t, f.when)}</Caption>
+          {block.rows.map((r, i) => {
+            const price = amountRole(block.source) === 'price';
+            const detail = [rowDetail(r, t, f.when), price && r.amount ? t('ask.price', { price: money(r.amount.value, r.amount.asset) }) : '']
+              .filter(Boolean).join(' · ');
+            return (
+              <View key={i} testID={`${id}-row`} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <View style={{ flexShrink: 1 }}>
+                  <Body bold>{r.label}</Body>
+                  <Caption>{detail}</Caption>
+                </View>
+                {!price && r.amount && <Body bold num>{money(r.amount.value, r.amount.asset)}</Body>}
               </View>
-              {r.amount && <Body bold num>{money(r.amount.value, r.amount.asset)}</Body>}
-            </View>
-          ))}
+            );
+          })}
         </Card>
       );
     case 'chart':
@@ -81,8 +87,6 @@ function ChartCard({ id, title, points, label }: { id: string; title: string | n
   const { t } = useTranslation();
   const [width, setWidth] = useState(0);
   const heights = columns(points, CHART_HEIGHT);
-  const gap = 2;
-  const w = points.length > 0 ? Math.max(1, (width - gap * (points.length - 1)) / points.length) : 0;
   const values = points.map((p) => p.value);
   return (
     <Card style={{ gap: 6 }}>
@@ -92,9 +96,9 @@ function ChartCard({ id, title, points, label }: { id: string; title: string | n
       ) : (
         <>
           <Caption>{label(Math.max(...values))}</Caption>
-          <View testID={id} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: CHART_HEIGHT, flexDirection: 'row', alignItems: 'flex-end', gap }}>
+          <View testID={id} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: CHART_HEIGHT, position: 'relative', borderLeftWidth: 1, borderBottomWidth: 1, borderColor: c.border }}>
             {heights.map((h, i) => (
-              <View key={i} style={{ width: w, height: h, backgroundColor: c.primary, borderTopLeftRadius: 2, borderTopRightRadius: 2 }} />
+              <View key={i} style={{ position: 'absolute', left: points.length > 1 ? (i * (width - DOT)) / (points.length - 1) : (width - DOT) / 2, bottom: h - DOT / 2, width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: c.primary }} />
             ))}
           </View>
           <Caption>{`${label(Math.min(...values))} · ${t('ask.days', { count: points.length })}`}</Caption>

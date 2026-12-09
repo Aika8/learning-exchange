@@ -79,6 +79,15 @@ Code: `backend/application/src/main/java/application/genui/` (catalog, plan, val
 service — framework-free), `backend/app/src/main/java/app/genui/` (Claude adapter, wiring, controller),
 `clients/mobile/src/genui.ts` (pure render rules) and `src/app/ask.tsx` (the screen).
 
+**How it looks** (keyword planner on a local server, 2026-12-09; the Claude planner fills the same blocks):
+[coupons, ru](0042/1-coupons-ru.jpg) · [portfolio and cash, ru](0042/2-portfolio-ru.jpg) ·
+[price chart and trades, en](0042/3-chart-trades-en.jpg). A chart draws closes as dots between the labelled lowest
+and highest close, not bars from zero, so a 1% move does not look like a doubling; a holding's or a trade's amount is
+labelled as a per-unit price, never shown as if it were the row's total.
+
+**Eval (real API, on demand, not in CI):** `GENUI_EVAL=1 ANTHROPIC_API_KEY=… ./gradlew :backend:app:test --tests
+app.genui.GenUiEvalTest -i` — 15 questions → expected sources and parameters; passes at 13/15.
+
 ## Why this and not the alternatives
 | Alternative | Why not (now) |
 |---|---|

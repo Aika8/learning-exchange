@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { columns, drawable, fallbackKey, langOf, originKey, routeOf } from '../src/genui.ts';
+import { amountRole, columns, drawable, fallbackKey, langOf, originKey, routeOf } from '../src/genui.ts';
 
 test('unknown block types and blocks without their data are skipped, the rest keep their order', () => {
   const d = drawable([
@@ -33,7 +33,7 @@ test('a button only goes to an existing screen; an unknown target or a missing l
   assert.deepEqual(d, [{ kind: 'button', title: 'Облигации', route: { pathname: '/bonds' } }]);
 });
 
-test('chart columns: lowest close at the minimum height, highest at full height, flat series at half', () => {
+test('chart dots: lowest close at the minimum height, highest at full height, flat series at half', () => {
   assert.deepEqual(columns([{ at: 0, value: 100 }, { at: 1, value: 150 }, { at: 2, value: 200 }], 104), [4, 54, 104]);
   assert.deepEqual(columns([{ at: 0, value: 7 }, { at: 1, value: 7 }], 100), [50, 50]);
   assert.deepEqual(columns([], 100), []);
@@ -50,4 +50,11 @@ test('origin, fallback reason and language map to i18n keys and the request lang
   assert.equal(langOf('en-GB'), 'en');
   assert.equal(langOf('ru'), 'ru');
   assert.equal(langOf('kk'), 'ru');
+});
+
+test('a holding or trade amount is a per-unit price, a coupon amount is the total of the row', () => {
+  assert.equal(amountRole('portfolio.positions'), 'price');
+  assert.equal(amountRole('trades.recent'), 'price');
+  assert.equal(amountRole('coupons.upcoming'), 'total');
+  assert.equal(amountRole(null), 'total');
 });

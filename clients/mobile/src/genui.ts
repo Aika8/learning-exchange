@@ -67,7 +67,10 @@ export function drawable(blocks: readonly GenBlock[] | null | undefined): Drawab
   return out;
 }
 
-/** Column heights (px) for a chart's closes, lowest close at a minimum visible height; flat series are half height. */
+/**
+ * Heights (px) of a chart's closes as dots between the lowest and highest close (both labelled on the chart), so a
+ * small move is not drawn as a tall bar from zero; a flat series sits at half height.
+ */
 export function columns(points: readonly GenPoint[], height: number, minPx = 4): number[] {
   if (points.length === 0) return [];
   const values = points.map((p) => p.value);
@@ -75,6 +78,14 @@ export function columns(points: readonly GenPoint[], height: number, minPx = 4):
   const max = Math.max(...values);
   if (max === min) return values.map(() => Math.round(height / 2));
   return values.map((v) => Math.round(minPx + ((v - min) * (height - minPx)) / (max - min)));
+}
+
+/**
+ * What a row's amount means, by the block's source: a per-unit price (holdings: last price; trades: the fill price)
+ * is shown as «price …» next to the quantity, never as if it were the row's total; anything else is the row's total.
+ */
+export function amountRole(source: string | null | undefined): 'price' | 'total' {
+  return source === 'portfolio.positions' || source === 'trades.recent' ? 'price' : 'total';
 }
 
 /** i18n key for who built the screen (`ask.origin.*`). */

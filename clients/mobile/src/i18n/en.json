@@ -619,6 +619,7 @@
       "coupons": "Which coupons will I get this month?",
       "balance": "How much cash do I have?",
       "trades": "My recent trades"
-    }
+    },
+    "price": "price {{price}}"
   }
 }
