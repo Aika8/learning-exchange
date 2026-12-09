@@ -26,7 +26,8 @@ public interface RealMarketData {
     record RateDecision(long date, long rateBps) {}
 
     /** The central bank's base rate and its decision calendar (past and announced). */
-    record BaseRate(String bank, long rateBps, long asOf, List<RateDecision> history, List<Long> upcoming, Source source) {}
+    /** {@code bankId} is a stable code the clients translate; {@code bank} is the English fallback. */
+    record BaseRate(String bankId, String bank, long rateBps, long asOf, List<RateDecision> history, List<Long> upcoming, Source source) {}
 
     /** No real data (tests, offline): every screen says "no data". */
     RealMarketData NONE = new RealMarketData() {
