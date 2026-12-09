@@ -754,3 +754,11 @@ class IntakeAnyDayTest(IntakeTest):
                "same title as a queued task\n")
         self.assertEqual(b.logged_proposals(log), {"docs/backlog/proposals/2026-11-25-analyst.md#1",
                                                    "docs/backlog/proposals/2026-12-03-analyst.md#4"})
+
+
+class ForkTest(AutomergeTest):
+    def test_a_pr_from_a_fork_is_never_merged(self):
+        self.pr["head"]["repo"] = {"full_name": "stranger/r"}
+        merged, calls = self.run_one({})
+        self.assertFalse(merged)
+        self.assertEqual([c for c in calls if c[0] != "GET"], [])

@@ -817,6 +817,8 @@ def assess(repo: str, pr: dict, tasks: list[Task], dry_run: bool, say) -> tuple[
     kind, task = branch_kind(branch, tasks)
     if kind == "unknown" or pr.get("draft"):
         say("not an agent PR, left alone"); return SKIP
+    if ((pr["head"].get("repo") or {}).get("full_name") or repo) != repo:
+        say("from a fork: never merged automatically"); return SKIP
     if labels & {"parked", "hold", "needs-fix", "blocked-paths", "needs-rebase"}:
         say(f"skipped: labels {sorted(labels)}"); return SKIP
     files = gh(f"repos/{repo}/pulls/{n}/files?per_page=100", paginate=True) or []
