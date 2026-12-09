@@ -65,4 +65,20 @@ class JournalFailureStopsWritingTest {
             assertEquals(10_000_000L + 100, spark(restarted, a));
         }
     }
+
+    @Test
+    void afterAFailedAppendALaterWriteIsRefusedBeforeTheEngineAppliesIt() throws Exception {
+        FailingJournal journal = new FailingJournal();
+        try (ExchangeService s = new ExchangeService(I, journal, new ManualClock(0), START)) {
+            String a = s.login("a").accountId();
+            journal.armed = true;
+
+            s.deposit(a, "SPARK", 100);
+            assertThrows(UncheckedIOException.class, () -> s.deposit(a, "SPARK", 200));
+            long before = spark(s, a);
+            assertThrows(IllegalStateException.class, () -> s.deposit(a, "SPARK", 400));
+
+            assertEquals(before, spark(s, a), "the refused deposit does not reach the live balance");
+        }
+    }
 }

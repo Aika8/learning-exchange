@@ -224,9 +224,21 @@ public final class ExchangeService implements TradingService, AutoCloseable {
                 "exchange.order_type", String.valueOf(type));
     }
 
-    /** Every engine call goes through here, so the telemetry sees each one (ADR-0043). */
+    /**
+     * Every engine call goes through here, so the telemetry sees each one (ADR-0043). Once journalling has stopped,
+     * the command is refused before the engine applies it, so the live state does not run ahead of the journal.
+     */
     private Outcome execute(Exchange ex, Command command, long ts) {
+        requireJournalling();
         return telemetry.engine(command, () -> ex.execute(command, ts));
+    }
+
+    /** Throws once a journal append has failed: nothing more may change until a restart replays the journal. */
+    private void requireJournalling() {
+        if (journalFailure != null) {
+            throw new IllegalStateException("journal append failed earlier; restart the exchange to replay the journal",
+                    journalFailure);
+        }
     }
 
     // ---- M2c: ATR, session review, funds (ADR-0022) ----
@@ -375,6 +387,7 @@ public final class ExchangeService implements TradingService, AutoCloseable {
             throw new UnsupportedOperationException("this clock cannot be paused");
         }
         return sequencer.call(ex -> {
+            requireJournalling();
             sim.set(paused, speed);
             List<Event> events = List.of(new Event.ClockChanged(sim.now(), paused, speed));
             publish(events);
@@ -669,10 +682,7 @@ public final class ExchangeService implements TradingService, AutoCloseable {
         if (events.isEmpty()) {
             return;
         }
-        if (journalFailure != null) {
-            throw new IllegalStateException("journal append failed earlier; restart the exchange to replay the journal",
-                    journalFailure);
-        }
+        requireJournalling(); // backstop: every path above already checked before it changed anything
         try {
             journal.append(events);
         } catch (RuntimeException e) {
