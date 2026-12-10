@@ -469,6 +469,26 @@
     "avgR": "Avg R",
     "empty": "No orders in this period"
   },
+  "mistakes": {
+    "title": "Mistakes",
+    "hint": "Names what happened, not advice: the field guide's trading mistakes found in this period.",
+    "mistake": "Mistake",
+    "count": "Times",
+    "instruments": "Instruments",
+    "latest": "Latest",
+    "empty": "None found in this period",
+    "B1_CHASING_A_MOVE": "Bought after a large rise today: the move was someone else's.",
+    "B2_BEFORE_REPORT": "Bought just before a report: the report can gap through your Anchor (stop).",
+    "B3_NO_REASON": "No reason written, no exit planned.",
+    "B4_WIDE_SPREAD": "Entered while the spread was several times the usual: the spread ate your target.",
+    "B6_AVERAGING_DOWN": "Added to a losing position: a small mistake became a big position.",
+    "B7_NO_EXIT_PLAN": "No exit was decided before the entry.",
+    "B8_SIZE_AFTER_LOSS": "Size rose right after a loss.",
+    "B8_SIZE_AFTER_STREAK": "Size rose right after a winning streak.",
+    "B9_IN_STORM": "Opened while the market said stay out.",
+    "B10_REVENGE": "Re-entered soon after a loss on the same instrument: trying to win it back.",
+    "OTHER": "A mistake this client cannot name yet."
+  },
   "funds": {
     "title": "Funds",
     "empty": "No funds",
