@@ -66,6 +66,8 @@ static func _goal(goal: Id, place: String, action: int) -> Dictionary:
 ## The goal that removes a refusal of GameFlow.refusal, so the HUD can say what to do instead of only "no".
 ## The fact goals (provisions, plan, anchor) carry action NONE: the goal is the effect, wherever the player stands.
 ## FLOW_NO_EDGE happens only away from Port, and every state has an edge back to Port: the goal leads there.
+## FLOW_PLAN_EXCHANGE_FIRST is a missing edge from PLAN with the plan approved — the captain is in the harbour, so the
+## goal is the Exchange hall.
 ## FLOW_NO_SAME has nothing to remove — the player is already there — so the goal is to look around.
 ## An unknown key gets EXPLORE and an error, like an unknown state in next().
 static func for_refusal(key: String) -> Dictionary:
@@ -78,6 +80,8 @@ static func for_refusal(key: String) -> Dictionary:
 			return _goal(Id.SET_ANCHOR, "exchange", NONE)
 		"FLOW_NO_EDGE":
 			return _goal(Id.SAIL_OR_STAY, "ship", _S.PORT)
+		"FLOW_PLAN_EXCHANGE_FIRST":
+			return _goal(Id.FIRST_ORDER, "exchange", _S.TRADING)
 		"FLOW_NO_SAME":
 			return _goal(Id.EXPLORE, "ferry", NONE)
 	push_error("Goals.for_refusal: unknown refusal %s" % key)

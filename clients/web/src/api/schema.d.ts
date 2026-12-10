@@ -605,6 +605,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/instruments/{instrumentId}/entry-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Checks before an entry — red and yellow reasons not to enter now (field guide, idea A6)
+         * @description "Why not" before "why yes". RED: a scheduled report within two bank days (REPORT_SOON); an empty side of the
+         *     book, or a spread of at least 3 × the usual one (ILLIQUID). YELLOW: three rising closes in a row, the last rise
+         *     the largest (PARABOLIC); a fall of at least 10% over five days to the window's lowest close (FALLING_KNIFE);
+         *     ATR(14) at least 10% of the last close (LOTTERY_VOLATILITY). Computed on demand from what the exchange already
+         *     keeps; nothing is stored.
+         *
+         *     An empty `failed` list means "no known reason not to" — it is NOT approval, a signal or advice to enter
+         *     (idea A7). Not investment advice: it describes the market as it is now.
+         */
+        get: operations["getEntryChecks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/session-review": {
         parameters: {
             query?: never;
@@ -1632,6 +1659,25 @@ export interface components {
              * @description ATR / last price in basis points
              */
             atrBps?: number | null;
+        };
+        /** @description An empty `failed` list means "no known reason not to", not approval of the entry (idea A7). */
+        EntryChecks: {
+            instrument: string;
+            /**
+             * Format: int64
+             * @description Simulation time the checks were made at
+             */
+            at: number;
+            /** @description Checks that fired: RED first, then YELLOW. Empty: no known reason not to — not approval. */
+            failed: components["schemas"]["EntryCheckFailed"][];
+        };
+        EntryCheckFailed: {
+            /** @enum {string} */
+            level: "RED" | "YELLOW";
+            /** @enum {string} */
+            check: "REPORT_SOON" | "ILLIQUID" | "PARABOLIC" | "FALLING_KNIFE" | "LOTTERY_VOLATILITY";
+            /** @description The numbers behind the check, key=value pairs separated by spaces */
+            detail: string;
         };
         /** @enum {string} */
         MarketState: "TREND_UP" | "TREND_DOWN" | "RANGE" | "VOLATILE" | "NEWS";
@@ -2905,6 +2951,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Atr"];
+                };
+            };
+            404: components["responses"]["Problem"];
+        };
+    };
+    getEntryChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instrumentId: components["parameters"]["InstrumentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Checks that fired, reds first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryChecks"];
                 };
             };
             404: components["responses"]["Problem"];
