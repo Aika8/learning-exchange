@@ -8564,3 +8564,29 @@ people again.» This keeps the words AUTO-20261204-8 and AUTO-20261208-9 test fo
 green with this text). No advice: do not say where to go. New `game3d/tools/test_explore_goal_words.py` in the style of
 `game3d/tools/test_mara_name.py`. Do not touch `goals.gd` or any GUT test. Log in `DECISIONS.md` as "copy draft, Aika
 reviews".
+
+### AUTO-20261210-1 — Pin the owner filters of ExitPlan's deposit and redemption cases
+- status: todo
+- size: S
+- paths: `backend/application/src/test/java/application/review/ExitPlanTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.review.ExitPlanTest'`
+- expect: green; each new example fails when its filter is removed from `ExitPlan.java`
+- source: issue#369#1
+- added: 2026-12-10
+
+Why: `backend/application/src/main/java/application/review/ExitPlan.java:123,132`: LE-305 counts a `FundsDeposited` of a base asset and a bond `REDEMPTION` in the person's holding. No test pins that the deposit is the person's own (`d.account().equals(account)`) or that a sub-account redemption is ignored (`!Accounts.isSubAccount(p.holder())`). Removing either filter leaves all 17 tests green, so a refactor could make another person's deposit open your position, or a margin redemption close it, unnoticed. Found by LE-305, reviewer (dim=deep round 4), 2026-12-10.
+
+Add two examples to `ExitPlanTest`. (1) Another account gets a SILK deposit while the person holds none, then the person places a SELL rule on SILK-SPARK and sells manually: the manual sell must be classified from the person's own holding only. (2) A margin sub-account of the person receives a bond `REDEMPTION` while the person holds the same bond on spot: the spot entry stays, so a later rule fill is PLANNED. Check that each example fails with its filter removed.
+
+### AUTO-20261210-2 — Pin the payout kind, redemption owner and deposit-onto-holding cases of ExitPlan
+- status: todo
+- size: S
+- paths: `backend/application/src/test/java/application/review/ExitPlanTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.review.ExitPlanTest'`
+- expect: green; each new example fails when its condition is removed from `ExitPlan.java`
+- source: issue#370#1
+- added: 2026-12-10
+
+Why: `backend/application/src/main/java/application/review/ExitPlan.java:123-133` (LE-305). With all 17 tests green, three mutants survive. (1) `p.kind() == REDEMPTION` → `true`: a COUPON payout would shrink the holding and close the position, so a later stop becomes CHANGED. (2) The `Accounts.owner(p.holder()).equals(account)` check is removed: another person's redemption would close your position. (3) The deposit's `before <= 0` → `true`: a deposit onto a bought position would reset its entry to undated. The code is right today; a refactor could break it unnoticed. Found by LE-305, reviewer (dim=task round 5), 2026-12-10. Related: #369 (owner filters of the deposit and of sub-account redemptions).
+
+Add one example per case: a coupon paid on a held bond leaves a later single rule PLANNED; another person's redemption leaves your entry; a deposit onto a bought position does not change its class. Check that each fails with its condition removed.
