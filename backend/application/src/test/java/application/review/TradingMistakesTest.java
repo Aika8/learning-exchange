@@ -87,6 +87,61 @@ class TradingMistakesTest {
         assertTrue(added > 0);
     }
 
+    /** One buy order that walks the book: each piece trades against its own resting sell, with the buyer's fee. */
+    private long buyInPieces(long ts, String instrument, long[][] pieces) {
+        long mine = nextId++;
+        long total = 0;
+        for (long[] p : pieces) {
+            total += p[0];
+        }
+        events.add(new Event.OrderAccepted(ts, mine, ME, instrument, Order.Side.BUY, Order.Type.MARKET, 0, total, null));
+        for (long[] p : pieces) {
+            long theirs = nextId++;
+            events.add(new Event.OrderAccepted(ts, theirs, MM, instrument, Order.Side.SELL, Order.Type.LIMIT, p[1], p[0], null));
+            events.add(new Event.TradeExecuted(ts, nextId++, instrument, mine, theirs, ME, MM, p[1], p[0], Order.Side.BUY,
+                    p[2], 0, 0));
+        }
+        return mine;
+    }
+
+    @Test
+    void b6NeverCountsThePiecesOfOneOrder() {
+        // playtest bot, 2026-12-10: one market buy filled in two lines; the fee in the cost made the second piece look
+        // like buying more at a loss. Averaging down is a new order placed while the position is at a loss.
+        buyInPieces(1_000, SILK, new long[][] {{10, 10_000, 100}, {10, 10_000, 100}, {5, 9_990, 50}});
+        stop(1_000, SILK, 25, 9_500);
+
+        assertEquals(List.of(), only(find(), B6_AVERAGING_DOWN));
+    }
+
+    @Test
+    void b6TwoOrdersPlacedWhileFlatAreNotAveragingDown() {
+        // review of #399: both bids placed with no holding; one sell fills A then B, A's fee alone would flag B
+        long a = nextId++;
+        long b = nextId++;
+        long theirs = nextId++;
+        events.add(new Event.OrderAccepted(1_000, a, ME, SILK, Order.Side.BUY, Order.Type.LIMIT, 10_000, 10, null));
+        events.add(new Event.OrderAccepted(1_000, b, ME, SILK, Order.Side.BUY, Order.Type.LIMIT, 9_990, 10, null));
+        events.add(new Event.OrderAccepted(1_000 + MIN, theirs, MM, SILK, Order.Side.SELL, Order.Type.MARKET, 0, 20, null));
+        events.add(new Event.TradeExecuted(1_000 + MIN, nextId++, SILK, a, theirs, ME, MM, 10_000, 10, Order.Side.SELL, 100, 0, 0));
+        events.add(new Event.TradeExecuted(1_000 + MIN, nextId++, SILK, b, theirs, ME, MM, 9_990, 10, Order.Side.SELL, 100, 0, 0));
+        stop(1_000 + MIN, SILK, 20, 9_500);
+
+        assertEquals(List.of(), only(find(), B6_AVERAGING_DOWN));
+    }
+
+    @Test
+    void b6AnOrderInPiecesAddedToALosingPositionIsFoundOnce() {
+        buy(1_000, SILK, 10, 10_000);
+        buyInPieces(1_000 + MIN, SILK, new long[][] {{5, 9_000, 0}, {5, 9_010, 0}});
+        stop(1_000 + MIN, SILK, 20, 8_500);
+
+        List<Mistake> b6 = only(find(), B6_AVERAGING_DOWN);
+        assertEquals(1, b6.size(), b6.toString());
+        assertEquals(1_000 + MIN, b6.get(0).at());
+        assertEquals("price=9000 avgCost=10000 held=10 added=5", b6.get(0).detail(), "the position before the order");
+    }
+
     @Test
     void b7APositionWithoutAStopAtTheEndOfTheSession() {
         buy(1_000, SILK, 10, 10_000);
