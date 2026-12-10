@@ -33,7 +33,9 @@ test, an accepted ADR, or the look of `game3d` — see `PROTECTED`, `VISUAL`, `A
 The toolchain comes from the repository itself. `.claude/settings.json` runs `scripts/cloud/setup-env.sh` as a
 SessionStart hook in every cloud session (it does nothing locally): JDK 25 from download.oracle.com (fallback:
 Ubuntu's package), Node 24 from the npm registry (fallback: nodejs.org), Godot from GitHub (optional) — all on the
-default allowlist of environment `Default` (Limited, package managers allowed). Each prompt calls the script again as
+default allowlist of environment `Default` (Limited, package managers allowed); also Xvfb and Mesa's software Vulkan
+from Ubuntu's archive, so an agent can take and look at pictures of `game3d` (`make render-cloud`, `game3d/README.md`;
+the Mac stays the reference for its look). Each prompt calls the script again as
 its first step; on a VM where it already ran it takes about a second. Log: `/tmp/setup-env.log`.
 
 The only cost is time: without a cached setup script each new session downloads the JDK again (about a minute).

@@ -58,6 +58,33 @@ jobs:
       - run: make test-game
       - run: make test-game3d
 
+  # Pictures without a GPU (game3d/tools/render_cloud.sh: Xvfb + Mesa lavapipe, as in cloud sessions): the harbour's
+  # fixed views as an artifact to look at, and a check that the windowed game still starts and draws on Linux. For
+  # layout only — never compared with the Mac goldens. Not a gate: a broken mirror must not stop a merge.
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot 4.7.2, Xvfb and Mesa lavapipe
+        run: |
+          curl -fsSL --retry 3 -o /tmp/godot.zip \
+            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          sudo install -m 0755 /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+          sudo apt-get update -qq
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            $(sed -n 's/^RENDER_PKGS="\(.*\)"$/\1/p' scripts/cloud/setup-env.sh)
+      - run: make render-cloud ARGS="--views=$PWD/build/render --only=harbour" && ls build/render/*.png
+      - name: Harbour views
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-harbour
+          path: build/render/
+          retention-days: 7
+
   # The scripted playtest (game3d/scripts/playtest.gd): a bot plays the whole game day — Mara, the hall, a voyage
   # to Silk Reach and back, the chronicle — and each refusal of the day loop, against a fresh exchange on 8091 with an
   # in-memory journal. Headless: no screenshots here (`make playtest` on a desktop takes them). PR #380's «the ship
