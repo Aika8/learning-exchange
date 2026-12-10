@@ -1238,6 +1238,14 @@ Build and CI
   appear only for regimes with orders, ordered by name. Not taken: entries only (filled BUYs, as `TradingMistakes`
   does) — the field guide's A5 is about risk planned per trade, not only fills. Решено без Айки — отменяется так:
   add a filter on `Event.OrderAccepted` in `RiskByRegime.of` and adjust its test.
+- LE-319, mistake texts in the mobile app: the `mistakes.*` lines in `clients/mobile/src/i18n/{ru,en}.json` are
+  copy from the field guide table (docs/teaching/field-guide-lessons.md, table B), Aika approved the ideas; the
+  numbers come from the server's `detail`. Choices: money through the screen's formatter passed in (module stays
+  import-free); a `loss` is shown as its size (the server sends the negative realised P&L); B10 minutes are rounded
+  up, at least 1; B7 names the units without an exit (held − covered); a known code whose `detail` lacks a number its
+  sentence needs falls back to `mistakes.OTHER` like an unknown code, instead of showing a raw `{{placeholder}}`;
+  B2 says «дн.» / "d" to avoid plural families. Not taken: wording on the screen side, raw detail text. Решено без
+  Айки — отменяется так: edit the keys under `mistakes` in both json files (the test only checks placeholders match).
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
