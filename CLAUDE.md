@@ -34,6 +34,8 @@ Start with `intent/02-platform.md`, `docs/adr/README.md`, `docs/lore/world-bible
   never touch Aika's 8080. Whatever server or long-running process you start, you stop before you finish
   (`make stop PORT=8091`); check with `make ps` that nothing of yours is left.
 - Each client: its folder's README.
+- Godot MCP (`.mcp.json`): attach mode with `game3d/tools/agent_game.sh` on your own exchange port and your own
+  worktree only, never always-on-top, never a game that talks to 8080 (`game3d/README.md`, «Agents: Godot MCP»).
 
 ## Don'ts
 - No real money, credentials, KYC, or real bank/brand look (not BCC, not Kaspi).

@@ -8603,3 +8603,158 @@ Add one example per case: a coupon paid on a held bond leaves a later single rul
 Why: `TradingMistakes.java:408` and `RiskByRegime.java:77` — the same median rule is written twice (LE-311 could not edit TradingMistakes); one rule in one place, so the two reviews cannot drift apart; found by LE-311, reviewer, 2026-12-10
 
 Move the private `median` of `TradingMistakes` to one package-private helper in `application.review` (e.g. `Stats.lowerMedian(List<Long>)`) and call it from both classes. Behaviour stays the same; the existing tests of both classes stay as they are.
+
+### AUTO-20261210-4 — Session review: one buy order filled at several prices is not «averaging down»
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/review/TradingMistakes.java`, `backend/application/src/test/java/application/review/TradingMistakesOneOrderTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.review.TradingMistakesOneOrderTest' --tests 'application.review.TradingMistakesTest'`
+- expect: green; the new test fails before the fix: one BUY order that fills in two or three trades at rising or equal prices (with a fee) on an empty holding gives no `B6_AVERAGING_DOWN`; a second BUY order below the cost of the first still gives exactly one B6, as in `b6AddingToALosingPosition`
+- source: docs/backlog/proposals/2026-12-10-user.md#1
+- added: 2026-12-10
+- priority: bug
+
+Why: on 8091 today a fresh account bought `{"instrument":"SILK-SPARK","side":"BUY","type":"MARKET","qty":3}` once — its only buy. `GET /session-review` listed `{"code":"B6_AVERAGING_DOWN","detail":"price=10010 avgCost=10018 held=2 added=1"}`. In `TradingMistakes.java:252-256` B6 is judged per fill: after the order's first fills the holding's cost includes their fee, so the next fill of the *same* order at about the same price is "worth less than it cost" and counts as adding to a loser. The game shows it as `REV_B6_AVERAGING_DOWN` / `CHC_B6_AVERAGING_DOWN` («Усреднение вниз: SILK докуплен в минусе»). A newcomer is told their first purchase was a mistake
+
+Read `TradingMistakes.java` (class comment: "an entry is an own BUY order that got at least one fill") and
+`TradingMistakesTest.java` (its `buy(...)` helper). Fix: B6 compares a buy order with the holding **as it stood
+before that order's first fill** — remember, per instrument, the order id (`l.refId()`) of the current buy and the
+`{qty, cost}` snapshot taken when a new buy order's first fill arrives; fills of the same order never count as adding
+to it. Keep the existing `averagedDown` once-per-order rule and everything else. New test file with its own helper
+that writes one `OrderAccepted` and several `TradeExecuted` for the same buy order id (with a non-zero buyer fee), and
+the two cases in `expect`. Do not change `TradingMistakesTest.java`. One line in `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+### AUTO-20261210-5 — Web and mobile: «no opposite orders» also covers a book that is too thin for the size
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/mobile/test/thin-book-words.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/thin-book-words.test.mjs && npm test`
+- expect: green; the new test reads the four files: `errors.NO_LIQUIDITY` is the same on web and mobile in each language; ru contains «объём» and «лимитн» and none of «встречных», «ни одной»; en contains "size" and "limit" and none of "opposite", "Nobody"
+- source: docs/backlog/proposals/2026-12-10-user.md#2
+- added: 2026-12-10
+
+Why: on 8091 a ×4 long of 5 000 AMBER (`POST /margin/positions`) was refused with `NO_LIQUIDITY` while the AMBER book had asks at 499.58, 499.71, 499.82, … — fewer than 5 000 units in all. `Exchange.java` (OpenMargin) refuses when `depth(...) < qty`, so the code also means "not enough for this size". Both clients print «Нет встречных заявок» / "No opposite orders" (`errors.NO_LIQUIDITY`), and the queued AUTO-20261201-15 rewrites it as «нет ни одной заявки» — false in this case: I can see the orders in the book. The web margin form (`clients/web/src/components/Margin.tsx`) lets me type any quantity
+
+Set `errors.NO_LIQUIDITY` on both clients to: ru «На другой стороне стакана сейчас не хватает заявок на такой объём —
+сделка не может пройти целиком. Можно уменьшить объём или поставить лимитную заявку: она подождёт в стакане.» en
+«There are not enough orders on the other side of the order book for this size right now, so the trade cannot go
+through in full. You can make the size smaller, or place a limit order: it waits in the book.» This keeps the test
+of AUTO-20261201-15 green (it asks for «лимитн» / "limit" and no «встречных» / "opposite"); whichever lands last,
+this text is the one to keep. Log it in `DECISIONS.md` as "copy draft, Aika reviews". No other keys.
+
+### AUTO-20261210-6 — Game: Mara's approval says the Anchor is only written in the plan, and gets placed in the hall
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tests/unit/test_mara_approved_words.gd`
+- verify: `make test-game3d`
+- expect: green; the new test reads `strings.csv`: `MARA_APPROVED` keeps exactly two `%s` in ru and en, ru contains «зал» and «записан», en contains "hall" and "written"
+- source: docs/backlog/proposals/2026-12-10-user.md#3
+- added: 2026-12-10
+
+Why: walking the first day: Mara asks «где бросишь Якорь?» (`TALK_MARA_FIRST_1`), I give her a stop in the plan and she answers `MARA_APPROVED`, e.g. «Мара: «SILK-SPARK, Якорь на 95.00. Иди на Биржу.»». As a newcomer I think the Anchor is now set. Then the goal says `GOAL_SET_ANCHOR` «Поставь Якорь (стоп-лосс) … в зале Биржи», and leaving without it gives `FLOW_NEED_ANCHOR` «Груз без Якоря — Мара не выпустит в море» — but I told her my Anchor. In code the plan's stop is only a number; the real stop-limit is sent later by `Game.drop_anchor` (`game3d/scripts/game.gd`). Nothing says there are two steps
+
+Change only the row `MARA_APPROVED`: ru «Мара: «%s, Якорь на %s — пока он только записан в плане. Иди на Биржу: в зале
+купишь груз и там же бросишь Якорь (поставишь стоп-лосс).»» en «Mara: «%s, Anchor at %s — so far it is only written
+in the plan. Go to the Exchange: in the hall you buy the cargo and drop the Anchor there too (place the
+stop-loss).»» The two `%s` stay in the same order (`harbour.gd:836`). Do not touch `GOAL_SET_ANCHOR` or
+`FLOW_NEED_ANCHOR` (a queued task rewrites them). New GUT test in the style of `game3d/tests/unit/test_goal_texts.gd`.
+Log the copy in `DECISIONS.md` as "copy draft, Aika reviews".
+
+### AUTO-20261210-7 — Glossary: «Диверсификация» gets an entry (lore name decided without Aika)
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryHasDiversificationTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryHasDiversificationTest' --tests 'app.GlossaryHasToolTermsTest' --tests 'app.AssistantGlossaryContractTest'`
+- expect: green; the new test finds id `diversification` with all six strings non-blank, real ru «Диверсификация», en "Diversification"
+- source: docs/backlog/proposals/2026-12-10-user.md#4
+- added: 2026-12-10
+
+Why: the index island's merchant says «корзина держит всех. Это диверсификация.» / «That is diversification.» (`game3d/i18n/talk.csv`, `TALK_INDEX_EXCHANGE_3`), and the mobile app has the achievement «Три гавани — Сделки по трём разным инструментам» (`achievements.DIVERSIFIED_3`, `clients/mobile/src/i18n/ru.json`). `docs/lore/glossary.yaml` has `index-fund` but no `diversification`, so the «Словарь» and the assistant cannot explain the word the island teaches. решено без Айки: the lore name; options (a) «Корзина, а не остров» / "the basket, not one island" (the island's own picture), (b) «Три гавани» (the achievement's title), (c) no lore name; chosen (a) because it is the picture the talk already draws and collides with no other name; undo by deleting the entry
+
+Add after `index-fund`, in the same style (definitions say what it is, never what to do, no «ты»):
+- `id: diversification`; real ru «Диверсификация» / en "Diversification"; lore ru «Корзина, а не остров» / en "the
+  basket, not one island"; definition ru «Деньги разложены по многим бумагам: падение одной меньше бьёт по целому;
+  от падения всего рынка это не защищает.» en «Money spread over many securities, so one fall hurts the whole less;
+  it does not protect from a fall of the whole market.»
+New test in the style of `GlossaryHasToolTermsTest.java` (do not edit that file). Log the lore name in `DECISIONS.md`
+as a draft.
+
+### AUTO-20261210-8 — Index island: the father says what TER is and what the «quarter» is of; the lady says what she waits for
+- status: todo
+- size: S
+- paths: `game3d/i18n/talk.csv`, `game3d/tests/unit/test_index_talk_terms.gd`
+- verify: `make test-game3d`
+- expect: green; the new test fails before the fix: ru `TALK_INDEX_FATHER_1` contains «в год», en contains "a year"; ru `TALK_INDEX_FATHER_3` contains «итоговой суммы» and no «того, что выросло», en contains "final sum" and no "what has grown"; ru `TALK_INDEX_LADY_1` contains «пенси», en contains "retire"
+- source: docs/backlog/proposals/2026-12-10-user.md#5
+- added: 2026-12-10
+
+Why: (1) `TALK_INDEX_FATHER_1` «Фонд берёт за ведение совсем немного. Это комиссия фонда — TER.» — «TER» is three Latin letters with nothing to say it is a share taken every year (the glossary `fund-ter` says it; the talk does not). (2) `TALK_INDEX_FATHER_3` «За тридцать лет лишний процент в год съедает около четверти того, что выросло» / «about a quarter of what has grown». At 5–8% a year for 30 years one extra percent takes 24–25% of the final sum but 27–33% of the growth alone (1 − (1.06/1.07)^30 ≈ 0.245; growth 6.61 → 4.74 ≈ −28%), so «a quarter» is right only of the whole sum. (3) `TALK_INDEX_LADY_1` «Мне тридцать, и ждать ещё тридцать.» — wait for what? As a newcomer I did not know she means retirement
+
+Change only these rows (ru / en):
+- `TALK_INDEX_FATHER_1`: «Фонд берёт за ведение совсем немного — каждый год малую долю от корзины. Это комиссия
+  фонда, TER.» / «The fund takes very little for its keeping — a small share of the basket a year. That is the fund's
+  fee, the TER.»
+- `TALK_INDEX_FATHER_3`: «За тридцать лет лишний процент в год съедает около четверти итоговой суммы. Я считал — для
+  неё.» / «Over thirty years one extra percent a year eats about a quarter of the final sum. I did the sum, for her.»
+- `TALK_INDEX_LADY_1`: «Мне тридцать, и до пенсии ждать ещё тридцать лет. Самое трудное здесь — скука.» / «I am
+  thirty, with thirty more years to wait until I retire. The hardest thing here is boredom.»
+Do not touch `talks.json`, `TALK_INDEX_GRANDPA_3` (queued elsewhere) or other rows. New GUT test reads `talk.csv`
+(name it as above, not `test_index_words.gd`, which a queued task creates). Log the copy in `DECISIONS.md` as
+"copy draft, Aika reviews".
+
+### AUTO-20261210-9 — Web and mobile: «leverage not allowed» says when the instrument has leverage, but not this much
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/mobile/test/leverage-refusal-words.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/leverage-refusal-words.test.mjs && npm test`
+- expect: green; the new test reads the four files: `errors.LEVERAGE_NOT_ALLOWED` is the same on web and mobile in each language; ru contains «такое плечо» and «максимум», en contains "this leverage" and "maximum"
+- source: docs/backlog/proposals/2026-12-10-user.md#6
+- added: 2026-12-10
+
+Why: on 8091 `POST /margin/positions` with leverage 10 on AMBER-SPARK (its `maxLeverage` is 4) and with leverage 2 on SILK-SPARK (a stock, no leverage) both return `LEVERAGE_NOT_ALLOWED`; `Exchange.java` gives that one code for "no leverage here" and for "more than the maximum". Mobile says «Плечо для этого инструмента недоступно», web «Для этого инструмента плечо недоступно» (two different wordings of the same key), en "Leverage is not allowed for this instrument" — for AMBER that is false: leverage up to ×4 is allowed there, and a newcomer gives up on it
+
+Set `errors.LEVERAGE_NOT_ALLOWED` on both clients to: ru «Такое плечо здесь недоступно: у акций плеча нет, у валют —
+не больше максимума, указанного у инструмента.» en «This leverage is not available here: shares have no leverage,
+currencies allow up to the maximum shown for the instrument.» (`GET /instruments` gives `maxLeverage`; the web margin
+form already offers ×1…×max.) Log in `DECISIONS.md` as "copy draft, Aika reviews". No other keys.
+
+### AUTO-20261210-10 — Stop the advice guard flagging praise of the player's own "investment plan"
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/AdviceGuard.java`, `backend/application/src/test/java/application/assistant/AdviceGuardApprovalTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; a new case "That is a good investment plan." / «Хороший инвестиционный план, капитан.» is not flagged (it failed before the fix), and every existing AdviceGuardApprovalTest case still holds
+- source: issue#402#1
+- added: 2026-12-10
+
+Why: `AdviceGuard.java:22,26`: `(good|…)\s+investments?\b` matches "good investment plan", and `(хорош|…)\w*\s+(инвестици…)\w*` matches «хороший инвестиционный план». That is praise of the player's own written plan, which the LE-313 line in `DECISIONS.md` says is not advice. The effect is a needless fallback to the template answer (safe, but a false positive). Found by LE-313, reviewer, 2026-12-10
+
+Narrow the two A7 patterns so a following "plan"/«план» (and ru adjective forms such as «инвестиционный») do not count as a claim about an instrument, for example with a negative lookahead `(?!\s+plan)` and by requiring the noun stem «инвестици[яиюей]» instead of any `\w*`. Add the two sentences above as negative cases.
+
+### AUTO-20261210-11 — Let the assistant find a term by the abbreviation in its brackets
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/assistant/CatalogueGlossary.java`, `backend/app/src/test/java/app/assistant/CatalogueGlossaryTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.assistant.CatalogueGlossaryTest' --tests 'app.AssistantGlossaryContractTest'`
+- expect: green; a new test where `find("fomo", "ru")` returns the `fomo` term and `find("ипн", "ru")` returns `income-tax`. That test failed before the fix.
+- source: issue#406#1
+- added: 2026-12-10
+- priority: bug
+
+Why: `backend/app/src/main/java/app/assistant/CatalogueGlossary.java:34` — a name like «Страх упустить (FOMO)» or «Налог на доход (ИПН 10%)» is keyed whole and without its bracket, never by the bracket's content. So «что такое FOMO?» answers "I don't know that word yet", even though the term is in the glossary. Found by LE-315, reviewer, 2026-12-10.
+
+In `CatalogueGlossary`, also key each name by the text inside its brackets, using `putIfAbsent` so no existing key changes. Skip that bracket key when it is only digits or a percentage. Pin it with a test over the real `docs/lore/glossary.yaml`.
+
+### AUTO-20261210-12 — Stop tracking jqwik's failure database in git
+- status: todo
+- size: S
+- paths: `.gitignore`, `backend/application/.jqwik-database`, `backend/engine/.jqwik-database`
+- verify: `git ls-files | grep jqwik-database; git check-ignore backend/application/.jqwik-database`
+- expect: `git ls-files` lists no `.jqwik-database`; `git check-ignore` prints the path
+- source: issue#407#1
+- added: 2026-12-10
+
+Why: `backend/application/.jqwik-database` — jqwik rewrites this file after any failing property run (4 → 602 bytes seen), so a red local run leaves a dirty tracked file and stored failing seeds can be committed by accident and replayed on others' runs; found by LE-317, reviewer, 2026-12-10
+
+Add `.jqwik-database` to `.gitignore` and `git rm --cached` both tracked copies. (Alternatively set `database = ` off in a `junit-platform.properties` for jqwik.) No test changes.
