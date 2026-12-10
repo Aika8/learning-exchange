@@ -1210,6 +1210,13 @@ Build and CI
   positive quantities with a known price count. Решено без Айки — отменяется так: change `ONE_BET_BPS`, or replace
   the company key with a sector once `docs/lore/catalogue.yaml` has one.
 
+- LE-312: `Evidence.MIN_CASES` = 20. The Java code had no such number; the 20 lives only in the game3d chronicler
+  (`traded.size() < 20` → CHR_FEW_TRADES), which a backend module cannot import, so it is repeated here with a pointer
+  back. The downgrade of TESTED_WORKS / TESTED_NO_EDGE to CANDIDATE happens in the record's compact constructor, so
+  `new Claim(…)` and `Claim.of(…)` both honour it (the cases count is kept); negative cases throw. Glossary ids are
+  `evidence-` + the label name in kebab case. Решено без Айки — отменяется так: change `MIN_CASES`, or move the
+  downgrade into `Claim.of` only if an undowngraded claim is ever wanted.
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
