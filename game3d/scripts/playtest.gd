@@ -134,7 +134,9 @@ func _refusal_paths() -> Array[Array]:
 	return [
 		["menu-login", _login.bind("playtest-refusals")],
 		["mara-before-provisions", _mara_too_early],
+		["chronicler-in-the-morning", _chronicler_early],
 		["buy-provisions", _provisions],
+		["hall-before-the-plan", _hall_too_early],
 		["plan-with-mara", _mara],
 		["wheel-before-the-hall", _refused_at_wheel.bind("FLOW_PLAN_EXCHANGE_FIRST", _id(Goals.Id.FIRST_ORDER))],
 		["enter-hall", _enter_hall],
@@ -226,6 +228,37 @@ func _mara_too_early() -> void:
 	_must(not (h.call("plan_panel") as PlanPanel).visible, "and no plan opens")
 	await _refusal_names_a_reachable_goal(h, _refusals[-1] if not _refusals.is_empty() else "FLOW_NEED_PROVISIONS")
 	await _expect(h, GameFlow.State.PORT, _id(Goals.Id.BUY_PROVISIONS))
+
+
+## The Chronicler before any trade: walk up and read what E would do, without pressing it (pressing ends the day).
+func _chronicler_early() -> void:
+	var h := await _harbour()
+	if h == null or not await _walk(h, "chronicler"):
+		return
+	if Game.flow.can(GameFlow.State.CHRONICLE, Game.ctx()):
+		_finding("before any trade E at the Chronicler opens the evening chronicle and ends the day (PORT → CHRONICLE has no guard), so his «chronicler_day» talk (come back in the evening) is never reached")
+	await _expect(h, GameFlow.State.PORT, _id(Goals.Id.BUY_PROVISIONS))
+
+
+## The hall before Mara approved: it opens, but the day stays in PORT, the ticket and the Anchor cannot be used, and
+## the HUD names Mara; Back returns to the harbour.
+func _hall_too_early() -> void:
+	var h := await _harbour()
+	if h == null or not await _walk(h, "exchange"):
+		return
+	await _press(KEY_E)
+	var hall := await _scene("hall")
+	if hall == null:
+		return
+	await _close_cards(hall)
+	_must((_named(hall, "Submit") as Button).disabled, "the order ticket cannot be sent without a plan")
+	_must((_named(hall, "Anchor") as Button).disabled, "the Anchor cannot be dropped without a plan")
+	await _expect(hall, GameFlow.State.PORT, _id(Goals.Id.PLAN_WITH_MARA))
+	if not await _click(_named(hall, "Back"), "Back to the harbour"):
+		return
+	h = await _scene("harbour")
+	if h != null:
+		await _expect(h, GameFlow.State.PORT, _id(Goals.Id.PLAN_WITH_MARA))
 
 
 func _enter_hall() -> void:
@@ -361,13 +394,12 @@ func _voyage(to: String) -> void:
 			_helm(Vector3.ZERO)
 			storm_seen = storm_seen or Game.facts().storms > 0
 			await _press(KEY_ENTER)
-			continue
-		if str(v.get("_at")) == to:
+		elif str(v.get("_at")) == to:
 			_helm(Vector3.ZERO)
 			await _press(KEY_E)
-			continue
-		_helm(Ports.steer(v.get("model") as FlightModel, to))
-		await get_tree().physics_frame
+		else:
+			_helm(Ports.steer(v.get("model") as FlightModel, to))
+			await get_tree().physics_frame
 		frames += 1
 	_helm(Vector3.ZERO)
 	_note("flown %.0f m in %.1f game s%s" % [(v.get("model") as FlightModel).flown, frames / float(Engine.physics_ticks_per_second),
@@ -379,6 +411,8 @@ func _voyage(to: String) -> void:
 	_must(Game.island == to, "the ship lies at %s (Game.island = %s)" % [to, Game.island])
 	await _close_cards(v)
 	await _shot("moored-" + to)
+	await _expect(v, GameFlow.State.SAILING, _id(Goals.Id.SAIL_OR_STAY))
+	await _balances_match()
 
 
 func _ashore(at: String) -> void:
@@ -446,6 +480,10 @@ func _next_day() -> void:
 	_must(Game.daylog.day == 2, "a new day begins (day %d)" % Game.daylog.day)
 	await _settle_in(h)
 	await _expect(h, GameFlow.State.PORT, _id(Goals.Id.PLAN_WITH_MARA))
+	var me := await _me()
+	_must(Game.facts().voyages.is_empty(), "the new day's log starts without voyages")
+	_must(int(Game.daylog.events[0]["data"].get("capital", -1)) == _held(me, "SPARK") - Lessons.cushion(Game.MONTHLY_COSTS),
+		"the new day's capital %d = the exchange's SPARK %d minus the provisions" % [int(Game.daylog.events[0]["data"].get("capital", -1)), _held(me, "SPARK")])
 
 
 # ---------------------------------------------------------------- checks
@@ -460,8 +498,17 @@ func _expect(scene: Node, state: int, goal: String) -> void:
 	await get_tree().process_frame
 	_must(hud.goal_text() == tr("GOAL_NEXT") % tr(g["hint_key"]), "the HUD shows the goal «%s» (shows «%s»)" % [tr(g["hint_key"]), hud.goal_text()])
 	_note("goal %s @ %s" % [g["id"], g["place"]])
-	if scene.scene_file_path.ends_with("harbour.tscn"):
+	var path := scene.scene_file_path
+	if path.ends_with("harbour.tscn"):
 		_goal_reachable(scene, g)
+	elif path.ends_with("hall.tscn"):  # the hall is the Exchange; every other place is through its Back door
+		_must(g["place"] == "exchange" or _visible(_named(scene, "Back")), "from the hall the goal's place «%s» is reachable (Back)" % g["place"])
+	elif path.ends_with("voyage.tscn"):  # at sea the goal is the ship's: mooring, or ashore once moored
+		_must(g["place"] == "ship", "at sea the goal is at the ship (got «%s»)" % g["place"])
+		if bool(scene.call("arrived")):
+			_must(_visible(_button(scene, "VOYAGE_ASHORE")), "moored: the way ashore is shown")
+	elif path.ends_with("chronicle.tscn"):
+		_must(_visible(_button(scene, "CHRONICLE_NEXT_DAY")), "the chronicle shows the way to the next day")
 
 
 ## A goal's place is a spot of Spark Harbour. On this island it must be walkable; on another one the ship must be.
@@ -508,12 +555,21 @@ func _balances_shown(hall: Node) -> void:
 
 ## What the game holds as facts agrees with the exchange: SILK bought today = the voyages' quantity.
 func _balances_match() -> void:
-	var me := await _me()
-	var start_silk := _start_silk
-	var held := 0
-	for v: Dictionary in Game.facts().voyages:
-		held += int(v["qty"])
-	_must(_held(me, "SILK") - start_silk == held, "the voyages hold %d SILK, the exchange %d more than at the start" % [held, _held(me, "SILK") - start_silk])
+	# A fired Anchor shows on /me at once and in the day log at the game's next sync: give it a few seconds.
+	var gap := [0, 0]
+	var agree := func() -> bool:
+		var held := 0
+		for v: Dictionary in Game.facts().voyages:
+			held += int(v["qty"])
+		gap[0] = held
+		return held == gap[1] - _start_silk
+	var end := Time.get_ticks_msec() + 8000
+	while true:
+		gap[1] = _held(await _me(), "SILK")
+		if agree.call() or Time.get_ticks_msec() > end:
+			break
+		await get_tree().create_timer(0.5, true, false, true).timeout
+	_must(agree.call(), "the voyages hold %d SILK, the exchange %d more than at the start" % [gap[0], gap[1] - _start_silk])
 
 
 ## A goal's id as Goals names it (an enum, not a literal: test_i18n reads quoted "PLAN_…" as translation keys).
@@ -784,6 +840,10 @@ func _button(root: Node, key: String) -> Button:
 	return _find(root, func(n: Node) -> bool: return n is Button and (n as Button).text == key) as Button
 
 
+func _visible(c: Control) -> bool:
+	return c != null and c.is_visible_in_tree()
+
+
 func _label_text(scene: Node, key: String) -> String:
 	var ui: Variant = scene.get("_ui")
 	if ui is Dictionary and (ui as Dictionary).get(key) is Label:
@@ -797,13 +857,14 @@ func _do(step_name: String, body: Callable) -> bool:
 	_step = step_name
 	_problems = []
 	_notes = []
-	_errors.take()  # what happened between steps belongs to the step that follows; drop the engine's start-up
+	for e: String in _errors.take():  # what happened before this step (start-up, the last screenshot) counts here
+		_problems.append("error before the step: " + e)
 	var t0 := Time.get_ticks_msec()
 	await body.call()
-	for e: String in _errors.take():
-		_problems.append("error: " + e)
 	var n := _steps.size() + 1
 	var shot := await _shot("%02d-%s" % [n, step_name])
+	for e: String in _errors.take():
+		_problems.append("error: " + e)
 	var ok := _problems.is_empty()
 	var rec := {"n": n, "step": step_name, "ok": ok, "state": GameFlow.name_of(Game.flow.state), "goal": Game.goal()["id"],
 		"island": Game.island, "ms": Time.get_ticks_msec() - t0, "notes": _notes, "problems": _problems, "screenshot": shot}
@@ -860,6 +921,9 @@ func _write() -> void:
 
 func _finish(ok: bool) -> void:
 	_helm(Vector3.ZERO)
+	for e: String in _errors.take():  # after the last step
+		_log("ERROR after the last step: " + e)
+		ok = false
 	for f: String in _findings:
 		_log("FINDING " + f)
 	_log("%s: %s — %d steps in %.1f s" % ["PLAYTEST PASSED" if ok else "PLAYTEST FAILED", _scenario(), _steps.size(),
