@@ -1372,3 +1372,10 @@ Build and CI
   in-memory journal and economy seed 42 per run. The bots trade on wall-clock time, so prices and fill sizes can
   differ between runs; no check depends on them. A failure is a failure: no retries.
 - CI runs both headless (job `playtest`, no screenshots); a desktop run takes a screenshot per step.
+
+## game3d — palette exceptions (look check, docs/design/look-check.md)
+A colour a costume role or an island paints with that is not on its sheets' palette (data/look/sheets.json) is an
+exception only when it is written here, one per line, read by `tests/unit/test_look_palette.gd`:
+`- palette exception: <role or island:<id>> #<hex> — why (and who agreed)`; it also covers the shades within ΔE 4 of
+that colour (island grass and rock are one colour jittered into many). Nothing is excepted yet; what the check
+flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (follow-ups, not exceptions).
