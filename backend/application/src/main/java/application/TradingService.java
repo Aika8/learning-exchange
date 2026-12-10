@@ -143,6 +143,16 @@ public interface TradingService {
 
     List<application.economy.EconomyViews.Fund> funds();
 
+    /**
+     * Checks before an entry (idea A6, LE-302): red and yellow reasons not to enter now, built from the day candles,
+     * the book's best bid/ask and the next scheduled report. Read-only. An empty list: no known reason not to — not
+     * approval (A7).
+     */
+    EntryChecksResult entryChecks(String instrument);
+
+    /** {@code failed} as {@link application.review.EntryChecks#check} returns it, at simulation time {@code at}. */
+    record EntryChecksResult(String instrument, long at, List<application.review.EntryChecks.Failed> failed) {}
+
     /** The savings deposit on offer: annual rate, and how long a bank day is in simulation time. */
     record SavingsProduct(String asset, long rateBps, long dayMillis) {}
 
