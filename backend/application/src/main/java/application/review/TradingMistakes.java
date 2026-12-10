@@ -250,7 +250,9 @@ public final class TradingMistakes {
                         long[] p = position.computeIfAbsent(l.instrument(), x -> new long[2]);
                         if (l.side() == Order.Side.BUY) {
                             // B6: the holding is worth less at this price than it cost (fees included), and it grows.
-                            if (p[0] > 0 && l.price() * p[0] < p[1] && inSession(l.ts(), from, to) && averagedDown.add(l.refId())) {
+                            // A fill of an order a conditional generated still moves the position, but is not judged (LE-318).
+                            if (p[0] > 0 && l.price() * p[0] < p[1] && inSession(l.ts(), from, to)
+                                    && !generated.contains(l.refId()) && averagedDown.add(l.refId())) {
                                 out.add(new Mistake(Code.B6_AVERAGING_DOWN, l.instrument(), l.ts(), "price=" + l.price()
                                         + " avgCost=" + p[1] / p[0] + " held=" + p[0] + " added=" + l.qty()));
                             }

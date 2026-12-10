@@ -1230,6 +1230,15 @@ Build and CI
   rounded toward zero; a trade without a mid adds notional but no spread. The session's figure is spread paid over the
   absolute realised result, null when it is 0. It only measures; whether bots quote wider at dawn is Aika's question.
   Решено без Айки — отменяется так: change `SpreadByTime.quarterOf` (e.g. to the trading hours of a schedule).
+- LE-318: B6 (averaging down) fired for a fill of an order a conditional generated, against `TradingMistakes`'
+  own doc comment ("only the person's own spot orders count … not orders a conditional generated"); B2/B8/B10 already
+  skipped such orders. Fixed: the fill still moves the held position (so the average cost stays right), but is not
+  judged as B6 (`TradingMistakesEdgeTest.anOrderAConditionalGeneratedIsNotAnEntryNoB2B6B8OrB10`). Where the doc
+  comment is silent the behaviour was kept and named in the tests: windows and thresholds are inclusive (B2 at
+  exactly two bank days, B8 at exactly `MIN_EARLIER_ORDERS` and 2× the median, B10 at exactly the window); a
+  self-trade is an entry and a sale, and with fees its sale is a loss of the fees that starts the B10/B8 window; an
+  entry on top of a position held from before the session makes B7 count the whole position.
+  Решено без Айки — отменяется так: drop `!generated.contains(l.refId())` from the B6 condition in `TradingMistakes`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
