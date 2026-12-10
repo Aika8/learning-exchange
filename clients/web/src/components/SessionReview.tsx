@@ -3,6 +3,7 @@ import type { ReviewGroup } from '../api/client';
 import { useSessionReview } from '../hooks';
 import { formatMinor } from '../money';
 import { rText } from '../m2c';
+import { groupMistakes, mistakeKey } from '../mistakes';
 import { useTime } from './M2bPanels';
 
 const SCALE = 2; // review money is in the quote currency (SPARK)
@@ -13,6 +14,7 @@ export function SessionReview() {
   const r = useSessionReview().data;
   const money = (v: number) => formatMinor(v, SCALE, i18n.language);
   if (!r) return null;
+  const mistakes = groupMistakes(r.mistakes ?? []);
 
   const groups = (title: string, ns: 'mood' | 'marketState', list: ReviewGroup[], testId: string) => (
     <div>
@@ -81,6 +83,27 @@ export function SessionReview() {
         {groups(t('review.byMood'), 'mood', r.byMood, 'review-by-mood')}
         {groups(t('review.byMarket'), 'marketState', r.byMarketState, 'review-by-market')}
       </div>
+      <h3>{t('mistakes.title')}</h3>
+      <p className="hint">{t('mistakes.hint')}</p>
+      <table data-testid="review-mistakes">
+        <thead>
+          <tr>
+            <th>{t('mistakes.mistake')}</th><th>{t('mistakes.count')}</th>
+            <th>{t('mistakes.instruments')}</th><th>{t('mistakes.latest')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {mistakes.length === 0 && <tr><td colSpan={4}>{t('mistakes.empty')}</td></tr>}
+          {mistakes.map((m) => (
+            <tr key={m.code}>
+              <td>{t(mistakeKey(m.code))}</td>
+              <td>{m.count}</td>
+              <td>{m.instruments.join(', ')}</td>
+              <td>{time(m.latest)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
