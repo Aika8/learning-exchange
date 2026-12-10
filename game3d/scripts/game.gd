@@ -12,6 +12,7 @@ signal report_event(kind: String, data: Dictionary)  ## kind: CONSENSUS | NIGHT 
 signal facts_changed  ## a guard fact outside the day log changed (provisions, the plan, the Anchor): the goal may change
 
 const SAVE := "user://m3_day.json"
+const AGENT_SAVE := "user://agent_day.json"  ## an agent's MCP run: never reads or overwrites the player's day log
 const BASKET := "IDX-SPARK"  ## Бабушка Ветла's basket = the index fund
 const FORGE := "FORGE-SPARK"
 const MONTHLY_COSTS := 500000  ## 5 000.00 ✦ a month for the crew; provisions = 6 moons
@@ -47,7 +48,7 @@ var _syncing := false
 func _ready() -> void:
 	flow.changed.connect(func(_f: int, to: int) -> void: flow_changed.emit(to))
 	MarketStream.clock_received.connect(func(c: SimClock) -> void: clock = c)
-	if FileAccess.file_exists(SAVE) and not Session.active():
+	if FileAccess.file_exists(SAVE) and not Session.active() and not Session.agent():
 		daylog = DayLog.from_json(FileAccess.get_file_as_string(SAVE))
 
 
@@ -101,7 +102,7 @@ func pyramid_stage() -> int:
 
 
 func save() -> void:
-	var f := FileAccess.open(SAVE, FileAccess.WRITE)
+	var f := FileAccess.open(AGENT_SAVE if Session.agent() else SAVE, FileAccess.WRITE)
 	if f != null:
 		f.store_string(daylog.to_json())
 

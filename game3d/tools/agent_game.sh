@@ -52,10 +52,16 @@ start)
 	[ -d "$app" ] || app=/Applications/Godot.app
 	[ -d "$app" ] || { echo "agent_game: Godot.app not found (set GODOT_APP)" >&2; exit 2; }
 
-	# The bridge is read at startup only, so wait for run_project {attach: true} to inject it.
-	for _ in $(seq 1 600); do grep -q '^McpBridge=' "$HERE/project.godot" && break; sleep 0.1; done
-	grep -q '^McpBridge=' "$HERE/project.godot" \
-		|| { echo "agent_game: no McpBridge in project.godot after 60 s; call run_project with attach: true" >&2; exit 1; }
+	# The bridge is read at startup only, so wait for run_project {attach: true} to inject it. A bridge left by a
+	# hard-killed server has an old port and token baked in: only a script written in the last 30 s, or later, counts
+	# (run_project may inject a moment before this script starts).
+	mkdir -p "$STATE"; marker="$STATE/agent_game.start"; touch -t "$(date -v-30S +%Y%m%d%H%M.%S)" "$marker"
+	fresh_bridge() {
+		grep -q '^McpBridge=' "$HERE/project.godot" \
+			&& [ -n "$(find "$STATE/godot-runtime/bridge" -name '*.gd' -newer "$marker" 2>/dev/null | head -1)" ]
+	}
+	for _ in $(seq 1 600); do fresh_bridge && break; sleep 0.1; done
+	fresh_bridge || { echo "agent_game: no fresh McpBridge after 60 s; call run_project with attach: true" >&2; exit 1; }
 
 	w="${size%x*}"; h="${size#*x}"
 	# Bottom-right corner of the main screen's visible area, in points, origin top-left (Godot's --position).
@@ -63,11 +69,10 @@ start)
 		var f=s.frame, v=s.visibleFrame; [f.size.width,f.size.height,v.origin.x,v.origin.y,v.size.width,v.size.height].join(" ")')
 	x=$(( ${vx%.*} + ${vw%.*} - w - 8 )); y=$(( ${sh%.*} - ${vy%.*} - h - 8 ))
 
-	mkdir -p "$STATE"
 	front_before="$(front_pid)"
 	# -g: do not bring Godot forward; -n: a new instance even if Aika's game is open.
 	open -g -n -a "$app" --stdout "$LOG" --stderr "$LOG" --args \
-		--path "$HERE" --position "$x,$y" --resolution "$size" --max-fps "$fps" -- --server="http://localhost:$port"
+		--path "$HERE" --position "$x,$y" --resolution "$size" --max-fps "$fps" -- --agent --server="http://localhost:$port"
 	pid=""
 	for _ in $(seq 1 100); do
 		pid="$(pgrep -nf -- "--path $HERE --position" || true)"; [ -n "$pid" ] && break; sleep 0.1

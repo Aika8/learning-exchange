@@ -39,7 +39,8 @@ exchange on 8080):
 2. In one message: Bash `game3d/tools/agent_game.sh start --port 8093` (in the background) and
    `run_project {projectPath: "<your worktree>/game3d", attach: true}`. The script waits for the bridge the server
    injects into `project.godot`, then opens the game in a 640x360 window in the bottom-right corner, never on top,
-   capped at 30 fps, and hands the focus straight back (`--size`, `--fps`, `--front` to change).
+   capped at 30 fps, and hands the focus straight back (`--size`, `--fps`, `--front` to change). It passes `--agent`:
+   the game keeps its day log in `user://agent_day.json`, never Aika's `m3_day.json`.
 3. Look and play: `take_screenshot`, `get_ui_elements`, `simulate_input` (`click_element: "Start"` enters the harbour),
    `run_script`.
 4. Finish: `stop_project` (removes the bridge line from `project.godot`), `game3d/tools/agent_game.sh stop`,
