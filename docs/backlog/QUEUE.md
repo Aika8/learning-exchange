@@ -8590,3 +8590,16 @@ Add two examples to `ExitPlanTest`. (1) Another account gets a SILK deposit whil
 Why: `backend/application/src/main/java/application/review/ExitPlan.java:123-133` (LE-305). With all 17 tests green, three mutants survive. (1) `p.kind() == REDEMPTION` → `true`: a COUPON payout would shrink the holding and close the position, so a later stop becomes CHANGED. (2) The `Accounts.owner(p.holder()).equals(account)` check is removed: another person's redemption would close your position. (3) The deposit's `before <= 0` → `true`: a deposit onto a bought position would reset its entry to undated. The code is right today; a refactor could break it unnoticed. Found by LE-305, reviewer (dim=task round 5), 2026-12-10. Related: #369 (owner filters of the deposit and of sub-account redemptions).
 
 Add one example per case: a coupon paid on a held bond leaves a later single rule PLANNED; another person's redemption leaves your entry; a deposit onto a bought position does not change its class. Check that each fails with its condition removed.
+
+### AUTO-20261210-3 — Share one lower-median helper between TradingMistakes and RiskByRegime
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/review/TradingMistakes.java`, `backend/application/src/main/java/application/review/RiskByRegime.java`
+- verify: `./gradlew :backend:application:test --tests 'application.review.*'`
+- expect: green; the lower median (smaller middle value when the count is even) is written once and both classes call it
+- source: issue#391#1
+- added: 2026-12-10
+
+Why: `TradingMistakes.java:408` and `RiskByRegime.java:77` — the same median rule is written twice (LE-311 could not edit TradingMistakes); one rule in one place, so the two reviews cannot drift apart; found by LE-311, reviewer, 2026-12-10
+
+Move the private `median` of `TradingMistakes` to one package-private helper in `application.review` (e.g. `Stats.lowerMedian(List<Long>)`) and call it from both classes. Behaviour stays the same; the existing tests of both classes stay as they are.
