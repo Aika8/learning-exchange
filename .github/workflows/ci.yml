@@ -93,6 +93,7 @@ jobs:
       - name: Harbour views
         if: steps.render.outcome == 'success'
         continue-on-error: true
+        timeout-minutes: 2
         uses: actions/upload-artifact@v4
         with:
           name: render-harbour
