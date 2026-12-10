@@ -58,11 +58,26 @@ static func colours(root: Node) -> Dictionary:
 				for u: Dictionary in sm.shader.get_shader_uniform_list():
 					if int(u.get("hint", 0)) in [PROPERTY_HINT_COLOR_NO_ALPHA] or int(u.get("type", 0)) == TYPE_COLOR:
 						var v: Variant = sm.get_shader_parameter(u["name"])
+						if v == null:  # left at the shader's own default: that is the colour painted
+							v = _default(sm.shader, str(u["name"]))
 						if v is Color:
 							_add(out, v, "%s %s" % [where, u["name"]])
 						elif v is Vector3:
 							_add(out, Color(v.x, v.y, v.z), "%s %s" % [where, u["name"]])
 	return out
+
+
+## A colour uniform's default as its shader's code writes it (`uniform vec3 name : source_color = vec3(r, g, b);`):
+## the headless renderer compiles no shader, so the server has no defaults to give.
+static func _default(shader: Shader, name: String) -> Variant:
+	var re := RegEx.create_from_string("uniform\\s+vec[34]\\s+" + name + "\\s*:[^=;]*=\\s*vec[34]\\(([^)]*)\\)")
+	var m := re.search(shader.code)
+	if m == null:
+		return null
+	var n := m.get_string(1).split(",")
+	if n.size() == 1:
+		return Color(float(n[0]), float(n[0]), float(n[0]))
+	return Color(float(n[0]), float(n[1]), float(n[2])) if n.size() >= 3 else null
 
 
 static func _add(out: Dictionary, c: Color, where: String) -> void:
@@ -125,9 +140,9 @@ static func off_palette(scope: String, used: Dictionary, exceptions: Array[Strin
 	var keys := used.keys()
 	keys.sort()
 	for hex: String in keys:
-		if hex in exceptions:
-			continue
 		var c := Color(hex)
+		if exceptions.any(func(e: String) -> bool: return delta_e(c, Color(e)) < 4.0):  # an exception and its jittered shades
+			continue
 		if grey_ok and absf(lab(c).y) < 4.0 and absf(lab(c).z) < 4.0:
 			continue
 		var best := INF
@@ -185,9 +200,13 @@ static func findings(parent: Node) -> Dictionary:
 
 
 ## Palette exceptions written in DECISIONS.md for `scope`: lines `- palette exception: <scope> #<hex> — why`.
+## An exception also covers the shades within ΔE 4 of it (one jittered colour of grass or rock is many hexes).
 static func exceptions(scope: String) -> Array[String]:
+	return exceptions_in(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../DECISIONS.md")), scope)
+
+
+static func exceptions_in(text: String, scope: String) -> Array[String]:
 	var out: Array[String] = []
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../DECISIONS.md"))
 	var re := RegEx.create_from_string("(?m)^- palette exception: (\\S+) #([0-9a-fA-F]{6})\\b")
 	for m in re.search_all(text):
 		if m.get_string(1) == scope:

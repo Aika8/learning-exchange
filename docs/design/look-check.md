@@ -16,10 +16,16 @@ reviewer that did not write the change, then Aika — only for what the sheets d
 What the checks flagged when they were written is in `game3d/data/look/known.json`. A **new** finding fails the
 test; a known one that was **fixed** fails too, until it is taken out of `known.json` — the list only shrinks.
 Do not add to `known.json` to make a test pass: either fix the colour, or ask Aika and write the exception in
-`DECISIONS.md`. `make look-known` prints what the checks flag now in the same shape, to compare.
+`DECISIONS.md` (an exception also covers the shades within ΔE 4 of it: island grass and rock are one colour jittered
+into many). `make look-known` prints what the checks flag now in the same shape, to compare. One shade folds into a
+known finding within ΔE 4, so a new colour that close to a known one is not caught; the known list is a debt, not an
+allowance.
 
 How the palette check reads a colour: the albedo of every material of the built figure or town (vertex colours
-included), emission colours and the colour uniforms of shaders, plus the island's `IslandStyle` row. It is the colour
+included), emission colours and the colour uniforms of shaders (a uniform left at its default is read from the
+shader's code), plus the island's `IslandStyle` row. What it does not see: the pyramid island's later stages (only
+stage 1 is built), Spark Harbour's scattered props (`_dress`: signposts, crates, notice board), and a role's other
+coats than its first in `talks.json` (the game tints a coat by at most 12 %). It is the colour
 **before** the island's technique shader: on islands whose shader remaps colours (crypto's pixel palette, noir) the
 picture can follow the sheet better than the albedo does — the golden views and the judge cover that.
 
@@ -34,13 +40,18 @@ touch Aika's own running game or the exchange on 8080.
   sheet (cropped to the role on sheets of several people) on the left, the game's render on the right — front, side
   and back of a figure on its own island, or three fixed views of an island — both labelled; under them the sheet's
   palette and every colour the game paints with, off-palette ones crossed in red. Make one **before** and one
-  **after** the change.
-  Examples: `docs/demo/look-check/noir_broker.jpg` (a role cropped from a sheet of four), `crypto.jpg` (an island).
+  **after** the change. `ISLAND=harbour` shows the square, the houses and the wharf; `ISLAND=ship` the ship at the
+  pier (sheet 67). A run whose window was not drawn exits 1 and says so.
+  Examples: `docs/demo/look-check/noir_broker.jpg` (a role cropped from a sheet of four), `crypto.jpg`, `harbour.jpg` (islands).
 - `make look-golden` renders one key view per island (`SheetCheck.GOLDEN`) and compares it with
-  `game3d/tests/golden/*.png`: it fails when the mean channel difference is over 0.02 or more than 3 % of the
-  pixels changed (two runs of the same code differ by under 0.3 %). A change meant for one island must leave the
-  others' views alone. When a look change is approved, `make look-golden-update` (or `ONLY=<island>`) writes the new
-  golden pictures in the same PR.
+  `game3d/tests/golden/*.png` (384×216): it fails when the mean channel difference is over 0.006 or more than
+  0.8 % of the pixels changed (two runs of the same code: mean ≤ 0.0008, ≤ 0.24 % changed). 0.8 % is about a
+  120×70 px patch of the 1280×720 view: a smaller local change (one shop sign) can pass — the golden views guard
+  against an island's change leaking into another, they do not replace looking. The people are taken out of these
+  views, so a costume change never shows here (the palette test and `sheet-check` cover costumes). It is a make
+  target, not a CI test: it never runs by itself. A change meant for one island must leave the others' views alone.
+  When a look change is approved, `make look-golden-update` (or `ONLY=<island>`) writes the new golden pictures in
+  the same PR; a frame that was not drawn is never written.
 
 ## 3. The independent judge
 
@@ -112,7 +123,8 @@ Without the pictures (if `art/comic/` were deleted) the page's own layout puts a
 `#684638`/`#96684a`, timber `#8a5a3c`, ether crystal `#7fe3ff` — from `game3d-style.md`, which the later islands'
 sheets do not show (crypto, race, pyramid, shorts, index, amber, silk). Beyond that: Amber Cliff 33 colours
 (watercolour house tints), Silk Reach 33 (the harbour's houses and flowers, before the katazome shader), Spark Harbour
-28 (sheet 24's palette is short), Index 21, Crypto 22, Race 18, Pyramid 18, Shorts 13; the ship 4 (lantern glows).
+28 (sheet 24's palette is short), Index 21, Crypto 22, Race 18, Pyramid 18, Shorts 13; the ship 5 (lantern glows,
+and the flag's cloth `#101010` — darker than sheet 67's darkest swatch).
 Whether the base belongs on every island is a question for Aika.
 
 **Sheets.** Several sheets have no hex written (28, 30, 41, 45, 46, 59, 63, 66, 67, 73, 74, 76, 78, 79): their

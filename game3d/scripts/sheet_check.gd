@@ -10,11 +10,16 @@ extends RefCounted
 
 const GOLDEN_DIR := "res://tests/golden"
 const GOLDEN_SIZE := Vector2i(384, 216)  ## the pictures are kept small: they are compared, not looked at
-const MEAN_MAX := 0.02  ## a view passes when its mean channel difference is under this …
-const OVER_MAX := 0.03  ## … and fewer than this share of its pixels differ by more than LookCheck.image_diff's step
+const MEAN_MAX := 0.006  ## a view passes when its mean channel difference is under this … (two runs: ≤ 0.0008)
+const OVER_MAX := 0.008  ## … and fewer than this share of its pixels differ by more than LookCheck.image_diff's step
+## (two runs: ≤ 0.24 %; 0.8 % of the 384×216 picture is about a 120×70 px patch of a 1280×720 view)
 ## The key views: one per island, the place most of its sheet shows (names from Audit.VIEWS).
 const GOLDEN := {"harbour": "view-square", "silk": "view-silk", "amber": "view-amber-square", "shorts": "view-shorts-street",
 	"crypto": "view-crypto-street", "index": "view-index-canal", "race": "view-race-avenue", "pyramid": "view-pyramid-avenue"}
+## The views `--sheet-check --island=` puts next to the island's sheet (Audit.VIEWS names), and the island whose scene
+## holds them: the ship stands at Spark Harbour's pier; an island not listed shows its first three views.
+const SHEET_VIEWS := {"harbour": ["harbour", ["view-square", "view-houses", "view-wharf"]],
+	"ship": ["harbour", ["view-ship", "view-ship-stern", "view-ship-bow"]]}
 ## Which island a role is drawn on (its technique), by the start of its name; the rest live on Spark Harbour.
 const ROLE_ISLAND := {"noir_": "shorts", "crypto_": "crypto", "toy_": "pyramid", "pyr_": "pyramid", "deco_": "race", "oil_": "index"}
 const PAPER := Color("f6edd9")
@@ -66,6 +71,9 @@ static func _open(tree: SceneTree, island: String) -> Node3D:
 
 
 ## A picture from `from` looking at `at`, once a frame has really been drawn.
+static var undrawn := false  ## set when a picture was taken from a window the OS did not draw (stale)
+
+
 static func _take(scene: Node3D, from: Vector3, at: Vector3, fov: float = 55.0) -> Image:
 	var cam := Camera3D.new()
 	cam.fov = fov
@@ -83,6 +91,7 @@ static func _take(scene: Node3D, from: Vector3, at: Vector3, fov: float = 55.0) 
 			break
 		await Session.wait(0.05)
 	if not drawn[0]:
+		undrawn = true
 		push_warning("look: the window is not drawn (covered?) — this picture is stale")
 	var img := scene.get_viewport().get_texture().get_image()
 	cam.queue_free()
@@ -118,16 +127,18 @@ static func run(tree: SceneTree) -> void:
 			var w := int(img.get_height() * 0.62)  # the figure's own column, like the sheet's front / side / back
 			renders.append([side[0], img.get_region(Rect2i((img.get_width() - w) / 2, 0, w, img.get_height()))])
 	elif not island.is_empty():
-		if not Audit.VIEWS.has(island):
-			printerr("look: unknown island '%s' (%s)" % [island, ", ".join(Audit.VIEWS.keys())])
+		if not (data.get("islands", {}) as Dictionary).has(island):
+			printerr("look: no sheet for island '%s' in data/look/sheets.json (%s)" % [island, ", ".join((data.get("islands", {}) as Dictionary).keys())])
 			tree.quit(2)
 			return
 		scope = "island:" + island
 		name = island
-		var scene: Node3D = await _open(tree, island)
-		var views: Array = Audit.VIEWS[island]
-		for k in mini(3, views.size()):
-			renders.append([str(views[k][0]), await _take(scene, views[k][1], views[k][2])])
+		var place: String = SHEET_VIEWS.get(island, [island, []])[0]
+		var wanted: Array = SHEET_VIEWS.get(island, [island, []])[1]
+		var scene: Node3D = await _open(tree, place)
+		for v: Array in Audit.VIEWS.get(place, []):
+			if (wanted.is_empty() and renders.size() < 3) or str(v[0]) in wanted:
+				renders.append([str(v[0]), await _take(scene, v[1], v[2])])
 	else:
 		printerr("look: --sheet-check needs --role=<role> or --island=<id>")
 		tree.quit(2)
@@ -145,8 +156,10 @@ static func run(tree: SceneTree) -> void:
 	var off := LookCheck.off_palette(scope, body_colours, LookCheck.exceptions(scope))
 	var out := await _compose(tree, scope, name, renders, body_colours, off)
 	out.save_png(dir.path_join(name + ".png"))
-	print("look: ", dir.path_join(name + ".png"), " — ", off.size(), " colour(s) off the palette")
-	tree.quit()
+	print("look: ", dir.path_join(name + ".png"), " — ", LookCheck.representatives(off).size(), " colour(s) off the palette")
+	if undrawn:
+		printerr("look: the window was not drawn while the pictures were taken: they are stale, do not use them")
+	tree.quit(1 if undrawn else 0)
 
 
 ## The comparison sheet: the concept sheet (or its crop) on the left, the renders on the right, both labelled; under
@@ -212,6 +225,7 @@ static func _compose(tree: SceneTree, scope: String, name: String, renders: Arra
 		await Session.wait(0.05)
 	RenderingServer.frame_post_draw.disconnect(count)
 	if drawn[0] < 3:
+		undrawn = true
 		push_warning("look: the window is not drawn (covered?) — the comparison is stale")
 	var out := tree.root.get_texture().get_image()
 	layer.queue_free()
@@ -263,6 +277,10 @@ static func golden(tree: SceneTree) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var update := not Session.arg("golden-update").is_empty()
 	var failed: Array[String] = []
+	if not Session.arg("only").is_empty() and not GOLDEN.has(Session.arg("only")):
+		printerr("golden: no key view for '%s' (%s)" % [Session.arg("only"), ", ".join(GOLDEN.keys())])
+		tree.quit(2)
+		return
 	for island: String in GOLDEN:
 		if not Session.arg("only").is_empty() and island != Session.arg("only"):
 			continue
@@ -271,7 +289,11 @@ static func golden(tree: SceneTree) -> void:
 			if v[0] == GOLDEN[island]:
 				view = v
 		var scene: Node3D = await _open(tree, island)
+		undrawn = false
 		var img: Image = await _take(scene, view[1], view[2])
+		if undrawn:  # a stale picture is never compared, and never becomes a golden one
+			failed.append(str(view[0]) + ": the window was not drawn (covered?)")
+			continue
 		img.resize(GOLDEN_SIZE.x, GOLDEN_SIZE.y, Image.INTERPOLATE_LANCZOS)
 		var file := "%s.png" % view[0]
 		img.save_png(dir.path_join(file))
@@ -286,7 +308,7 @@ static func golden(tree: SceneTree) -> void:
 			continue
 		var d := LookCheck.image_diff(Image.load_from_file(gold), img)
 		var ok := float(d["mean"]) <= MEAN_MAX and float(d["over"]) <= OVER_MAX
-		print("golden: %-26s mean %.4f (max %.2f)  changed pixels %.2f%% (max %.0f%%)  %s" % [file, d["mean"], MEAN_MAX, float(d["over"]) * 100.0, OVER_MAX * 100.0, "ok" if ok else "CHANGED"])
+		print("golden: %-26s mean %.4f (max %.3f)  changed pixels %.2f%% (max %.1f%%)  %s" % [file, d["mean"], MEAN_MAX, float(d["over"]) * 100.0, OVER_MAX * 100.0, "ok" if ok else "CHANGED"])
 		if not ok:
 			failed.append(file)
 	if not failed.is_empty():

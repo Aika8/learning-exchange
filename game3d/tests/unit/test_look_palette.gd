@@ -66,3 +66,14 @@ func test_palette_exceptions_are_read_from_decisions() -> void:
 	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../DECISIONS.md"))
 	assert_true(text.contains("palette exception:"), "DECISIONS.md says how an exception is written")
 	assert_eq(LookCheck.exceptions("no-such-scope").size(), 0)
+	var lines := "- palette exception: island:crypto #7FB069 — grass of the base, Aika 2026-12-11\n- palette exception: captain #00ff00 — x"
+	assert_eq(LookCheck.exceptions_in(lines, "island:crypto"), ["7fb069"] as Array[String], "read, in lower case")
+	var used := {"7fb069": "grass", "7cac66": "a jittered shade of it"}
+	assert_eq(LookCheck.off_palette("island:crypto", used, LookCheck.exceptions_in(lines, "island:crypto")).size(), 0, "the exception covers its shades")
+	assert_gt(LookCheck.off_palette("island:crypto", used).size(), 0, "without it both are off")
+
+
+func test_colours_left_at_a_shaders_default_are_read() -> void:
+	var used := LookCheck.used("island:ship", self)
+	var sails := used.values().filter(func(w: String) -> bool: return w.contains("Sail") or w.contains("Flag") or w.contains("Membrane"))
+	assert_gt(sails.size(), 0, "the sails' and the flag's shader colours are among the ship's")
