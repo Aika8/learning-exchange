@@ -1230,6 +1230,14 @@ Build and CI
   rounded toward zero; a trade without a mid adds notional but no spread. The session's figure is spread paid over the
   absolute realised result, null when it is 0. It only measures; whether bots quote wider at dawn is Aika's question.
   Решено без Айки — отменяется так: change `SpreadByTime.quarterOf` (e.g. to the trading hours of a schedule).
+- LE-317: "`find` for `me` returns the same list with and without `other`'s events" cannot hold for B1 (chasing a
+  move) when `other` trades `me`'s instruments: B1 compares the session's first and last *market* price, which every
+  trade moves, whoever made it (that is its meaning, see the `print` helper of `TradingMistakesSecondBatchTest`). So
+  `TradingMistakesIsolationPropertyTest` checks two things: with `other` only on instruments `me` never touches, the
+  whole list is equal; with `other` on the same instruments, the list is equal without B1. Over 200 seeds no property
+  failed, so `TradingMistakes` is unchanged. Not taken: pinning `other`'s prices to the market's (no real journal looks
+  like that) or calling B1's market reading a bug. Решено без Айки — отменяется так: drop the `withoutB1` filter if
+  B1 is ever meant to read only the person's own fills.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
