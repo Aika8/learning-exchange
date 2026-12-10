@@ -274,3 +274,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 ## 2026-12-10
 - accepted: AUTO-20261210-1 ← issue#369#1 «Pin the owner filters of ExitPlan's deposit and redemption cases»
 - accepted: AUTO-20261210-2 ← issue#370#1 «Pin the payout kind, redemption owner and deposit-onto-holding cases of ExitPlan»
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-12-09-LE-306-1.md#1 «Make the automerge train tests independent of the repo's real PAUSE file»: path scripts/backlog/test_backlog.py is protected, visual, or build/test/contract configuration
