@@ -26,6 +26,45 @@ trapped and walks through nothing he can see, villagers can finish their strolls
 Look checks against the concept sheets (`test_look_*.gd`, `make sheet-check`, `make look-golden`, golden views in `tests/golden/`): `docs/design/look-check.md`.
 3D physics is Jolt (`project.godot`): Godot Physics froze walkers on wide flat floors.
 
+## Agents: Godot MCP (see and play the running game)
+`.mcp.json` (repo root, this project only) gives Claude Code the `godot` MCP server: `godot-mcp-runtime@4.0.1`
+(Erodenn, MIT, run by `npx`, needs Node 20+). It edits scenes headless and drives a running game: `take_screenshot`,
+`get_ui_elements`, `simulate_input` (keys, clicks on a Control by name, actions), `run_script` (GDScript against the
+live scene tree), `profile_project`. Claude Code asks once to trust the project's MCP servers; prompts inside the
+server are off (`GODOT_MCP_DISABLE_ELICITATION`), so unattended runs do not stall.
+
+How an agent plays (attach mode only; never `run_project` without `attach: true`: a game it spawns talks to Aika's
+exchange on 8080):
+1. Own exchange: `make dev PORT=8093 JOURNAL=memory` (any free port but 8080; check `make ps`).
+2. In one message: Bash `game3d/tools/agent_game.sh start --port 8093` (in the background) and
+   `run_project {projectPath: "<your worktree>/game3d", attach: true}`. The script waits for the bridge the server
+   injects into `project.godot`, then opens the game in a 640x360 window in the bottom-right corner, never on top,
+   capped at 30 fps, and hands the focus straight back (`--size`, `--fps`, `--front` to change).
+3. Look and play: `take_screenshot`, `get_ui_elements`, `simulate_input` (`click_element: "Start"` enters the harbour),
+   `run_script`.
+4. Finish: `stop_project` (removes the bridge line from `project.godot`), `game3d/tools/agent_game.sh stop`,
+   `make stop PORT=8093`. Don't commit while a session is attached: `project.godot` carries `McpBridge=` meanwhile.
+   Only your own worktree's `game3d/`, never Aika's checkout. Screenshots land in `game3d/.mcp/` (git-ignored).
+
+Turn it off: delete the `godot` entry from `.mcp.json` (or disable the server in the session's MCP list); nothing is
+installed elsewhere. The window is safe to cover, to send to another desktop (Space) or to ignore: Aika keeps typing.
+
+Measured on Aika's Mac (macOS 26.5, M5, Godot 4.7.2; 2026-12-10):
+
+| Window | Screenshots | Game loop | Focus |
+|---|---|---|---|
+| Corner 640x360 via `agent_game.sh` (default) | fresh | 30 fps (cap); ~20 % CPU | in front ≤ 0.2 s at start, handed back |
+| Covered / off-screen (= another Space) | fresh: the bridge forces a draw (`RenderingServer.force_draw`) | 145 fps uncapped, still 145 after 150 s (no App Nap) | — |
+| `run_project` `background: true` (off-screen + flags) | fresh | as above | in front ~1 s: the flag change activates Godot |
+| `open -j` (hidden) or `--position -9999,-9999` | fresh | as above | in front 10+ s: Godot unhides, the position is clamped on screen |
+
+Godot 4.7 calls `activateIgnoringOtherApps` whenever it shows its main window (`platform/macos`,
+`DisplayServerMacOS::show_window`), so no launch flag keeps it from taking the focus; the script gives it back by pid
+(her own game has the same bundle id). An offscreen SubViewport is not needed: a covered window gives fresh frames.
+App Nap did not throttle the covered game, so `NSAppSleepDisabled` is not set. Not measured: an actual second Space
+(the window is occluded there, the same state as covered). Not tried (new tools or purchases, need Aika's yes): a
+virtual display app (e.g. BetterDisplay) or a dummy HDMI plug.
+
 ## World audit and measurements (`docs/demo/G3D-polish.md`)
 `godot --path game3d -- --audit=<dir>` (every problem with a picture, `audit.json`; about a minute, `--only=harbour|silk|hall` for one place), `--views=<dir>` (fixed views),
 `--gait=<dir>` (idle, walk, run, a doorstep), `--talk=<dir>` (every talk as comic pages; ADR-0027), `--flight=<dir>` (a voyage steered by the compass; ADR-0032), `--stroll=<dir>` (a walking camera, to look for shimmer), `--read=<dir>` (Amber Cliff's prompts and signs, then with T), `--attune=<dir>` (the island's wind restyling the captain, a frame every 0.1 s; ADR-0025), `--people=<dir>` (line-up of the costumes; `--plain` = as downloaded), `--fps=<file.json>` (run at 1920x1080), `--profile=1` (cost of each
