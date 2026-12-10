@@ -1,0 +1,1088 @@
+{
+	"amber_bakery/1-1": {
+		"boulangere": [
+			0.25,
+			0.64
+		],
+		"amb_captain": [
+			0.75,
+			0.786
+		]
+	},
+	"amber_bakery/1-2": {
+		"boulangere": [
+			0.27,
+			0.843
+		]
+	},
+	"amber_bakery/1-3": {
+		"boulangere": [
+			0.27,
+			0.526
+		]
+	},
+	"amber_bakery/1-4": {
+		"amb_captain": [
+			0.27,
+			0.796
+		]
+	},
+	"amber_bank/1-1": {
+		"banquiere": [
+			0.386,
+			0.56
+		],
+		"amb_captain": [
+			0.614,
+			0.56
+		]
+	},
+	"amber_bank/1-2": {
+		"banquiere": [
+			0.25,
+			0.662
+		],
+		"amb_captain": [
+			0.75,
+			0.786
+		]
+	},
+	"amber_bank/1-3": {
+		"banquiere": [
+			0.27,
+			0.626
+		]
+	},
+	"amber_bank/2-1": {
+		"amb_captain": [
+			0.441,
+			0.796
+		]
+	},
+	"amber_bank/2-2": {
+		"banquiere": [
+			0.352,
+			0.558
+		]
+	},
+	"amber_books/1-1": {
+		"libraire": [
+			0.262,
+			0.702
+		],
+		"amb_captain": [
+			0.738,
+			0.805
+		]
+	},
+	"amber_books/1-2": {
+		"libraire": [
+			0.27,
+			0.75
+		]
+	},
+	"amber_books/1-3": {
+		"amb_captain": [
+			0.27,
+			0.796
+		]
+	},
+	"amber_cafe/1-1": {
+		"garcon": [
+			0.437,
+			0.563
+		],
+		"amb_captain": [
+			0.563,
+			0.557
+		]
+	},
+	"amber_cafe/1-2": {
+		"garcon": [
+			0.25,
+			0.618
+		],
+		"amb_captain": [
+			0.75,
+			0.849
+		]
+	},
+	"amber_cafe/1-3": {
+		"garcon": [
+			0.27,
+			0.552
+		]
+	},
+	"amber_cafe/1-4": {
+		"garcon": [
+			0.27,
+			0.756
+		]
+	},
+	"amber_change/1-1": {
+		"changeur": [
+			0.386,
+			0.564
+		],
+		"amb_captain": [
+			0.614,
+			0.556
+		]
+	},
+	"amber_change/1-2": {
+		"changeur": [
+			0.25,
+			0.676
+		],
+		"amb_captain": [
+			0.75,
+			0.786
+		]
+	},
+	"amber_change/1-3": {
+		"changeur": [
+			0.27,
+			0.65
+		]
+	},
+	"amber_change/2-1": {
+		"changeur": [
+			0.452,
+			0.58
+		]
+	},
+	"amber_change/2-2": {
+		"amb_captain": [
+			0.27,
+			0.796
+		]
+	},
+	"amber_change/2-3": {
+		"changeur": [
+			0.25,
+			0.676
+		],
+		"amb_captain": [
+			0.75,
+			0.786
+		]
+	},
+	"amber_enfant/1-1": {
+		"enfant": [
+			0.227,
+			0.789
+		],
+		"amb_captain": [
+			0.75,
+			0.786
+		]
+	},
+	"amber_enfant/1-2": {
+		"enfant": [
+			0.27,
+			0.471
+		]
+	},
+	"amber_etudiante/1-1": {
+		"etudiante": [
+			0.23,
+			0.668
+		],
+		"amb_captain": [
+			0.75,
+			0.786
+		]
+	},
+	"amber_etudiante/1-2": {
+		"etudiante": [
+			0.27,
+			0.47
+		]
+	},
+	"amber_fleuriste/1-1": {
+		"fleuriste": [
+			0.228,
+			0.714
+		],
+		"amb_captain": [
+			0.75,
+			0.786
+		]
+	},
+	"amber_fleuriste/1-2": {
+		"fleuriste": [
+			0.27,
+			0.473
+		]
+	},
+	"amber_lighthouse/1-1": {
+		"gardienne": [
+			0.386,
+			0.57
+		],
+		"amb_captain": [
+			0.614,
+			0.55
+		]
+	},
+	"amber_lighthouse/1-2": {
+		"gardienne": [
+			0.27,
+			0.574
+		]
+	},
+	"amber_lighthouse/1-3": {
+		"gardienne": [
+			0.25,
+			0.726
+		],
+		"amb_captain": [
+			0.75,
+			0.762
+		]
+	},
+	"amber_lighthouse/2-1": {
+		"amb_captain": [
+			0.441,
+			0.796
+		]
+	},
+	"amber_lighthouse/2-2": {
+		"gardienne": [
+			0.522,
+			0.577
+		]
+	},
+	"amber_marin/1-1": {
+		"marin": [
+			0.231,
+			0.638
+		],
+		"amb_captain": [
+			0.75,
+			0.786
+		]
+	},
+	"amber_marin/1-2": {
+		"marin": [
+			0.27,
+			0.469
+		]
+	},
+	"amber_monsieur/1-1": {
+		"monsieur": [
+			0.27,
+			0.471
+		]
+	},
+	"amber_monsieur/1-2": {
+		"monsieur": [
+			0.229,
+			0.679
+		],
+		"amb_captain": [
+			0.74,
+			0.767
+		]
+	},
+	"bot_info/1-1": {
+		"bot_info": [
+			0.26,
+			0.732
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"bot_info/1-2": {
+		"bot_info": [
+			0.475,
+			0.517
+		]
+	},
+	"bot_miner/1-1": {
+		"bot_miner": [
+			0.26,
+			0.748
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"bot_miner/1-2": {
+		"bot_miner": [
+			0.507,
+			0.517
+		]
+	},
+	"bot_trader/1-1": {
+		"bot_trader": [
+			0.385,
+			0.564
+		],
+		"captain": [
+			0.616,
+			0.556
+		]
+	},
+	"bot_trader/1-2": {
+		"bot_trader": [
+			0.25,
+			0.753
+		],
+		"captain": [
+			0.75,
+			0.801
+		]
+	},
+	"bot_trader/1-3": {
+		"bot_trader": [
+			0.27,
+			0.753
+		]
+	},
+	"chronicler_day/1-1": {
+		"chronicler": [
+			0.36,
+			0.463
+		],
+		"captain": [
+			0.635,
+			0.654
+		]
+	},
+	"chronicler_day/1-2": {
+		"chronicler": [
+			0.27,
+			0.581
+		]
+	},
+	"chronicler_day/1-3": {
+		"chronicler": [
+			0.25,
+			0.824
+		],
+		"captain": [
+			0.75,
+			0.762
+		]
+	},
+	"crypto_analyst/1-1": {
+		"crypto_analyst": [
+			0.26,
+			0.547
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"crypto_analyst/1-2": {
+		"crypto_analyst": [
+			0.36,
+			0.373
+		]
+	},
+	"crypto_dreamer/1-1": {
+		"crypto_dreamer": [
+			0.26,
+			0.461
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"crypto_dreamer/1-2": {
+		"crypto_dreamer": [
+			0.302,
+			0.373
+		]
+	},
+	"crypto_miner/1-1": {
+		"crypto_miner": [
+			0.26,
+			0.594
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"crypto_miner/1-2": {
+		"crypto_miner": [
+			0.402,
+			0.418
+		]
+	},
+	"crypto_trader/1-1": {
+		"crypto_trader": [
+			0.26,
+			0.577
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"crypto_trader/1-2": {
+		"crypto_trader": [
+			0.386,
+			0.418
+		]
+	},
+	"index_child/1-1": {
+		"oil_child": [
+			0.26,
+			0.755
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"index_child/1-2": {
+		"oil_child": [
+			0.451,
+			0.581
+		]
+	},
+	"index_exchange/1-1": {
+		"oil_merchant": [
+			0.386,
+			0.558
+		],
+		"captain": [
+			0.614,
+			0.562
+		]
+	},
+	"index_exchange/1-2": {
+		"oil_merchant": [
+			0.25,
+			0.795
+		],
+		"captain": [
+			0.75,
+			0.801
+		]
+	},
+	"index_exchange/1-3": {
+		"oil_merchant": [
+			0.27,
+			0.641
+		]
+	},
+	"index_exchange/2-1": {
+		"captain": [
+			0.441,
+			0.796
+		]
+	},
+	"index_exchange/2-2": {
+		"oil_merchant": [
+			0.451,
+			0.638
+		]
+	},
+	"index_father/1-1": {
+		"oil_father": [
+			0.26,
+			0.755
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"index_father/1-2": {
+		"oil_father": [
+			0.451,
+			0.581
+		]
+	},
+	"index_grandpa/1-1": {
+		"oil_grandpa": [
+			0.26,
+			0.755
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"index_grandpa/1-2": {
+		"oil_grandpa": [
+			0.451,
+			0.638
+		]
+	},
+	"index_granny/1-1": {
+		"oil_granny": [
+			0.26,
+			0.755
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"index_granny/1-2": {
+		"oil_granny": [
+			0.451,
+			0.581
+		]
+	},
+	"index_lady/1-1": {
+		"oil_lady": [
+			0.26,
+			0.755
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"index_lady/1-2": {
+		"oil_lady": [
+			0.451,
+			0.581
+		]
+	},
+	"index_stall/1-1": {
+		"oil_market": [
+			0.26,
+			0.755
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"index_stall/1-2": {
+		"oil_market": [
+			0.451,
+			0.581
+		]
+	},
+	"keeper_first/1-1": {
+		"keeper": [
+			0.262,
+			0.728
+		],
+		"captain": [
+			0.738,
+			0.805
+		]
+	},
+	"keeper_first/1-2": {
+		"captain": [
+			0.27,
+			0.796
+		]
+	},
+	"keeper_first/1-3": {
+		"keeper": [
+			0.27,
+			0.788
+		]
+	},
+	"mara_first/1-1": {
+		"mara": [
+			0.386,
+			0.562
+		],
+		"captain": [
+			0.614,
+			0.558
+		]
+	},
+	"mara_first/1-2": {
+		"mara": [
+			0.27,
+			0.65
+		]
+	},
+	"mara_first/1-3": {
+		"mara": [
+			0.25,
+			0.796
+		],
+		"captain": [
+			0.75,
+			0.762
+		]
+	},
+	"mara_first/2-1": {
+		"mara": [
+			0.527,
+			0.58
+		]
+	},
+	"mara_first/2-2": {
+		"captain": [
+			0.27,
+			0.837
+		]
+	},
+	"mara_first/2-3": {
+		"mara": [
+			0.25,
+			0.886
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"olva_consensus/1-1": {
+		"olva": [
+			0.262,
+			0.768
+		],
+		"captain": [
+			0.738,
+			0.805
+		]
+	},
+	"olva_consensus/1-2": {
+		"olva": [
+			0.27,
+			0.796
+		]
+	},
+	"olva_consensus/1-3": {
+		"olva": [
+			0.25,
+			0.959
+		],
+		"captain": [
+			0.75,
+			0.762
+		]
+	},
+	"olva_last/1-1": {
+		"olva": [
+			0.25,
+			0.762
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"olva_last/1-2": {
+		"olva": [
+			0.373,
+			0.796
+		]
+	},
+	"olva_wait/1-1": {
+		"olva": [
+			0.25,
+			0.762
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"pyramid_booth/1-1": {
+		"pyr_barker": [
+			0.505,
+			0.406
+		]
+	},
+	"pyramid_booth/1-2": {
+		"pyr_barker": [
+			0.25,
+			0.579
+		],
+		"captain": [
+			0.75,
+			0.762
+		]
+	},
+	"pyramid_booth/1-3": {
+		"captain": [
+			0.27,
+			0.837
+		]
+	},
+	"pyramid_crowd/1-1": {
+		"toy_gentleman": [
+			0.25,
+			0.46
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"pyramid_happy/1-1": {
+		"pyr_happy": [
+			0.334,
+			0.406
+		]
+	},
+	"pyramid_happy/1-2": {
+		"pyr_happy": [
+			0.25,
+			0.579
+		],
+		"captain": [
+			0.74,
+			0.767
+		]
+	},
+	"pyramid_stairs/1-1": {
+		"pyr_host": [
+			0.386,
+			0.56
+		],
+		"captain": [
+			0.614,
+			0.56
+		]
+	},
+	"pyramid_stairs/1-2": {
+		"pyr_host": [
+			0.27,
+			0.364
+		]
+	},
+	"pyramid_stairs/1-3": {
+		"pyr_host": [
+			0.25,
+			0.676
+		],
+		"captain": [
+			0.75,
+			0.762
+		]
+	},
+	"pyramid_sweeper/1-1": {
+		"pyr_sweeper": [
+			0.339,
+			0.461
+		]
+	},
+	"pyramid_sweeper/1-2": {
+		"pyr_sweeper": [
+			0.25,
+			0.579
+		],
+		"captain": [
+			0.74,
+			0.767
+		]
+	},
+	"pyramid_worried/1-1": {
+		"pyr_worried": [
+			0.339,
+			0.406
+		]
+	},
+	"pyramid_worried/1-2": {
+		"pyr_worried": [
+			0.25,
+			0.579
+		],
+		"captain": [
+			0.74,
+			0.767
+		]
+	},
+	"race_aviator/1-1": {
+		"deco_aviator": [
+			0.26,
+			0.845
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"race_aviator/1-2": {
+		"deco_aviator": [
+			0.697,
+			0.772
+		]
+	},
+	"race_crew/1-1": {
+		"deco_crew": [
+			0.26,
+			0.838
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"race_crew/1-2": {
+		"deco_crew": [
+			0.633,
+			0.796
+		]
+	},
+	"race_lady/1-1": {
+		"deco_lady": [
+			0.26,
+			0.829
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"race_lady/1-2": {
+		"deco_lady": [
+			0.707,
+			0.723
+		]
+	},
+	"race_pit/1-1": {
+		"deco_mechanic": [
+			0.26,
+			0.838
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"race_pit/1-2": {
+		"deco_mechanic": [
+			0.708,
+			0.748
+		]
+	},
+	"race_tower/1-1": {
+		"deco_marshal": [
+			0.385,
+			0.538
+		],
+		"captain": [
+			0.614,
+			0.582
+		]
+	},
+	"race_tower/1-2": {
+		"deco_marshal": [
+			0.25,
+			0.712
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"race_tower/1-3": {
+		"deco_marshal": [
+			0.306,
+			0.79
+		]
+	},
+	"race_tower/2-1": {
+		"captain": [
+			0.441,
+			0.796
+		]
+	},
+	"race_tower/2-2": {
+		"deco_marshal": [
+			0.634,
+			0.634
+		]
+	},
+	"shorts_exchange/1-1": {
+		"noir_broker": [
+			0.386,
+			0.554
+		],
+		"captain": [
+			0.614,
+			0.566
+		]
+	},
+	"shorts_exchange/1-2": {
+		"noir_broker": [
+			0.25,
+			0.528
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"shorts_exchange/1-3": {
+		"noir_broker": [
+			0.27,
+			0.594
+		]
+	},
+	"shorts_exchange/2-1": {
+		"captain": [
+			0.441,
+			0.796
+		]
+	},
+	"shorts_exchange/2-2": {
+		"noir_broker": [
+			0.421,
+			0.431
+		]
+	},
+	"shorts_lady/1-1": {
+		"noir_lady": [
+			0.26,
+			0.633
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"shorts_lady/1-2": {
+		"noir_lady": [
+			0.429,
+			0.484
+		]
+	},
+	"shorts_tramp/1-1": {
+		"noir_tramp": [
+			0.26,
+			0.634
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"shorts_tramp/1-2": {
+		"noir_tramp": [
+			0.431,
+			0.484
+		]
+	},
+	"shorts_youth/1-1": {
+		"noir_youth": [
+			0.26,
+			0.633
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"shorts_youth/1-2": {
+		"noir_youth": [
+			0.429,
+			0.397
+		]
+	},
+	"stroll_child/1-1": {
+		"child": [
+			0.262,
+			0.719
+		],
+		"captain": [
+			0.738,
+			0.805
+		]
+	},
+	"stroll_child/1-2": {
+		"captain": [
+			0.27,
+			0.796
+		]
+	},
+	"stroll_child/1-3": {
+		"child": [
+			0.27,
+			0.65
+		]
+	},
+	"stroll_sailor/1-1": {
+		"sailor": [
+			0.26,
+			0.684
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"stroll_sailor/1-2": {
+		"sailor": [
+			0.444,
+			0.65
+		]
+	},
+	"stroll_sailor2/1-1": {
+		"sailor2": [
+			0.314,
+			0.58
+		]
+	},
+	"stroll_sailor2/1-2": {
+		"sailor2": [
+			0.25,
+			0.708
+		],
+		"captain": [
+			0.74,
+			0.767
+		]
+	},
+	"stroll_sailor3/1-1": {
+		"sailor3": [
+			0.26,
+			0.704
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"stroll_sailor3/1-2": {
+		"sailor3": [
+			0.536,
+			0.577
+		]
+	},
+	"stroll_townsman/1-1": {
+		"townsman": [
+			0.441,
+			0.674
+		]
+	},
+	"stroll_townsman/1-2": {
+		"townsman": [
+			0.26,
+			0.696
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"stroll_trader/1-1": {
+		"trader": [
+			0.26,
+			0.717
+		],
+		"captain": [
+			0.75,
+			0.786
+		]
+	},
+	"stroll_trader/1-2": {
+		"trader": [
+			0.496,
+			0.65
+		]
+	}
+}

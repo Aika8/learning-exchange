@@ -126,6 +126,14 @@ replaced). Lettering and the marks round a head are our own. Sheets 06–12 came
 call. Speakers **without** an expression sheet are drawn by a plain stand-in (`ComicDoodle`): only the five strollers
 of Amber Cliff now — Yann the sailor, Rose the florist, the boy Léo, M. Hector and Inès the student.
 
+**Rendered panels (ADR-0045, Proposed).** `make comic-panels` renders every panel of `data/talks.json` from the
+game's own island and people into `game3d/art/comic/` (no text in them; the page letters over them). In `two`, `low`
+and `close` shots everybody with a portrait is that portrait (the line's emotion) laid over the rendered place, kept
+clear of the balloons; painted cards and ovals fade into the place at their edges. The faceless 3D figures appear in
+`wide` shots, turned three-quarters to the camera, and for people with no portrait yet. Where a 3D figure still
+follows an older sheet (Mara, Olva: see above), a wide shot and a close-up of one talk show both looks. To go back to
+the assembled frames, delete the files.
+
 Sheets 24 and 25 cover the establishing view and the props. Still not drawn (the brief's sheets 6–8): the houses
 kit, the Wind Exchange inside and out, the ship «Попутчик»; and nothing yet for Silk Reach, Amber Cliff's town or its
 five strollers. When sheets arrive, put them here with the next number, add a row above, and rebuild to match.

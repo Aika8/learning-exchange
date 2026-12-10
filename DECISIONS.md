@@ -1168,6 +1168,25 @@ Build and CI
   first trade (the engine journals one command and its cascade at one ts; the opening order may sweep several
   levels); a halt counts only if it came after the rule was placed and before it fired. «решено без Айки —
   отменяется так: change the slip line or the cause check in `StopFills.measure`; the game is untouched».
+- LE-301: checks before entry (`application.review.EntryChecks`, idea A6). Reused, not copied:
+  `TradingMistakes.DAYS_BEFORE_REPORT` (REPORT_SOON: report after `now` and at most two bank days away, as B2) and
+  `TradingMistakes.SPREAD_FACTOR` (ILLIQUID: spread ≥ 3 × the usual spread the caller hands in; no bid or no ask, or
+  a side ≤ 0, is ILLIQUID too; a usual spread ≤ 0 is unknown and only empty sides count). Both constants were already
+  package-private, so `TradingMistakes` is unchanged. New thresholds: PARABOLIC — the last 3 day-over-day closes each
+  rose and the last rise (absolute, minor units) is strictly larger than the two before it (a tie is not "the
+  largest"); FALLING_KNIFE — the close fell ≥ 10% over 5 days and no close in that window is below the last one;
+  LOTTERY_VOLATILITY — `Atr.wilder(candles, 14)` ≥ 10% of the last close. With too few candles a check stays quiet.
+  The guide's red "price pinned by a pending takeover" is skipped: the simulation has no takeovers. Per A7 an empty
+  list is "no known reason not to"; no identifier says ok/approved/good. Not taken: rises compared in percent (equal
+  percent rises would then not be "largest"); thresholds from instrument volatility. Nobody calls `check` yet.
+  «решено без Айки — отменяется так: поменять константы `PARABOLIC_DAYS`, `KNIFE_DAYS`, `KNIFE_FALL_BPS`,
+  `ATR_PERIOD`, `LOTTERY_ATR_BPS` в `EntryChecks` (или удалить класс и его тест)».
+- AUTO-20261209-2: `TradeNoteWhyLengthTest` adds `exchange.economy-seed=10` to the properties the task named. With
+  exactly `{journal=memory, bots-enabled=false}` Spring reuses the context of `MistakesContractTest` (and other
+  contract tests), and the note test's resting SILK-SPARK bids broke their inherited M2a check. A distinct property
+  gives it its own context, as `M2cContractTest` does with seed 8. The inherited checks run first
+  (`MethodOrderer.MethodName`, test named `z…`). «решено без Айки — отменяется так: drop the seed property and
+  cancel the two placed orders at the end of the test instead».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 

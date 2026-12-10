@@ -1,4 +1,4 @@
-.PHONY: otel-up otel-down ps stop test test-backlog test-backend test-web test-mobile check-game3d-data test-game test-game3d game game3d assets dev reset repl web mobile mobile-web gen-api e2e clean
+.PHONY: otel-up otel-down ps stop test test-backlog test-backend test-web test-mobile check-game3d-data test-game test-game3d game game3d assets dev reset repl web mobile mobile-web gen-api e2e clean comic-panels
 
 # Run every test in the repo: backend (Gradle), both clients (unit tests, i18n keys, type check) and the game.
 # Works in a clean clone: client dependencies are installed with `npm ci` first. Without Godot the game tests are
@@ -47,6 +47,11 @@ test-game3d:
 # Download the CC0 art of game3d (ADR-0019): game3d/assets.lock → game3d/assets/ (git-ignored), MD5-checked.
 assets:
 	game3d/tools/fetch_assets.sh
+
+# Render every comic panel in the engine (ADR-0045) into game3d/art/comic (+ tails.json). Needs `make assets` and a
+# visible, uncovered window for a few minutes; ONLY=<talk>[,<talk>…] for some talks.
+comic-panels:
+	cd game3d && godot --headless --path . --import >/dev/null 2>&1; godot --path . --resolution 1920x1080 --always-on-top -- --comic=res://art/comic $(if $(ONLY),--only=$(ONLY),)
 
 # Start the 3D game «Летопись Ветров» (run `make dev` and `make assets` first).
 game3d:

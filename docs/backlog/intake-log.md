@@ -260,3 +260,13 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261209-20 ← docs/backlog/proposals/2026-12-08-user.md#8 «Game: the first-order goal says that a limit order may wait in the book»
 - not taken (not a small checkable task): docs/backlog/tech-debt/2026-12-09-AUTO-20261205-2-1.md#1 «Make TrainTest independent of a real docs/backlog/PAUSE in the checkout»: path scripts/backlog/test_backlog.py is protected, visual, or build/test/contract configuration
 - accepted: AUTO-20261209-21 ← issue#342#1 «Web bpsPercent: keep the sign of a negative value under 1 % and use one minus sign»
+- accepted: AUTO-20261209-22 ← docs/backlog/proposals/2026-12-09-analyst.md#1 «Assistant and «Спросить»: the 500-character question limit counts characters, as the contract does»
+- accepted: AUTO-20261209-23 ← docs/backlog/proposals/2026-12-09-analyst.md#2 «The teaching index points at MarketDataHub in a form its link checker can resolve»
+- accepted: AUTO-20261209-24 ← issue#361#1 «Assistant: «What is all of this?» is an ordinary question, not an unknown word»
+- accepted: AUTO-20261209-25 ← issue#360#1 «Assistant: «What are all these spreads?» defines the term like «What are these spreads?»»
+- accepted: AUTO-20261209-26 ← docs/backlog/proposals/2026-12-09-user.md#1 «Assistant: a question with two terms defines both — «плечо и стоп-аут», «spread and fee», «difference between X and Y»»
+- accepted: AUTO-20261209-27 ← docs/backlog/proposals/2026-12-09-user.md#2 «Glossary: «Лонг» and «Брокер» get entries — the words a newcomer from Kazakhstan already hears»
+- accepted: AUTO-20261209-28 ← docs/backlog/proposals/2026-12-09-user.md#3 «Glossary: duration spells out «процентный пункт» and the direction; insider buys say why they mean more; P/E's lore name names nobody unknown»
+- accepted: AUTO-20261209-29 ← docs/backlog/proposals/2026-12-09-user.md#4 «Race and crypto islands: the stop words give the real term and the lore name, and the aviator says «доход от работы»»
+- accepted: AUTO-20261209-30 ← docs/backlog/proposals/2026-12-09-user.md#5 «Game: the explore goal stays doable after every island has been seen»
+- not taken (not a small checkable task): issue#367#1 «Pin the instrument filter of ExitPlan's carried-rule count»: not size S; description empty or longer than ~1500 tokens

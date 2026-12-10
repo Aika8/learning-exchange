@@ -66,14 +66,16 @@ public final class TemplateAssistant implements Assistant {
      * «этот результат», «the problem») is an ordinary question, not an unknown term. AUTO-20261202-2: «you», «they»,
      * «we» and their possessives «your», «their», «our» too, since «what are» starts a term question: «What are you
      * doing?» peels to «you doing», «What are your fees?» to «your fees». AUTO-20261202-5: up to three
-     * {@link #FILLER_WORDS} may close it too: «it all about», «this all for», «это всё вообще».
+     * {@link #FILLER_WORDS} may close it too: «it all about», «this all for», «это всё вообще». AUTO-20261209-4: a
+     * leading «all», «всё» or «все» may stand before the pronoun («all this», «всё это»), but «все сделки» stays a term.
      */
     private static final String NOT_A_TERM_WORDS = "it|you|they|we|your|their|our|going on|happening|problem|происходит|"
             + Demonstrative.WORDS;
     /** AUTO-20261202-5: words that add no term to a pronoun phrase: «what is it all about», «что значит это всё вообще». */
     private static final String FILLER_WORDS = "all|about|for|of|вообще|всё|все";
     private static final Pattern NOT_A_TERM = Pattern.compile(
-            "(?U)^(?:" + NOT_A_TERM_WORDS + ")(?:\\s+[\\p{L}\\p{N}-]+)?(?:\\s+(?:" + FILLER_WORDS + ")){0,3}$");
+            "(?U)^(?:(?:all|всё|все)\\s+)?(?:" + NOT_A_TERM_WORDS + ")(?:\\s+[\\p{L}\\p{N}-]+)?"
+            + "(?:\\s+(?:" + FILLER_WORDS + ")){0,3}$");
 
     /**
      * AUTO-20261130-25: the demonstratives that may stand before a term: «что значит этот спред», «what does this

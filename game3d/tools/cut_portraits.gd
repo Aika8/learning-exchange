@@ -7,6 +7,7 @@
 ##   "drift": how far it may be from its already-flooded neighbour (default 0.05) — for shaded backgrounds;
 ##   "seeds": extra places to flood from, as [x, y] in 0…1 (a gap of paper closed in by hair or an arm);
 ##   "keep": rectangles [x, y, w, h] in 0…1 that are never cut (a white collar at the edge);
+##   "clear": rectangles [x, y, w, h] in 0…1 that are always cut (a floor the figure stands on, not paper);
 ##   "fade": over how many pixels a figure that is cut by the picture's left or right edge fades out there
 ##     (default 12): on the sheets neighbouring faces overlap, so a hat's brim or a shoulder ends in a straight cut;
 ##   "oval": true — no flood: an oval bust with a clean edge (a painted portrait with no paper round it).
@@ -102,6 +103,10 @@ func _flood(img: Image, rule: Dictionary) -> Image:
 			if q.x >= 0 and q.y >= 0 and q.x < w and q.y < h and gone[q.y * w + q.x] == 0:
 				stack.append(q)
 				from.append(c)
+	for k: Array in rule.get("clear", []):
+		for y in range(int(float(k[1]) * h), mini(int((float(k[1]) + float(k[3])) * h), h)):
+			for x in range(int(float(k[0]) * w), mini(int((float(k[0]) + float(k[2])) * w), w)):
+				gone[y * w + x] = 1
 	_drop_specks(gone, w, h)
 	var fade := float(rule.get("fade", 12.0))
 	var out := Image.create(w, h, false, Image.FORMAT_RGBA8)
