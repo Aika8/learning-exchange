@@ -270,3 +270,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261209-29 ← docs/backlog/proposals/2026-12-09-user.md#4 «Race and crypto islands: the stop words give the real term and the lore name, and the aviator says «доход от работы»»
 - accepted: AUTO-20261209-30 ← docs/backlog/proposals/2026-12-09-user.md#5 «Game: the explore goal stays doable after every island has been seen»
 - not taken (not a small checkable task): issue#367#1 «Pin the instrument filter of ExitPlan's carried-rule count»: not size S; description empty or longer than ~1500 tokens
+
+## 2026-12-10
+- accepted: AUTO-20261210-1 ← issue#369#1 «Pin the owner filters of ExitPlan's deposit and redemption cases»
