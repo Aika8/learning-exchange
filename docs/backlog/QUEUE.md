@@ -8745,3 +8745,16 @@ Narrow the two A7 patterns so a following "plan"/«план» (and ru adjective 
 Why: `backend/app/src/main/java/app/assistant/CatalogueGlossary.java:34` — a name like «Страх упустить (FOMO)» or «Налог на доход (ИПН 10%)» is keyed whole and without its bracket, never by the bracket's content. So «что такое FOMO?» answers "I don't know that word yet", even though the term is in the glossary. Found by LE-315, reviewer, 2026-12-10.
 
 In `CatalogueGlossary`, also key each name by the text inside its brackets, using `putIfAbsent` so no existing key changes. Skip that bracket key when it is only digits or a percentage. Pin it with a test over the real `docs/lore/glossary.yaml`.
+
+### AUTO-20261210-12 — Stop tracking jqwik's failure database in git
+- status: todo
+- size: S
+- paths: `.gitignore`, `backend/application/.jqwik-database`, `backend/engine/.jqwik-database`
+- verify: `git ls-files | grep jqwik-database; git check-ignore backend/application/.jqwik-database`
+- expect: `git ls-files` lists no `.jqwik-database`; `git check-ignore` prints the path
+- source: issue#407#1
+- added: 2026-12-10
+
+Why: `backend/application/.jqwik-database` — jqwik rewrites this file after any failing property run (4 → 602 bytes seen), so a red local run leaves a dirty tracked file and stored failing seeds can be committed by accident and replayed on others' runs; found by LE-317, reviewer, 2026-12-10
+
+Add `.jqwik-database` to `.gitignore` and `git rm --cached` both tracked copies. (Alternatively set `database = ` off in a `junit-platform.properties` for jqwik.) No test changes.

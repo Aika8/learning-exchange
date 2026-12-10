@@ -286,3 +286,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261210-9 ← docs/backlog/proposals/2026-12-10-user.md#6 «Web and mobile: «leverage not allowed» says when the instrument has leverage, but not this much»
 - accepted: AUTO-20261210-10 ← issue#402#1 «Stop the advice guard flagging praise of the player's own "investment plan"»
 - accepted: AUTO-20261210-11 ← issue#406#1 «Let the assistant find a term by the abbreviation in its brackets»
+- accepted: AUTO-20261210-12 ← issue#407#1 «Stop tracking jqwik's failure database in git»
