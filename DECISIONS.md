@@ -1181,6 +1181,20 @@ Build and CI
   percent rises would then not be "largest"); thresholds from instrument volatility. Nobody calls `check` yet.
   «решено без Айки — отменяется так: поменять константы `PARABOLIC_DAYS`, `KNIFE_DAYS`, `KNIFE_FALL_BPS`,
   `ATR_PERIOD`, `LOTTERY_ATR_BPS` в `EntryChecks` (или удалить класс и его тест)».
+- LE-302: `GET /instruments/{instrumentId}/entry-checks` (contract first, `EntryChecks`/`EntryCheckFailed` in
+  `api/openapi.yaml`; the path parameter reuses the shared `InstrumentId`, so it reads `{instrumentId}` like its
+  neighbours, not `{instrument}` as the task wrote). `ExchangeService.entryChecks` builds `EntryChecks.State` from:
+  the last 43 day candles (`14 × 3 + 1`, the window `atr(14)` reads), the best bid/ask (null for an empty side), the
+  next report from `EconomyProjection.pendingConsensus(…).reportAt` (none once that season is reported), and
+  `savingsProduct.dayMillis()` as the bank day. **Usual spread = 0 (unknown)**: LE-057 defines it as the session's
+  median of book snapshots, and no snapshots are kept anywhere (not in the journal, not in memory; only callers of
+  `TradingMistakes.find(…, quotes)` hand them in, and none does). Keeping them would mean a new in-memory store of
+  quotes — more than the two application files the task allows — so ILLIQUID fires only for an empty side over the
+  API for now. Not taken: the current spread vs. a fixed number (a second definition of "usual"); recording quotes
+  per tick. No ADR: the endpoint is read-only and additive, the task itself asked for it. `detail` stays the
+  `key=value` string `EntryChecks` builds. «решено без Айки — отменяется так: удалить путь и две схемы из
+  `api/openapi.yaml`, `TradingService.entryChecks`/`EntryChecksResult`, метод в `ExchangeService`,
+  `EconomyController.entryChecks`, `Dto.EntryChecksDto`, `EntryChecksContractTest`, и `make gen-api`».
 - AUTO-20261209-2: `TradeNoteWhyLengthTest` adds `exchange.economy-seed=10` to the properties the task named. With
   exactly `{journal=memory, bots-enabled=false}` Spring reuses the context of `MistakesContractTest` (and other
   contract tests), and the note test's resting SILK-SPARK bids broke their inherited M2a check. A distinct property
