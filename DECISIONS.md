@@ -1264,6 +1264,15 @@ Build and CI
   `evidence-` + the label name in kebab case. Решено без Айки — отменяется так: change `MIN_CASES`, or move the
   downgrade into `Claim.of` only if an undowngraded claim is ever wanted.
 
+- LE-321: the web review's "Mistakes" table. The `mistakes.*` texts in `clients/web/src/i18n/{ru,en}.json` are copy
+  from the approved review-line ideas of `docs/teaching/field-guide-lessons.md` table B, one sentence each, no advice;
+  ru uses «вы» and impersonal nouns («Покупка…», «Вход…») like the rest of the web catalogue. No placeholders: the
+  numbers in `detail` (B1 rise, B8 size ×) are not shown yet — `parseDetail` is there for that. One row per code
+  (count, instruments, latest time), rows in order of first appearance; a code the client does not know reads
+  `mistakes.OTHER`. Not taken: one row per mistake (long and repetitive), numbers in the text (needs per-code
+  formatting). Решено без Айки — отменяется так: edit the texts in both catalogues, or map `r.mistakes` directly in
+  `SessionReview.tsx` instead of `groupMistakes`.
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
