@@ -1155,6 +1155,25 @@ Build and CI
   five bank days and only fixing the comment. `SessionMistakes` does not call `missingPlan` yet, so it is untouched;
   whoever wires B3 into `/session-review` passes `TradingMistakes.planWindow(dayMillis)`. «решено без Айки —
   отменяется так: callers use the four-argument `missingPlan` again (one line each)».
+- LE-305: `application.review.ExitPlan.classify` sorts each own non-margin SELL fill of the session into PLANNED,
+  CHANGED, OVERRIDDEN or UNPLANNED, with realised P&L from `StatementProjection`. Window: `TradingMistakes.PLAN_WINDOW`
+  for the five-argument call (as the task's review note says; no second constant), and a six-argument call taking
+  `TradingMistakes.planWindow(dayMillis)` like B3. Readings the task left open: only own SELL conditionals are exit
+  rules (a BUY rule is not an exit plan); "the entry" is the BUY fill that takes the spot holding from zero, and a SELL
+  rule already waiting then counts as placed with it (as B3 counts a stop placed while a limit entry waits), so the
+  window is measured either side of the entry; a conditional fill that is not PLANNED is CHANGED even when nothing was
+  cancelled (a rule added beside the first, or set only after the window — the plan was not the one set at entry);
+  OVERRIDDEN/UNPLANNED look at what is waiting at the fill, not at the sell order's acceptance. Not taken: a fifth
+  class for "conditional, set late" (the task names four); measuring at order acceptance. «решено без Айки — отменяется
+  так: change `classOf` in `ExitPlan` (one method) and the matching examples in `ExitPlanTest`».
+  Review round 3 (deposited holdings): a `FundsDeposited` of an instrument's base asset to the person's own account
+  (the starting SILK balance) counts as held; when it takes the holding from zero it opens an **undated** entry — no
+  plan window is measured from it, so the one SELL rule placed on it and left alone is PLANNED (a second rule or a
+  cancel still makes it CHANGED). A deposit onto a holding is not a new entry, nor is a buy onto a deposited one. A
+  bond `REDEMPTION` (`PayoutPaid`) reduces the holding like a sell and clears the entry at zero, but is not an exit
+  row (no SELL fill). Not taken: dating the entry at the deposit (the starting balance comes at account opening, so
+  every stop set later would be CHANGED). «решено без Айки — отменяется так: in `ExitPlan` drop the `FundsDeposited`
+  case (or pass its `ts` instead of `UNDATED`) and the matching examples».
 - LE-301: checks before entry (`application.review.EntryChecks`, idea A6). Reused, not copied:
   `TradingMistakes.DAYS_BEFORE_REPORT` (REPORT_SOON: report after `now` and at most two bank days away, as B2) and
   `TradingMistakes.SPREAD_FACTOR` (ILLIQUID: spread ≥ 3 × the usual spread the caller hands in; no bid or no ask, or
