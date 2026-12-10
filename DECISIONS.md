@@ -1215,6 +1215,14 @@ Build and CI
   the premium (unit price minus look-through, plus rounding remainders) are reported apart from the companies; only
   positive quantities with a known price count. Решено без Айки — отменяется так: change `ONE_BET_BPS`, or replace
   the company key with a sector once `docs/lore/catalogue.yaml` has one.
+- LE-313: where the advice guard draws the line on "approved" (idea A7). Flagged: a claim about an instrument —
+  "good/great/safe/sound/solid/smart investment", "safe bet", "approved to/for buy/sell/purchase/sale", "guaranteed
+  profit/return/gain/income"; ru «хорош-/надёжн-/надежн-/выгодн-/удачн- + инвестици-/вложени-», «одобрен- к/для
+  покупк-/продаж-/вложени-/инвестиров-», «гарантированн- + прибыл-/доход-/заработ-», any word form. Not flagged:
+  «план одобрен», "Mara approved your plan", "no known reason not to" — approval alone is about the player's own
+  written plan; only approval *to buy or sell* is a claim about an instrument. A negated claim ("not a good
+  investment") is still flagged: it is a verdict on an instrument too. Решено без Айки — отменяется так: drop or
+  narrow the A7 lines at the end of `AdviceGuard.ADVICE`.
 - LE-308: `application.review.SeriesSums` (idea A13). "Fees" are the sale fees (the sell side's fee on each fill);
   the buy fee stays inside the cost basis where `StatementProjection` puts it, so each sale's return is already net
   of it and it is not counted twice; gross = net realised + sale fees. Not taken: adding the buy fees of the session

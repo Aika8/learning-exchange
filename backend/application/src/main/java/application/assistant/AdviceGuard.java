@@ -17,7 +17,15 @@ public final class AdviceGuard {
             "\\b(стоит|следует|советую|рекомендую|нужно|надо)\\s+(сейчас\\s+)?(купить|продать|покупать|продавать|вложить|докупить)",
             "\\b(you\\s+should|i\\s+(would\\s+)?recommend|i\\s+suggest|it'?s\\s+time\\s+to|consider)\\s+(buying|selling|to\\s+buy|to\\s+sell|buy|sell)\\b",
             "(^|[.!?]\\s*)(buy|sell|short)\\s+(now|more|it|this|the|some|\\p{Lu}{3,})",
-            "\\b(strong\\s+)?(buy|sell)\\s+(signal|rating|recommendation)\\b"), FLAGS);
+            "\\b(strong\\s+)?(buy|sell)\\s+(signal|rating|recommendation)\\b",
+            // Idea A7: passing checks means "no known reason not to", never approval or a promise about an instrument.
+            "\\b(good|great|safe|sound|solid|smart)\\s+investments?\\b",
+            "\\bsafe\\s+bets?\\b",
+            "\\bapproved\\s+(to|for)\\s+(buy|sell|buying|selling|purchase|sale)\\b",
+            "\\bguaranteed\\s+(profits?|returns?|gains?|income)\\b",
+            "\\b(хорош|надёжн|надежн|выгодн|удачн)\\w*\\s+(инвестици|вложени|капиталовложени)\\w*",
+            "\\bодобрен\\w*\\s+(к|для)\\s+(покупк|продаж|вложени|инвестиров)\\w*",
+            "\\bгарантированн\\w*\\s+(прибыл|доход|заработ)\\w*"), FLAGS);
 
     private static final Pattern ASKS_ADVICE = Pattern.compile(String.join("|",
             "(что|какие|какую|какой|стоит ли|надо ли|нужно ли)\\s+.{0,30}(купить|продать|покупать|продавать|вложить)",
