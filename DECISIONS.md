@@ -1195,6 +1195,19 @@ Build and CI
   the premium (unit price minus look-through, plus rounding remainders) are reported apart from the companies; only
   positive quantities with a known price count. Решено без Айки — отменяется так: change `ONE_BET_BPS`, or replace
   the company key with a sector once `docs/lore/catalogue.yaml` has one.
+- LE-310: entry context (`application.review.EntryContext.of`, idea A11). The task says "`FACT_WINDOW` sim
+  minutes"; with `day-millis=60000` a sim minute is a bank day, the confusion LE-405 fixed, so the window is in bank
+  days: `FACT_BANK_DAYS = 1` (`factWindow(dayMillis)`), inclusive, like "after a loss" and B3's plan window. A fact
+  counts only if the journal has it before the entry's `OrderAccepted`; a rate decision counts for every instrument,
+  the other three only for their own. Several facts in the window: the row names the latest. `MOVE_BPS` reuses
+  `TradingMistakes.RISE_BPS` (500 = 5%, B1's "large move of the same day"), here in either direction, signed in the
+  row, rounded toward zero; "over the last sim day" = the last trade price before the entry against the last trade
+  price at or before entry ts − one bank day (`MOVE_BANK_DAYS = 1`); no trade that old → no move known → NONE.
+  NEW_FACT wins over SEEN_MOVE. The "entry" filter repeats `TradingMistakes.entries`, which is private and outside
+  this task's paths (tech debt `docs/backlog/tech-debt/2026-12-10-LE-310-1.md`: expose it and call it). Not taken:
+  5 sim minutes literally (five bank days at the default speed); the first trade of the day as the reference.
+  Nobody calls `of` yet. «решено без Айки — отменяется так: change the constants in `EntryContext` (or delete the
+  class and its test)».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
