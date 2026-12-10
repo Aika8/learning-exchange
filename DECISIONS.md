@@ -1223,6 +1223,14 @@ Build and CI
   as in B8. A sale with cost ≤ 0 counts as r = 0. All divisions round toward minus infinity. Решено без Айки —
   отменяется так: change how `fees`/`grossPnl` are summed in `SeriesSums.of`.
 
+- LE-309: `SpreadByTime` splits the sim day into four equal quarters from `epoch`: quarter =
+  `floorMod(ts − epoch, dayMillis) × 4 / dayMillis` → `DAWN`, `MORNING`, `MIDDAY`, `EVENING` (a time before `epoch`
+  wraps into the previous day). Only `TRADE` lines of the person's statement count (margin trades included); the spread
+  and the realised result come from `StatementProjection`, so the average-cost rule stays in one place. Bps are
+  rounded toward zero; a trade without a mid adds notional but no spread. The session's figure is spread paid over the
+  absolute realised result, null when it is 0. It only measures; whether bots quote wider at dawn is Aika's question.
+  Решено без Айки — отменяется так: change `SpreadByTime.quarterOf` (e.g. to the trading hours of a schedule).
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
