@@ -58,6 +58,48 @@ jobs:
       - run: make test-game
       - run: make test-game3d
 
+  # Pictures without a GPU (game3d/tools/render_cloud.sh: Xvfb + Mesa lavapipe, as in cloud sessions): the harbour's
+  # fixed views as an artifact to look at, and a check that the windowed game still starts and draws on Linux. For
+  # layout only — never compared with the Mac goldens. Not a gate: automerge (backlog.py ci_state) treats any failed
+  # check run as red, so the steps that can fail carry their own timeouts and continue-on-error, and the job always
+  # ends green; a failed render shows as a warning on the run and no artifact.
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot 4.7.2, Xvfb and Mesa lavapipe
+        id: install
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          curl -fsSL --retry 3 -o /tmp/godot.zip \
+            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          sudo install -m 0755 /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+          sudo apt-get update -qq
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            $(sed -n 's/^RENDER_PKGS="\(.*\)"$/\1/p' scripts/cloud/setup-env.sh)
+      - name: Harbour views under Xvfb
+        id: render
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 4
+        run: make render-cloud ARGS="--views=$PWD/build/render --only=harbour" && ls build/render/*.png
+      - name: Say when no picture was taken
+        if: steps.install.outcome != 'success' || steps.render.outcome != 'success'
+        run: |
+          echo "::warning::render: no pictures (install ${{ steps.install.outcome }}, render ${{ steps.render.outcome }})"
+      - name: Harbour views
+        if: steps.render.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-harbour
+          path: build/render/
+          retention-days: 7
+
   # The scripted playtest (game3d/scripts/playtest.gd): a bot plays the whole game day — Mara, the hall, a voyage
   # to Silk Reach and back, the chronicle — and each refusal of the day loop, against a fresh exchange on 8091 with an
   # in-memory journal. Headless: no screenshots here (`make playtest` on a desktop takes them). PR #380's «the ship
@@ -90,7 +132,7 @@ jobs:
   # Starts an automerge sweep when CI ends, green or red (a red result also frees the merge train). A
   # `workflow_run` trigger is not enough: CI runs that automerge dispatches with GITHUB_TOKEN start no workflow_run.
   wake-automerge:
-    needs: [test, game, playtest]
+    needs: [test, game, playtest, render]
     if: always() && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'claude/'))
     runs-on: ubuntu-latest
     timeout-minutes: 2

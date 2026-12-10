@@ -75,6 +75,23 @@ HUD goal and that its place is reachable, the money shown = the exchange's `/me`
 — `playtest.log`, `steps.json`, a screenshot per step (the window must stay visible); FINDING lines are worth a look
 but do not fail the run. `make playtest HEADLESS=1`: no window, no screenshots, about 5 s a scenario — what CI runs.
 
+## Pictures in a cloud session (no GPU, no screen)
+`make render-cloud ARGS="--views=/tmp/v --only=harbour"` (or `game3d/tools/render_cloud.sh …`) runs any render flag
+below in a virtual screen (Xvfb) through Mesa's software Vulkan (lavapipe), with the same Forward+ renderer, ink
+outline and post effects as on the Mac; `ARGS="make sheet-check ROLE=captain"` runs a whole target that way. `scripts/cloud/setup-env.sh` installs the packages. The agent looks at the PNGs it wrote (Read
+tool) — it sees what is on screen. Measured in Docker (`docs/demo/G3D-cloud-render.md`): a fixed view ≈ 2.5 s, all
+57 `--views` ≈ 2.5 min, `--people` ≈ 15 s, every `--talk` page ≈ 3.5 min, peak memory ≈ 3 GB.
+- Good for layout: balloons and their text, faces and portraits, framing, what is on screen, the HUD, crashes.
+  Without `make assets` (polyhaven is not on the cloud allowlist) the low-poly look barely changes.
+- The playtest with screenshots does not fit yet: at 3–6 fps its real-time waits (20 s for a scene, 5 s for a panel)
+  run out. Its logic runs headless (`make playtest HEADLESS=1`).
+- Not the reference for the final look: the Mac render is. Cloud pictures differ from the Mac by 1-px outline
+  jitter, slightly different shadows and the animation phase (a few fps: the windmill's sails are elsewhere) —
+  mean ≈ 0.005–0.023, up to 5.5 % changed pixels against `tests/golden/`, over that set's tolerance. So the wrapper
+  refuses `--golden`: cloud renders are never compared with the Mac goldens at the Mac tolerance; a cloud golden set
+  would be its own, made with `--fixed-fps 60`: then two cloud runs are pixel-identical, and x86_64 and arm64 Linux
+  differ by mean 0.0001.
+
 ## World audit and measurements (`docs/demo/G3D-polish.md`)
 `godot --path game3d -- --audit=<dir>` (every problem with a picture, `audit.json`; about a minute, `--only=harbour|silk|hall` for one place), `--views=<dir>` (fixed views),
 `--gait=<dir>` (idle, walk, run, a doorstep), `--talk=<dir>` (every talk as comic pages; ADR-0027), `--flight=<dir>` (a voyage steered by the compass; ADR-0032), `--stroll=<dir>` (a walking camera, to look for shimmer), `--read=<dir>` (Amber Cliff's prompts and signs, then with T), `--attune=<dir>` (the island's wind restyling the captain, a frame every 0.1 s; ADR-0025), `--people=<dir>` (line-up of the costumes; `--plain` = as downloaded), `--fps=<file.json>` (run at 1920x1080), `--profile=1` (cost of each
