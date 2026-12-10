@@ -1263,6 +1263,12 @@ Build and CI
   `new Claim(…)` and `Claim.of(…)` both honour it (the cases count is kept); negative cases throw. Glossary ids are
   `evidence-` + the label name in kebab case. Решено без Айки — отменяется так: change `MIN_CASES`, or move the
   downgrade into `Claim.of` only if an undowngraded claim is ever wanted.
+- LE-323: the task says flips ≤ 60, the review note says int64 overflows above 49 flips if bps × count is multiplied
+  first — chosen: keep ≤ 60 and divide before multiplying (the four bps digits one at a time, ×10 as ×5 over half the
+  power-of-two denominator), exact floor, tested at 49 and 60. Not taken: capping at 49 (narrower than the task).
+  Edges: `run` ≤ 0 → 10000 (always met), `run` > `flips` → 0. `longest_run` counts results below zero; a zero breaks
+  the run. «решено без Айки — отменяется так: lower `Lessons.STREAK_MAX_FLIPS` to 49 and drop the 60-flip asserts in
+  `test_lessons_streaks.gd`.»
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
