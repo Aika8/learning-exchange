@@ -59,6 +59,12 @@ func _ready() -> void:
 		Audit.stroll.call_deferred(get_tree())
 	elif not arg("flight").is_empty():
 		Audit.flight.call_deferred(get_tree())
+	elif not arg("sheet-check").is_empty():
+		SheetCheck.run.call_deferred(get_tree())
+	elif not arg("golden").is_empty():
+		SheetCheck.golden.call_deferred(get_tree())
+	elif not arg("look-known").is_empty():
+		SheetCheck.known.call_deferred(get_tree())
 	elif not arg("comic").is_empty():
 		ComicRender.run.call_deferred(get_tree())
 

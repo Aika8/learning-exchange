@@ -1,0 +1,468 @@
+{
+ "balloons": [],
+ "balloons_without_art": [
+  "mara_first/1-3 mara",
+  "mara_first/2-1 mara",
+  "mara_first/2-3 mara",
+  "olva_consensus/1-3 olva",
+  "olva_last/1-2 olva",
+  "chronicler_day/1-3 chronicler",
+  "stroll_sailor/1-2 sailor",
+  "stroll_sailor3/1-2 sailor3",
+  "stroll_townsman/1-1 townsman",
+  "stroll_trader/1-2 trader",
+  "amber_cafe/1-2 amb_captain",
+  "amber_lighthouse/1-3 gardienne",
+  "amber_lighthouse/2-1 amb_captain",
+  "amber_lighthouse/2-2 gardienne",
+  "shorts_exchange/1-2 noir_broker",
+  "bot_trader/1-2 bot_trader",
+  "bot_trader/1-2 captain",
+  "index_exchange/1-2 oil_merchant",
+  "index_exchange/1-2 captain",
+  "race_tower/2-2 deco_marshal",
+  "race_pit/1-2 deco_mechanic",
+  "race_aviator/1-2 deco_aviator",
+  "race_crew/1-2 deco_crew",
+  "race_lady/1-2 deco_lady",
+  "pyramid_stairs/1-3 pyr_host",
+  "pyramid_booth/1-1 pyr_barker",
+  "pyramid_worried/1-1 pyr_worried",
+  "pyramid_sweeper/1-1 pyr_sweeper"
+ ],
+ "palette": {
+  "captain": [
+   "d9a882"
+  ],
+  "changer": [
+   "d9a882"
+  ],
+  "child": [
+   "6f6a66",
+   "d9a882"
+  ],
+  "chronicler": [
+   "1c1814",
+   "2a2622",
+   "46526c",
+   "5a5148",
+   "5c6880",
+   "7a869c",
+   "a58c6c",
+   "ffb84a",
+   "ffd27a"
+  ],
+  "crypto_analyst": [
+   "23283a",
+   "2a2622",
+   "5a3a26",
+   "5a5a40",
+   "d9a882"
+  ],
+  "crypto_dreamer": [
+   "5a3a26",
+   "c02a90",
+   "d9a882"
+  ],
+  "crypto_miner": [
+   "2a2622",
+   "3a3a36",
+   "4a3a30",
+   "5a5648",
+   "d9a882",
+   "fff0a0"
+  ],
+  "crypto_trader": [
+   "2a1f4a",
+   "5a3a26",
+   "8ff4ff",
+   "d9a882"
+  ],
+  "deco_aviator": [
+   "3c2a20",
+   "4a3528",
+   "5a3a26",
+   "b9a27a",
+   "d9c8a0"
+  ],
+  "deco_crew": [
+   "3f7482",
+   "4a3528",
+   "5a3a26"
+  ],
+  "deco_lady": [
+   "5a3a26"
+  ],
+  "deco_marshal": [
+   "5a3a26",
+   "a8946e"
+  ],
+  "deco_mechanic": [
+   "3a2c24",
+   "5a3a26",
+   "6b6a55",
+   "c9c1ad"
+  ],
+  "island:amber": [
+   "24272e",
+   "24364d",
+   "2b4f8c",
+   "2c4469",
+   "2f4f42",
+   "3a2a22",
+   "3a332e",
+   "3b5f3e",
+   "4b784e",
+   "508153",
+   "5e3b28",
+   "684638",
+   "6fb7c9",
+   "79a864",
+   "7a4a32",
+   "7fe3ff",
+   "80b26a",
+   "81af5a",
+   "8a5a3c",
+   "8c3b3b",
+   "8db15a",
+   "96684a",
+   "973c2f",
+   "97682c",
+   "a27050",
+   "a85a40",
+   "ae7956",
+   "b89a6a",
+   "d8c69c",
+   "d98a4f",
+   "e6cf9f",
+   "ffb347",
+   "ffe6a8"
+  ],
+  "island:crypto": [
+   "0a2a3a",
+   "2f3260",
+   "3a3f6a",
+   "3a3f8a",
+   "3dff9a",
+   "4b794e",
+   "508253",
+   "5a2450",
+   "5e3b28",
+   "684638",
+   "78a763",
+   "7fb169",
+   "7fe3ff",
+   "8a5a3c",
+   "8a8fb0",
+   "96684a",
+   "9a5cff",
+   "a27050",
+   "ae7956",
+   "b89a6a",
+   "ff3b3b",
+   "ff7a3d"
+  ],
+  "island:harbour": [
+   "211a17",
+   "295d5a",
+   "2f2f36",
+   "4b784d",
+   "4d4a7a",
+   "508254",
+   "5a7d4a",
+   "5a8955",
+   "649060",
+   "649259",
+   "779f6d",
+   "7fe3ff",
+   "8a3b32",
+   "91be5d",
+   "9abb5a",
+   "9fd3e6",
+   "a37b31",
+   "b0803a",
+   "b89a6a",
+   "c9a56a",
+   "cdb898",
+   "d08a3b",
+   "e9a6b8",
+   "ffc56e",
+   "ffcf6e",
+   "ffd27a",
+   "ffd89a",
+   "ffd98a"
+  ],
+  "island:index": [
+   "4b784d",
+   "518254",
+   "582216",
+   "5a1f1c",
+   "5e3b28",
+   "5f4711",
+   "684638",
+   "6a4a30",
+   "705414",
+   "713427",
+   "78a763",
+   "7a5a46",
+   "7fe3ff",
+   "80b26a",
+   "8c6a52",
+   "8fa3b0",
+   "988c75",
+   "a5987f",
+   "b3a58a",
+   "b89a6a",
+   "ffd98a"
+  ],
+  "island:pyramid": [
+   "1a5b5c",
+   "4b784d",
+   "508253",
+   "5e3b28",
+   "684638",
+   "769e89",
+   "78a763",
+   "7fb169",
+   "7fe3ff",
+   "8a5a3c",
+   "8d7da4",
+   "96684a",
+   "9e7b34",
+   "ad7f8c",
+   "b09f6c",
+   "c692a0",
+   "e0dbff",
+   "e1b04a"
+  ],
+  "island:race": [
+   "4a4e58",
+   "4b784d",
+   "518254",
+   "5c626e",
+   "5e3b28",
+   "684638",
+   "78a763",
+   "7fb169",
+   "7fe3ff",
+   "858992",
+   "863e1f",
+   "8a5a3c",
+   "96684a",
+   "a27050",
+   "af7956",
+   "b89a6a",
+   "bfd3dc",
+   "ffe6b0"
+  ],
+  "island:ship": [
+   "8c6e5a",
+   "9a8562",
+   "ffcf6e",
+   "ffd27a"
+  ],
+  "island:shorts": [
+   "2a2a31",
+   "4b784d",
+   "508253",
+   "5e3b28",
+   "684638",
+   "78a763",
+   "7fb169",
+   "7fe3ff",
+   "8a5a3c",
+   "96684a",
+   "a27050",
+   "ae7956",
+   "b89a6a"
+  ],
+  "island:silk": [
+   "2f2f36",
+   "4a2f20",
+   "4b784d",
+   "4d4a7a",
+   "4f6a94",
+   "508254",
+   "5e3b28",
+   "684638",
+   "78a763",
+   "7fb169",
+   "7fe3ff",
+   "837497",
+   "8a5a3c",
+   "8fbf5e",
+   "96684a",
+   "97bc5c",
+   "9fd3e6",
+   "a1b958",
+   "a27050",
+   "a8703a",
+   "a9bcd2",
+   "ae7956",
+   "b0803a",
+   "b89a6a",
+   "c79a63",
+   "c9b2e8",
+   "d9a15a",
+   "d9a441",
+   "e58a6a",
+   "e9a6b8",
+   "f3d37a",
+   "ffc56e",
+   "ffd89a"
+  ],
+  "mara": [
+   "3a3340",
+   "6f6a66",
+   "8f2a2e",
+   "9a9a96",
+   "ab8131",
+   "d9a882"
+  ],
+  "noir_broker": [
+   "d9a441",
+   "d9a882"
+  ],
+  "noir_lady": [
+   "d9a441",
+   "d9a882"
+  ],
+  "noir_tramp": [
+   "d9a441",
+   "d9a882"
+  ],
+  "noir_youth": [
+   "d9a441",
+   "d9a882"
+  ],
+  "oil_child": [
+   "4a4a4c",
+   "6a6558",
+   "d9a882",
+   "efe9da"
+  ],
+  "oil_father": [
+   "3c3d3a",
+   "5a3a26",
+   "d9a882",
+   "efe9da"
+  ],
+  "oil_grandpa": [
+   "151414",
+   "9a9a96",
+   "d9a882",
+   "efe9da"
+  ],
+  "oil_granny": [
+   "1c1a1a",
+   "d9a882",
+   "efe9da"
+  ],
+  "oil_lady": [
+   "d9a882",
+   "efe9da"
+  ],
+  "oil_market": [
+   "4a4c40",
+   "6a6654",
+   "d9a882",
+   "efe9da"
+  ],
+  "oil_merchant": [
+   "141212",
+   "1e1c1c",
+   "9a9a96",
+   "d9a882",
+   "efe9da"
+  ],
+  "olva": [
+   "2e2e3a",
+   "3c4d78",
+   "d9a882"
+  ],
+  "pyr_barker": [
+   "3a3436",
+   "5a3a26",
+   "d9a441",
+   "d9a882"
+  ],
+  "pyr_happy": [
+   "5a3a26",
+   "d9a441",
+   "d9a882",
+   "e1b04a",
+   "ffffff"
+  ],
+  "pyr_host": [
+   "5a3a26",
+   "d9a441",
+   "d9a882",
+   "ffffff"
+  ],
+  "pyr_sweeper": [
+   "3a3436",
+   "8a6a4a",
+   "d9a882"
+  ],
+  "pyr_worried": [
+   "5a3a26",
+   "8a8a5a",
+   "d9a441",
+   "d9a882",
+   "e1b04a",
+   "e2cee2"
+  ],
+  "sailor": [
+   "b89a6a",
+   "d9a882"
+  ],
+  "sailor2": [
+   "2f4470",
+   "3b4f7a",
+   "d9a882"
+  ],
+  "sailor3": [
+   "8f7f5e",
+   "d9a882"
+  ],
+  "townsman": [
+   "5d6b4a",
+   "9a9a96",
+   "a17a2e",
+   "d9a882"
+  ],
+  "toy_child": [
+   "2a3a4a",
+   "5a3a26",
+   "6b4630",
+   "d9a882",
+   "d9d9d9"
+  ],
+  "toy_gentleman": [
+   "5a3a26",
+   "6b4630",
+   "d9a882"
+  ],
+  "toy_grandpa": [
+   "6b4630",
+   "8fb4d0",
+   "9a9a96",
+   "b9ad8a",
+   "d9a882"
+  ],
+  "toy_granny": [
+   "6b4630",
+   "9a9a96",
+   "d9a882"
+  ],
+  "toy_lady": [
+   "5a3a26",
+   "d9a882"
+  ],
+  "trader": [
+   "ad4e46",
+   "d9a882"
+  ]
+ },
+ "stale": []
+}

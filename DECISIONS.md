@@ -1311,3 +1311,9 @@ Build and CI
 - The page's words are rendered once per language switch and handed to `ComicFrame` as if they were a talk's lines,
   so the page is lettered and marked like any talk; its frames are equal halves rather than `ComicPage.LAYOUTS`'
   narrow one. The chart hides while a replay runs: the replay's events need the column's height.
+
+## game3d — palette exceptions (look check, docs/design/look-check.md)
+A colour a costume role or an island paints with that is not on its sheets' palette (data/look/sheets.json) is an
+exception only when it is written here, one per line, read by `tests/unit/test_look_palette.gd`:
+`- palette exception: <role or island:<id>> #<hex> — why (and who agreed)`. Nothing is excepted yet; what the check
+flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (follow-ups, not exceptions).
