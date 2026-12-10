@@ -273,3 +273,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 
 ## 2026-12-10
 - accepted: AUTO-20261210-1 ← issue#369#1 «Pin the owner filters of ExitPlan's deposit and redemption cases»
+- accepted: AUTO-20261210-2 ← issue#370#1 «Pin the payout kind, redemption owner and deposit-onto-holding cases of ExitPlan»
