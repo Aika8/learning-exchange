@@ -12,7 +12,8 @@ signal report_event(kind: String, data: Dictionary)  ## kind: CONSENSUS | NIGHT 
 signal facts_changed  ## a guard fact outside the day log changed (provisions, the plan, the Anchor): the goal may change
 
 const SAVE := "user://m3_day.json"
-const AGENT_SAVE := "user://agent_day.json"  ## an agent's MCP run: never reads or overwrites the player's day log
+const PLAYTEST_SAVE := "user://playtest_day.json"  ## the bot's day log: it never reads or overwrites the player's
+const AGENT_SAVE := "user://agent_day.json"  ## an agent's MCP run (tools/agent_game.sh): likewise
 const BASKET := "IDX-SPARK"  ## Бабушка Ветла's basket = the index fund
 const FORGE := "FORGE-SPARK"
 const MONTHLY_COSTS := 500000  ## 5 000.00 ✦ a month for the crew; provisions = 6 moons
@@ -48,7 +49,7 @@ var _syncing := false
 func _ready() -> void:
 	flow.changed.connect(func(_f: int, to: int) -> void: flow_changed.emit(to))
 	MarketStream.clock_received.connect(func(c: SimClock) -> void: clock = c)
-	if FileAccess.file_exists(SAVE) and not Session.active() and not Session.agent():
+	if save_file() == SAVE and FileAccess.file_exists(SAVE) and not Session.active():
 		daylog = DayLog.from_json(FileAccess.get_file_as_string(SAVE))
 
 
@@ -101,8 +102,18 @@ func pyramid_stage() -> int:
 	return int(forced) if forced.is_valid_int() else int(visits.get("pyramid", 0))
 
 
+## The one rule for where the day log lives: the player's file, or its own file for a run that is not the player
+## (the playtest bot, an agent's MCP run), which never reads or overwrites the player's.
+static func save_file() -> String:
+	if Session.playtest():
+		return PLAYTEST_SAVE
+	if Session.agent():
+		return AGENT_SAVE
+	return SAVE
+
+
 func save() -> void:
-	var f := FileAccess.open(AGENT_SAVE if Session.agent() else SAVE, FileAccess.WRITE)
+	var f := FileAccess.open(save_file(), FileAccess.WRITE)
 	if f != null:
 		f.store_string(daylog.to_json())
 
