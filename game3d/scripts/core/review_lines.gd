@@ -9,7 +9,7 @@ extends RefCounted
 
 ## At most this many margin notes; the rest are counted in one line, so a busy day does not bury the chronicle.
 const MAX_NOTES := 6
-## At most this many decisions in the debrief (each with its own notes under it); the rest are counted.
+## At most this many decisions in the debrief; beyond it only the clean ones are cut, and counted.
 const MAX_DECISIONS := 8
 
 ## Mistake codes with their own wording; any other code gets REV_OTHER with the code itself.
@@ -33,12 +33,18 @@ static func lines(review: Dictionary) -> Array[Dictionary]:
 	if not decided.is_empty():
 		# the debrief: each order the captain placed, what came of it, and under it the margin notes it earned
 		out.append(Chronicler.line("REV_DECISIONS", [decided.size()]))
-		for i in mini(decided.size(), MAX_DECISIONS):
-			out.append(Debrief.line(decided[i]["entry"]))
-			for m: Dictionary in decided[i]["mistakes"]:
+		var told := 0
+		var hidden := 0  # only clean decisions are cut: every mistake keeps its line under its order
+		for d: Dictionary in decided:
+			if told >= MAX_DECISIONS and (d["mistakes"] as Array).is_empty():
+				hidden += 1
+				continue
+			told += 1
+			out.append(Debrief.line(d["entry"]))
+			for m: Dictionary in d["mistakes"]:
 				out.append(note(m))
-		if decided.size() > MAX_DECISIONS:
-			out.append(Chronicler.line("REV_MORE", [decided.size() - MAX_DECISIONS]))
+		if hidden > 0:
+			out.append(Chronicler.line("REV_MORE", [hidden]))
 		mistakes = debrief["orphans"]
 		if mistakes.is_empty():
 			if decided.all(func(d: Dictionary) -> bool: return (d["mistakes"] as Array).is_empty()):

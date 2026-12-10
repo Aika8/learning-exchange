@@ -72,8 +72,8 @@ func test_a_mistake_stands_under_the_order_that_earned_it() -> void:
 	for d: Dictionary in Debrief.decisions(_review())["decisions"]:
 		by_id[int(d["entry"]["orderId"])] = _codes(d)
 	assert_eq(by_id[2], ["B3_NO_REASON"], "the whim buy, placed at the mistake's time")
-	assert_eq(by_id[3], ["B6_AVERAGING_DOWN"], "the fill came after the order; the order before it is not the one")
-	assert_eq(by_id[5], ["B7_NO_EXIT_PLAN"], "the end of the day goes to the latest order on the instrument")
+	assert_eq(by_id[3], ["B6_AVERAGING_DOWN", "B7_NO_EXIT_PLAN"], "cargo mistakes go to the latest filled buy before them")
+	assert_eq(by_id[5], [], "an order that did not fill brought no cargo")
 	assert_eq(by_id[1], [], "the planned buy earned none")
 	assert_eq(by_id[4], [], "another instrument's mistakes are not its")
 
@@ -99,8 +99,8 @@ func test_the_line_is_the_decision_and_what_came_of_it() -> void:
 func test_the_text_chronicle_is_the_debrief_with_notes_under_their_orders() -> void:
 	var keys: Array = ReviewLines.lines(_review()).map(func(l: Dictionary) -> String: return l["key"])
 	assert_eq(keys, ["REV_HEAD", "REV_RESULT", "REV_EXPECTANCY", "REV_DECISIONS",
-		"DEB_BUY_R", "DEB_BUY", "REV_B3_NO_REASON", "DEB_BUY", "REV_B6_AVERAGING_DOWN", "DEB_UNFILLED_BUY",
-		"REV_B7_NO_EXIT_PLAN", "DEB_SELL"])
+		"DEB_BUY_R", "DEB_BUY", "REV_B3_NO_REASON", "DEB_BUY", "REV_B6_AVERAGING_DOWN", "REV_B7_NO_EXIT_PLAN",
+		"DEB_UNFILLED_BUY", "DEB_SELL"])
 
 
 func test_a_clean_day_of_orders_says_so_once() -> void:
@@ -209,3 +209,48 @@ func test_cargo_with_no_anchor_is_the_one_exposed_fact() -> void:
 func test_a_decision_frame_gives_its_balloons_the_whole_frame() -> void:
 	for p: Dictionary in ChronicleComic.panels(_facts(), _review(), _tr("en"), "en").slice(1, 3):
 		assert_eq(p["shot"], "close", "two balloons beside the captain overlap (seen on the page)")
+
+
+## Review of #388: a resting limit buy fills (B6, stamped with the fill) after the captain placed a sale.
+func test_averaging_down_on_a_resting_buy_is_not_put_under_a_later_sale() -> void:
+	var r := _review()
+	r["entries"] = [_entry(1, 100, "X", "BUY", 10, -50), _entry(2, 150, "X", "SELL", 5, 10)]
+	r["mistakes"] = [_mistake("B6_AVERAGING_DOWN", "X", 200)]
+	var d: Array = Debrief.decisions(r)["decisions"]
+	assert_eq(_codes(d[0]), ["B6_AVERAGING_DOWN"])
+	assert_eq(_codes(d[1]), [])
+
+
+## Review of #388: no exit plan (stamped with the end of the day) is about the buy that brought the cargo, not
+## whatever order came last.
+func test_no_exit_plan_is_put_under_the_buy_not_a_later_unfilled_order() -> void:
+	var r := _review()
+	r["entries"] = [_entry(1, 100, "X", "BUY", 10, -50), _entry(2, 500, "X", "BUY", 0, 0)]
+	r["mistakes"] = [_mistake("B7_NO_EXIT_PLAN", "X", 9000)]
+	var d: Array = Debrief.decisions(r)["decisions"]
+	assert_eq(_codes(d[0]), ["B7_NO_EXIT_PLAN"])
+	assert_eq(_codes(d[1]), [])
+
+
+## Review of #388: an order mistake goes to the order placed at its time, not just any earlier one.
+func test_an_order_mistake_goes_to_the_order_placed_at_its_time() -> void:
+	var r := _review()
+	r["entries"] = [_entry(1, 100, "X", "BUY", 10, -50), _entry(2, 300, "X", "BUY", 1, 0)]
+	r["mistakes"] = [_mistake("B9_IN_STORM", "X", 100)]
+	var d: Array = Debrief.decisions(r)["decisions"]
+	assert_eq(_codes(d[0]), ["B9_IN_STORM"])
+
+
+## Review of #388: a busy day cuts only clean decisions — a mistake late in the day keeps its line in «All facts».
+func test_a_busy_day_never_cuts_a_decision_with_a_mistake() -> void:
+	var r := _review()
+	var many := []
+	for i in ReviewLines.MAX_DECISIONS + 4:
+		many.append(_entry(10 + i, 100 * (i + 1), "X", "BUY", 1, 5))
+	r["entries"] = many
+	r["mistakes"] = [_mistake("B9_IN_STORM", "X", 100 * (ReviewLines.MAX_DECISIONS + 4))]
+	var lines := ReviewLines.lines(r)
+	var keys: Array = lines.map(func(l: Dictionary) -> String: return l["key"])
+	assert_has(keys, "REV_B9_IN_STORM")
+	assert_eq(keys.count("DEB_BUY"), ReviewLines.MAX_DECISIONS + 1, "the late flawed one is told too")
+	assert_has(lines, Chronicler.line("REV_MORE", [3]), "only the clean ones are counted away")

@@ -1,12 +1,17 @@
 ## Pattern: Pure model — the evening debrief: the day's decisions the captain actually made, each with what came of it.
 ## A decision is one order of the exchange's session review (`entries`: side, filled qty, average price, the last price
-## it is measured against, result, R), with the field guide's mistakes that belong to it. A mistake belongs to the
-## captain's latest order on its instrument placed at or before the mistake's `at` (the server stamps an order's
-## mistakes with its placing time, averaging down with the fill, a missing exit plan with the end of the period).
+## it is measured against, result, R), with the field guide's mistakes that belong to it. The server stamps most
+## mistakes with the placing time of the order that made them: those go under the order placed on their instrument at
+## exactly that time. Averaging down (stamped with the fill) and a missing exit plan (stamped with the end of the
+## period) are about the cargo: they go under the latest filled buy on the instrument at or before that time. The
+## contract carries no order id, so a resting limit buy that fills after a later buy was placed can land under that later buy.
 ## Like ReviewLines it computes no number: every figure is the server's, only worded ("you did X → this happened").
 ## It describes what the captain did, never what to buy. See docs/adr/0023-game3d-day-loop-and-client-session-facts.md
 class_name Debrief
 extends RefCounted
+
+## Mistakes about the cargo in the hold rather than one order's placing: they belong to the buy that brought it.
+const CARGO := ["B6_AVERAGING_DOWN", "B7_NO_EXIT_PLAN"]
 
 
 ## The review's orders in time order, each {entry, mistakes: [ReviewMistake…]}; mistakes no order claims (none in
@@ -21,16 +26,30 @@ static func decisions(review: Dictionary) -> Dictionary:
 	var orphans := []
 	var mistakes: Array = review.get("mistakes", []) if review.get("mistakes") is Array else []
 	for m: Dictionary in mistakes:
-		var owner := -1
-		for i in out.size():
-			var e: Dictionary = out[i]["entry"]
-			if str(e.get("instrument", "")) == str(m.get("instrument", "")) and int(e.get("placedAt", 0)) <= int(m.get("at", 0)):
-				owner = i
+		var owner := _owner(out, m)
 		if owner < 0:
 			orphans.append(m)
 		else:
 			(out[owner]["mistakes"] as Array).append(m)
 	return {"decisions": out, "orphans": orphans}
+
+
+## The decision a mistake belongs to (index into `decided`), −1 for none.
+static func _owner(decided: Array, m: Dictionary) -> int:
+	var ins := str(m.get("instrument", ""))
+	var at := int(m.get("at", 0))
+	var cargo := CARGO.has(str(m.get("code", "")))
+	var latest := -1
+	for i in decided.size():
+		var e: Dictionary = decided[i]["entry"]
+		if str(e.get("instrument", "")) != ins or int(e.get("placedAt", 0)) > at:
+			continue
+		if cargo:
+			if str(e.get("side", "")) == "BUY" and int(e.get("filledQty", 0)) > 0:
+				latest = i
+		elif int(e.get("placedAt", 0)) == at:
+			return i
+	return latest
 
 
 ## "You did X → this happened" as a Chronicler line: a filled order with its price, the last price it is measured
