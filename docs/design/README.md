@@ -148,6 +148,14 @@ five strollers. When sheets arrive, put them here with the next number, add a ro
   function also dresses a MakeHuman person in the `--pbr` look. The Chronicler is an owl with no human under the feathers.
 - Check your work against the sheet: `godot --path game3d --resolution 1600x900 -- --people=<dir>` makes the line-up.
 
+## How agents check a look change
+Before Aika sees a look change, it goes through `docs/design/look-check.md`: the machine checks in `make test-game3d`
+(colours against the palettes written on the sheets, `game3d/data/look/sheets.json`; no balloon over a face), then
+`make sheet-check ROLE=<role>|ISLAND=<id>` before and after (the sheet next to the render) and `make look-golden`
+(one key view per island, `game3d/tests/golden/`), then a reviewer subagent that did not write the change answers the
+yes/no checklist of that page. Aika gets the before/after pairs of anything the sheets do not cover. What the checks
+flagged when they were written is listed there and in `game3d/data/look/known.json` (follow-ups).
+
 ## Rules
 - Keep to the sheet's silhouette first (hat, coat length, sash, boots), colours second, small detail last.
 - Colours come from the palette row on the sheets; no new hues without a reason written in `DECISIONS.md`.

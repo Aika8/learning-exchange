@@ -1,4 +1,4 @@
-.PHONY: otel-up otel-down ps stop test test-backlog test-backend test-web test-mobile check-game3d-data test-game test-game3d game game3d assets dev reset repl web mobile mobile-web gen-api e2e clean comic-panels
+.PHONY: otel-up otel-down ps stop test test-backlog test-backend test-web test-mobile check-game3d-data test-game test-game3d game game3d assets dev reset repl web mobile mobile-web gen-api e2e clean comic-panels sheet-check look-golden look-golden-update look-known
 
 # Run every test in the repo: backend (Gradle), both clients (unit tests, i18n keys, type check) and the game.
 # Works in a clean clone: client dependencies are installed with `npm ci` first. Without Godot the game tests are
@@ -52,6 +52,29 @@ assets:
 # visible, uncovered window for a few minutes; ONLY=<talk>[,<talk>…] for some talks.
 comic-panels:
 	cd game3d && godot --headless --path . --import >/dev/null 2>&1; godot --path . --resolution 1920x1080 --always-on-top -- --comic=res://art/comic $(if $(ONLY),--only=$(ONLY),)
+
+# Look checks of game3d against Aika's concept sheets (docs/design/look-check.md).
+# sheet-check: the sheet next to the game's render, labelled, colours under it → $(OUT)/<role or island>.png.
+#   make sheet-check ROLE=captain | ISLAND=crypto [OUT=/tmp/le-look]
+# look-golden: one key view per island against game3d/tests/golden/ with a tolerance; fails when one changed.
+# Both render: they open a 1280x720 window for about a minute and close it themselves. Keep it uncovered (a covered
+# window on macOS is not drawn: the run warns that its pictures are stale), so they do not run in CI. look-known and
+# the tests need no window.
+OUT ?= /tmp/le-look
+sheet-check:
+	@if [ -z "$(ROLE)$(ISLAND)" ]; then echo "usage: make sheet-check ROLE=<role> | ISLAND=<island> [OUT=dir]  (roles and islands: game3d/data/look/sheets.json)"; exit 2; fi
+	cd game3d && godot --headless --path . --import >/dev/null 2>&1; godot --path . --resolution 1280x720 -- --sheet-check=$(abspath $(OUT)) $(if $(ROLE),--role=$(ROLE),) $(if $(ISLAND),--island=$(ISLAND),)
+
+look-golden:
+	cd game3d && godot --headless --path . --import >/dev/null 2>&1; godot --path . --resolution 1280x720 -- --golden=$(abspath $(OUT))/golden $(if $(ONLY),--only=$(ONLY),)
+
+# Only after a look change that Aika approved: the new key views become the golden ones.
+look-golden-update:
+	cd game3d && godot --headless --path . --import >/dev/null 2>&1; godot --path . --resolution 1280x720 -- --golden=$(abspath $(OUT))/golden --golden-update $(if $(ONLY),--only=$(ONLY),)
+
+# What the machine checks flag now, in game3d/data/look/known.json's shape (to compare, not to overwrite unasked).
+look-known:
+	cd game3d && godot --headless --path . --import >/dev/null 2>&1; godot --headless --path . -- --look-known=$(abspath $(OUT))/known.json
 
 # Start the 3D game «Летопись Ветров» (run `make dev` and `make assets` first).
 game3d:

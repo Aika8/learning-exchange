@@ -1354,6 +1354,13 @@ Build and CI
   the plan approved the refusal is now FLOW_PLAN_EXCHANGE_FIRST, whose goal is the Exchange hall: entering it moves the
   day to TRADING, from which an empty hold may sail. Tab (the free camera) was never gated.
 
+## game3d — palette exceptions (look check, docs/design/look-check.md)
+A colour a costume role or an island paints with that is not on its sheets' palette (data/look/sheets.json) is an
+exception only when it is written here, one per line, read by `tests/unit/test_look_palette.gd`:
+`- palette exception: <role or island:<id>> #<hex> — why (and who agreed)`; it also covers the shades within ΔE 4 of
+that colour (island grass and rock are one colour jittered into many). Nothing is excepted yet; what the check
+flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (follow-ups, not exceptions).
+
 ## 2026-12-10 — G3D the evening chronicle as a debrief of the captain's own decisions
 - Feedback on the player's own choices is what teaches, so the review is now told decision by decision: each order of
   the session review's `entries` is a line "you bought/sold N X at P → by evening the price is M, result ±D (R)"

@@ -1,0 +1,1347 @@
+{
+ "tolerance_de": 12,
+ "sheets": {
+  "01-captain.jpg": {
+   "palette": [
+    "3d6ea8",
+    "f2c58a",
+    "f4ece4",
+    "7fb069",
+    "b07a57",
+    "8a5a3c",
+    "5e3b28",
+    "efe2c8",
+    "c4643f",
+    "3f8f8a",
+    "22324f",
+    "a8322a",
+    "d9a441"
+   ],
+   "notes": "Same 13-colour palette on sheets 01-04; codes only, no names. Rendered swatch colours are lighter/washed vs the written codes (e.g. 3d6ea8 renders ~7486a2)."
+  },
+  "02-sailors.jpg": {
+   "palette": [
+    "3d6ea8",
+    "f2c58a",
+    "f4ece4",
+    "7fb069",
+    "b07a57",
+    "8a5a3c",
+    "5e3b28",
+    "efe2c8",
+    "c4643f",
+    "3f8f8a",
+    "22324f",
+    "a8322a",
+    "d9a441"
+   ],
+   "notes": "Same 13-colour palette on sheets 01-04; codes only, no names. Rendered swatch colours are lighter/washed vs the written codes (e.g. 3d6ea8 renders ~7486a2)."
+  },
+  "03-mara.jpg": {
+   "palette": [
+    "3d6ea8",
+    "f2c58a",
+    "f4ece4",
+    "7fb069",
+    "b07a57",
+    "8a5a3c",
+    "5e3b28",
+    "efe2c8",
+    "c4643f",
+    "3f8f8a",
+    "22324f",
+    "a8322a",
+    "d9a441"
+   ],
+   "notes": "Same 13-colour palette on sheets 01-04; codes only, no names. Rendered swatch colours are lighter/washed vs the written codes (e.g. 3d6ea8 renders ~7486a2)."
+  },
+  "04-townsfolk.jpg": {
+   "palette": [
+    "3d6ea8",
+    "f2c58a",
+    "f4ece4",
+    "7fb069",
+    "b07a57",
+    "8a5a3c",
+    "5e3b28",
+    "efe2c8",
+    "c4643f",
+    "3f8f8a",
+    "22324f",
+    "a8322a",
+    "d9a441"
+   ],
+   "notes": "Same 13-colour palette on sheets 01-04; codes only, no names. Rendered swatch colours are lighter/washed vs the written codes (e.g. 3d6ea8 renders ~7486a2)."
+  },
+  "24-spark-harbour.jpg": {
+   "palette": [
+    "7fb069",
+    "b07a57",
+    "8a5a3c",
+    "5e3b28",
+    "efe2c8",
+    "c4643f",
+    "3f8f8a",
+    "f3e9d2",
+    "d9a441"
+   ],
+   "notes": "Codes only, no names; subset of the sheet-26 palette."
+  },
+  "25-props.jpg": {
+   "palette": [
+    "7fb069",
+    "b07a57",
+    "8a5a3c",
+    "5e3b28",
+    "efe2c8",
+    "c4643f",
+    "3f8f8a",
+    "f3e9d2",
+    "d9a441"
+   ],
+   "labels": {
+    "7fb069": "grass",
+    "b07a57": "cliff rock",
+    "8a5a3c": "timber",
+    "5e3b28": "dark timber",
+    "efe2c8": "plaster",
+    "c4643f": "roof red",
+    "3f8f8a": "roof teal",
+    "f3e9d2": "sail canvas",
+    "d9a441": "brass"
+   },
+   "notes": "'cliff rock #b07a57' appears twice (duplicate swatch)."
+  },
+  "26-chronicler-new.jpg": {
+   "palette": [
+    "3d6ea8",
+    "7fb069",
+    "b07a57",
+    "8a5a3c",
+    "5e3b28",
+    "efe2c8",
+    "c4643f",
+    "3f8f8a",
+    "f3e9d2",
+    "d9a441",
+    "a8322a",
+    "22324f"
+   ],
+   "labels": {
+    "3d6ea8": "sky top",
+    "7fb069": "grass",
+    "b07a57": "cliff rock",
+    "8a5a3c": "timber",
+    "5e3b28": "dark timber",
+    "efe2c8": "plaster",
+    "c4643f": "roof red",
+    "3f8f8a": "roof teal",
+    "f3e9d2": "sail canvas",
+    "d9a441": "brass",
+    "a8322a": "sash red",
+    "22324f": "navy"
+   },
+   "notes": "Names written inside the swatches, codes under them. This gives the names for the 01-04/24 codes."
+  },
+  "28-silk-katazome-loose.jpg": {
+   "palette": [
+    "233052",
+    "eddec7",
+    "ab543d",
+    "1f2c4c",
+    "a9553d"
+   ],
+   "sampled": [
+    "233052",
+    "eddec7",
+    "ab543d",
+    "1f2c4c",
+    "a9553d"
+   ],
+   "notes": "No codes, no labels. Two identical triplets (indigo, cream, rust) on a textured fabric look."
+  },
+  "29-amber-view.jpg": {
+   "palette": [
+    "d2a05d",
+    "d9a441",
+    "efe2c8",
+    "4a607a",
+    "c83e3c",
+    "cfd3d6"
+   ],
+   "labels": {
+    "d2a05d": "ochre",
+    "d9a441": "amber",
+    "efe2c8": "plaster",
+    "4a607a": "slate blue",
+    "c83e3c": "geranium",
+    "cfd3d6": "cloud"
+   }
+  },
+  "30-amber-houses.jpg": {
+   "palette": [
+    "edbf85",
+    "ea4742",
+    "2e7b7c",
+    "697b89",
+    "bdb3a8",
+    "5a5858"
+   ],
+   "sampled": [
+    "edbf85",
+    "ea4742",
+    "2e7b7c",
+    "697b89",
+    "bdb3a8",
+    "5a5858"
+   ],
+   "labels": {
+    "edbf85": "песок",
+    "ea4742": "герань",
+    "2e7b7c": "морской чирок",
+    "697b89": "сланец",
+    "bdb3a8": "камень",
+    "5a5858": "железо"
+   },
+   "notes": "Watercolour circles, words only, no codes."
+  },
+  "34-amber-technique.jpg": {
+   "palette": [
+    "d4a359",
+    "4a6fa5",
+    "52796f",
+    "2a9d8f",
+    "a8ded9",
+    "495057"
+   ],
+   "labels": {
+    "d4a359": "охра",
+    "4a6fa5": "сланец",
+    "52796f": "зелень",
+    "2a9d8f": "тиль",
+    "a8ded9": "лазурь",
+    "495057": "тень"
+   }
+  },
+  "35-shorts-view.jpg": {
+   "palette": [
+    "070707",
+    "f8f1e9",
+    "c4302b"
+   ],
+   "sampled": [
+    "070707",
+    "f8f1e9"
+   ],
+   "labels": {
+    "070707": "чернила",
+    "f8f1e9": "свет",
+    "c4302b": "эфирит"
+   },
+   "notes": "Only the red (эфирит) has a code.",
+   "greys": true
+  },
+  "36-shorts-people.jpg": {
+   "palette": [
+    "010101",
+    "fcf5ea",
+    "c4302b"
+   ],
+   "sampled": [
+    "010101",
+    "fcf5ea"
+   ],
+   "labels": {
+    "010101": "черный",
+    "fcf5ea": "белый",
+    "c4302b": "красный"
+   },
+   "notes": "One strip of three; the code #c4302b is written to the right of the strip, next to the red segment (not under it); assigned to красный.",
+   "greys": true
+  },
+  "37-shorts-technique.jpg": {
+   "palette": [
+    "000000",
+    "ffffff",
+    "c4302b"
+   ],
+   "labels": {
+    "000000": "чернила",
+    "ffffff": "белый",
+    "c4302b": "красный"
+   },
+   "greys": true
+  },
+  "38-shorts-houses.jpg": {
+   "palette": [
+    "000000",
+    "fefefe",
+    "ff0000"
+   ],
+   "sampled": [
+    "000000",
+    "fefefe"
+   ],
+   "labels": {
+    "000000": "черный",
+    "fefefe": "белый",
+    "ff0000": "сигнальный красный"
+   },
+   "notes": "Code #ff0000 written to the right of the strip, next to the red segment. Note: this sheet uses ff0000, while sheets 35-37 use c4302b for the red.",
+   "greys": true
+  },
+  "40-shorts-props.jpg": {
+   "palette": [
+    "000000",
+    "ff0000",
+    "ffffff"
+   ],
+   "labels": {
+    "000000": "угольно-черный",
+    "ff0000": "сигнальный красный",
+    "ffffff": "белая сажа"
+   },
+   "notes": "Watercolour brush strokes with gradients; red again ff0000 (vs c4302b on 35-37).",
+   "greys": true
+  },
+  "41-crypto-view.jpg": {
+   "palette": [
+    "18082c",
+    "6c014e",
+    "fd0f87",
+    "feb101",
+    "01eefc"
+   ],
+   "sampled": [
+    "18082c",
+    "6c014e",
+    "fd0f87",
+    "feb101",
+    "01eefc"
+   ],
+   "labels": {
+    "18082c": "ночь",
+    "6c014e": "магента",
+    "fd0f87": "неон",
+    "feb101": "золото",
+    "01eefc": "кибер"
+   },
+   "notes": "Labels only, no codes."
+  },
+  "42-crypto-houses.jpg": {
+   "palette": [
+    "1e102f",
+    "ff0055",
+    "00f0ff",
+    "ffcc00",
+    "3b1a56",
+    "fc0065",
+    "04ecf7",
+    "fec401"
+   ],
+   "sampled": [
+    "3b1a56",
+    "fc0065",
+    "04ecf7",
+    "fec401"
+   ],
+   "notes": "Each swatch is a dithered gradient bar (solid at the right end). First row of 4 (under BUILDING KIT) has codes; a second row of 4 under 'assembled buildings' repeats the same colours without codes (approx sampled from their solid ends)."
+  },
+  "44-crypto-people.jpg": {
+   "palette": [
+    "150a21",
+    "f32c74",
+    "25e2e8",
+    "fbc227"
+   ],
+   "notes": "Codes only, no names."
+  },
+  "45-crypto-props.jpg": {
+   "palette": [
+    "171642",
+    "fd3dd0",
+    "1078fd",
+    "6322d7",
+    "7d22bf",
+    "fec100",
+    "2e9da8"
+   ],
+   "sampled": [
+    "171642",
+    "fd3dd0",
+    "1078fd",
+    "6322d7",
+    "7d22bf",
+    "fec100",
+    "2e9da8"
+   ],
+   "labels": {
+    "171642": "ночь",
+    "fd3dd0": "неон пинк",
+    "1078fd": "кибер синий",
+    "6322d7": "лазер фиолет",
+    "7d22bf": "оролет",
+    "fec100": "золото",
+    "2e9da8": "неон бирюза"
+   },
+   "notes": "Labels only, no codes. The 5th label is garbled (reads like 'оролет', probably a broken 'фиолет'). The золото bar is a yellow-to-orange gradient."
+  },
+  "46-crypto-technique.jpg": {
+   "palette": [
+    "400778",
+    "400b69",
+    "46025d",
+    "dd09ce",
+    "c40bb8",
+    "c80cb9",
+    "8c0b81",
+    "02f5fb",
+    "09ddeb",
+    "02c6d4",
+    "018ba8",
+    "02f6fb",
+    "01c9d4",
+    "018ba9",
+    "e4b22b",
+    "ecb134",
+    "e6a92f",
+    "b5831d"
+   ],
+   "sampled": [
+    "400778",
+    "400b69",
+    "46025d",
+    "dd09ce",
+    "c40bb8",
+    "c80cb9",
+    "8c0b81",
+    "02f5fb",
+    "09ddeb",
+    "02c6d4",
+    "018ba8",
+    "02f6fb",
+    "01c9d4",
+    "018ba9",
+    "e4b22b",
+    "ecb134",
+    "e6a92f",
+    "b5831d"
+   ],
+   "labels": {
+    "400778": "фиолетовый",
+    "dd09ce": "маджента",
+    "02f5fb": "циан",
+    "02f6fb": "цин",
+    "e4b22b": "золото"
+   },
+   "notes": "No codes. Each group = one big square + label + 2-3 small shade squares (listed after it with label null). Shade squares per group: фиолетовый 2, маджента 3, циан 3, цин 3, золото 3. The 4th label 'цин' looks garbled (probably a duplicate of 'циан'); its colours match циан."
+  },
+  "50-index-people.jpg": {
+   "palette": [
+    "f5b7b1",
+    "a2d9ce",
+    "f9e79f",
+    "aed6f1",
+    "d7bde2",
+    "fdf5e6",
+    "ffffff",
+    "f4d03f",
+    "117a65"
+   ],
+   "labels": {
+    "f5b7b1": "blush pink",
+    "a2d9ce": "mint",
+    "f9e79f": "butter yellow",
+    "aed6f1": "powder blue",
+    "d7bde2": "lavender",
+    "fdf5e6": "cream",
+    "ffffff": "white",
+    "f4d03f": "gold",
+    "117a65": "deep teal"
+   }
+  },
+  "51-index-technique.jpg": {
+   "palette": [
+    "ffb7b2",
+    "b5e2b8",
+    "ffeb99",
+    "a8dadc",
+    "e2cee2",
+    "1a5b5c",
+    "d9a441"
+   ],
+   "labels": {
+    "ffb7b2": "розовый",
+    "b5e2b8": "мята",
+    "ffeb99": "масло",
+    "a8dadc": "голубой",
+    "e2cee2": "лаванда",
+    "1a5b5c": "тиль",
+    "d9a441": "золото"
+   }
+  },
+  "52-race-view.jpg": {
+   "palette": [
+    "1a2f4c",
+    "103c42",
+    "f4efe2",
+    "daa84a",
+    "e0aa3e",
+    "b96b42",
+    "b25329",
+    "c83e3c",
+    "f6c8a4"
+   ],
+   "sampled": [
+    "daa84a",
+    "b96b42"
+   ],
+   "labels": {
+    "1a2f4c": "темно-синий",
+    "103c42": "полуночный чирок",
+    "f4efe2": "слоновая кость",
+    "e0aa3e": "латунь",
+    "b25329": "медь",
+    "c83e3c": "красный",
+    "f6c8a4": "персик"
+   },
+   "notes": "Two circles carry no label or code: a flat gold one (4th) and a gradient copper one (6th), apparently shading variants of латунь and медь."
+  },
+  "53-race-buildings.jpg": {
+   "palette": [
+    "151b2d",
+    "0d383b",
+    "eae6d4",
+    "d3a241",
+    "b3633e",
+    "b22222"
+   ],
+   "labels": {
+    "151b2d": "темно-синий",
+    "0d383b": "полуночный чирок",
+    "eae6d4": "слоновая кость",
+    "d3a241": "латунь",
+    "b3633e": "медь",
+    "b22222": "сигнальный красный"
+   },
+   "notes": "Halftone-dotted circles."
+  },
+  "55-race-skiffs.jpg": {
+   "palette": [
+    "1f2e4d",
+    "004f5b",
+    "fdfbf5",
+    "d4a23e",
+    "b05c31",
+    "c8102e"
+   ],
+   "labels": {
+    "1f2e4d": "военно-морской",
+    "004f5b": "чирок",
+    "fdfbf5": "слоновая кость",
+    "d4a23e": "латунное золото",
+    "b05c31": "медь",
+    "c8102e": "красный сигнал"
+   },
+   "notes": "Each swatch = circle + halftone gradient bar."
+  },
+  "56-race-people.jpg": {
+   "palette": [
+    "1a2f50",
+    "1e4d58",
+    "f4ebd9",
+    "d9a241",
+    "b3533b",
+    "b92b27",
+    "f3be9f"
+   ],
+   "labels": {
+    "1a2f50": "темно-синий",
+    "1e4d58": "чирок",
+    "f4ebd9": "слоновая кость",
+    "d9a241": "золото",
+    "b3533b": "медь",
+    "b92b27": "красный",
+    "f3be9f": "персик"
+   },
+   "notes": "Names inside the circles, codes under them."
+  },
+  "57-race-props.jpg": {
+   "palette": [
+    "1a2a4a",
+    "1c5c5e",
+    "f4f0e6",
+    "d4af37",
+    "b87333",
+    "c8223b"
+   ],
+   "labels": {
+    "1a2a4a": "синий",
+    "1c5c5e": "тиль",
+    "f4f0e6": "слоновая кость",
+    "d4af37": "золото",
+    "b87333": "медь",
+    "c8223b": "красный"
+   }
+  },
+  "58-race-technique.jpg": {
+   "palette": [
+    "1a2536",
+    "234d58",
+    "f3ede2",
+    "dcb153",
+    "b25838",
+    "a82e2e",
+    "eb9c84"
+   ],
+   "labels": {
+    "1a2536": "синий",
+    "234d58": "чирок",
+    "f3ede2": "слоновая кость",
+    "dcb153": "золото",
+    "b25838": "медь",
+    "a82e2e": "алый",
+    "eb9c84": "персик"
+   }
+  },
+  "59-dutch-view.jpg": {
+   "palette": [
+    "792610",
+    "874713",
+    "474720",
+    "1b2b45",
+    "e9d3a9",
+    "151410",
+    "a5843a"
+   ],
+   "sampled": [
+    "792610",
+    "874713",
+    "474720",
+    "1b2b45",
+    "e9d3a9",
+    "151410",
+    "a5843a"
+   ],
+   "labels": {
+    "792610": "киноварь",
+    "874713": "охра",
+    "474720": "олива",
+    "1b2b45": "ультрамарин",
+    "e9d3a9": "штукатурка",
+    "151410": "черный",
+    "a5843a": "золото"
+   },
+   "notes": "Oil-paint daubs, words only, no codes. Sheet title says «Остров индексов» (dutch style)."
+  },
+  "60-dutch-houses.jpg": {
+   "palette": [
+    "9a3626",
+    "a0781c",
+    "5a5632",
+    "214375",
+    "eae2ca",
+    "cbb45e",
+    "1c1c1c"
+   ],
+   "labels": {
+    "9a3626": "красный кирпич",
+    "a0781c": "темная охра",
+    "5a5632": "оливковый",
+    "214375": "дельфтский синий",
+    "eae2ca": "кремовая штукатурка",
+    "cbb45e": "тусклое золото",
+    "1c1c1c": "сажа"
+   },
+   "notes": "Codes are tiny, low-contrast and cut by the bottom edge. First digit of 9a3626 could be read as 9 or a stylised 'g'; 9 fits the sampled swatch (~883b26). Sampled: a0781c~936c1d, 214375~283f68, cbb45e~c9ac66, consistent."
+  },
+  "62-dutch-canal.jpg": {
+   "palette": [
+    "8c2d19",
+    "a07034",
+    "4a5d32",
+    "2e4d6a",
+    "c2a649",
+    "5c626e",
+    "ebdcc3"
+   ],
+   "labels": {
+    "8c2d19": "кирпичный",
+    "a07034": "охра",
+    "4a5d32": "оливковый",
+    "2e4d6a": "дельфтский синий",
+    "c2a649": "мягкое золото",
+    "5c626e": "свинец",
+    "ebdcc3": "холст"
+   }
+  },
+  "63-dutch-people.jpg": {
+   "palette": [
+    "7f2717",
+    "95581b",
+    "564e29",
+    "283847",
+    "a98234",
+    "331f11"
+   ],
+   "sampled": [
+    "7f2717",
+    "95581b",
+    "564e29",
+    "283847",
+    "a98234",
+    "331f11"
+   ],
+   "labels": {
+    "7f2717": "киноварь",
+    "95581b": "охра",
+    "564e29": "олива",
+    "283847": "дельфтский синий",
+    "a98234": "золото",
+    "331f11": "земля"
+   },
+   "notes": "Brush strokes, words only, no codes."
+  },
+  "64-dutch-props.jpg": {
+   "palette": [
+    "8c2d19",
+    "9c6a3c",
+    "4d5a36",
+    "1f3d5a",
+    "b89345"
+   ],
+   "labels": {
+    "8c2d19": "кирпично-красный",
+    "9c6a3c": "темная охра",
+    "4d5a36": "оливковый",
+    "1f3d5a": "дельфтский синий",
+    "b89345": "мягкое золото"
+   },
+   "notes": "Wax-seal style daubs."
+  },
+  "66-dutch-technique.jpg": {
+   "palette": [
+    "8e3924",
+    "a57228",
+    "5a5733",
+    "33455f",
+    "c8a43c",
+    "3b2c1f"
+   ],
+   "sampled": [
+    "8e3924",
+    "a57228",
+    "5a5733",
+    "33455f",
+    "c8a43c",
+    "3b2c1f"
+   ],
+   "labels": {
+    "8e3924": "красный кирпич",
+    "a57228": "темная охра",
+    "5a5733": "оливковый",
+    "33455f": "дельфтский синий",
+    "c8a43c": "мягкое золото",
+    "3b2c1f": "темная умбра"
+   },
+   "notes": "Words only, no codes."
+  },
+  "67-ship-view.jpg": {
+   "palette": [
+    "33281f",
+    "b49442",
+    "7c2613",
+    "975211",
+    "ecdbbf",
+    "8de4fe",
+    "1d2e44"
+   ],
+   "sampled": [
+    "33281f",
+    "b49442",
+    "7c2613",
+    "975211",
+    "ecdbbf",
+    "8de4fe",
+    "1d2e44"
+   ],
+   "labels": {
+    "33281f": "старый дуб",
+    "b49442": "латунь",
+    "7c2613": "киноварь",
+    "975211": "корабельный лак",
+    "ecdbbf": "пенька",
+    "8de4fe": "этерит",
+    "1d2e44": "ночное небо"
+   },
+   "notes": "Words only, no codes. 'этерит' (sic, not 'эфирит')."
+  },
+  "73-pyramid-view.jpg": {
+   "palette": [
+    "efb4b4",
+    "aedbc2",
+    "fae69d",
+    "aed2e8",
+    "caafdc",
+    "f4e5d2",
+    "fae08d",
+    "eeb4b4",
+    "fbe69b",
+    "cbb1dd",
+    "f3e4d1",
+    "f8df8f"
+   ],
+   "sampled": [
+    "efb4b4",
+    "aedbc2",
+    "fae69d",
+    "aed2e8",
+    "caafdc",
+    "f4e5d2",
+    "fae08d",
+    "eeb4b4",
+    "fbe69b",
+    "cbb1dd",
+    "f3e4d1",
+    "f8df8f"
+   ],
+   "notes": "No codes, no labels. 7 circles (pink, mint, yellow, blue, lavender, cream, metallic gold) then a 5-segment bar (pink, yellow, blue, lavender, cream) and a separate gold bar that repeat the circles. Gold is a metallic gradient; approx is a mid sample."
+  },
+  "74-pyramid-facades.jpg": {
+   "palette": [
+    "fdc6dd",
+    "afe6c7",
+    "b8e0fa",
+    "f5eaaa",
+    "b28a64",
+    "988f89",
+    "6a6059",
+    "838691"
+   ],
+   "sampled": [
+    "fdc6dd",
+    "afe6c7",
+    "b8e0fa",
+    "f5eaaa",
+    "b28a64",
+    "988f89",
+    "6a6059",
+    "838691"
+   ],
+   "labels": {
+    "fdc6dd": "pastel smooth pink",
+    "afe6c7": "mint green",
+    "b8e0fa": "baby blue",
+    "f5eaaa": "pale yellow",
+    "988f89": "grey scaffold wood",
+    "6a6059": "industrial dust/grit",
+    "838691": "structural steel"
+   },
+   "notes": "No codes. Last four are texture tiles (raw plywood, grey wood, dust, brushed steel), approx is a rough average; the plywood tile has no label."
+  },
+  "76-pyramid-people.jpg": {
+   "palette": [
+    "f2b6c5",
+    "b8dce9",
+    "fbe2a0",
+    "bad7bb",
+    "dfc3bd",
+    "b1b1b1",
+    "868686"
+   ],
+   "sampled": [
+    "f2b6c5",
+    "b8dce9",
+    "fbe2a0",
+    "bad7bb",
+    "dfc3bd",
+    "b1b1b1",
+    "868686"
+   ],
+   "notes": "No codes, no labels: 7 small circles (pink, blue, yellow, mint, dusty pink, light grey, grey)."
+  },
+  "78-pyramid-props.jpg": {
+   "palette": [
+    "fbe38c",
+    "f8b4cb",
+    "a8e2ca",
+    "cbb2e8",
+    "a5c6e7",
+    "d6b187",
+    "9e9fa1"
+   ],
+   "sampled": [
+    "fbe38c",
+    "f8b4cb",
+    "a8e2ca",
+    "cbb2e8",
+    "a5c6e7",
+    "d6b187",
+    "9e9fa1"
+   ],
+   "notes": "No codes, no labels: gold (metallic gradient, approx is a highlight-ish sample), pink, mint, lavender, blue, plywood texture, grey."
+  },
+  "79-pyramid-technique.jpg": {
+   "palette": [
+    "f6d7c4",
+    "bbe4d6",
+    "dcbce6",
+    "f9a7a0",
+    "a0adb9",
+    "f5d8c6",
+    "bde6d8",
+    "debee9",
+    "faaaa5",
+    "a3b1be"
+   ],
+   "sampled": [
+    "f6d7c4",
+    "bbe4d6",
+    "dcbce6",
+    "f9a7a0",
+    "a0adb9",
+    "f5d8c6",
+    "bde6d8",
+    "debee9",
+    "faaaa5",
+    "a3b1be"
+   ],
+   "notes": "No codes, no labels: 5 circles (peach, mint, lavender, coral, blue-grey) repeated as 5 rounded squares."
+  }
+ },
+ "roles": {
+  "captain": [
+   "01-captain.jpg"
+  ],
+  "sailor": [
+   "02-sailors.jpg"
+  ],
+  "sailor2": [
+   "02-sailors.jpg"
+  ],
+  "sailor3": [
+   "02-sailors.jpg"
+  ],
+  "mara": [
+   "03-mara.jpg"
+  ],
+  "changer": [
+   "04-townsfolk.jpg"
+  ],
+  "olva": [
+   "04-townsfolk.jpg"
+  ],
+  "trader": [
+   "04-townsfolk.jpg"
+  ],
+  "townsman": [
+   "04-townsfolk.jpg"
+  ],
+  "child": [
+   "04-townsfolk.jpg"
+  ],
+  "chronicler": [
+   "26-chronicler-new.jpg"
+  ],
+  "noir_broker": [
+   "36-shorts-people.jpg",
+   "37-shorts-technique.jpg"
+  ],
+  "noir_tramp": [
+   "36-shorts-people.jpg",
+   "37-shorts-technique.jpg"
+  ],
+  "noir_youth": [
+   "36-shorts-people.jpg",
+   "37-shorts-technique.jpg"
+  ],
+  "noir_lady": [
+   "36-shorts-people.jpg",
+   "37-shorts-technique.jpg"
+  ],
+  "crypto_trader": [
+   "44-crypto-people.jpg",
+   "46-crypto-technique.jpg"
+  ],
+  "crypto_miner": [
+   "44-crypto-people.jpg",
+   "46-crypto-technique.jpg"
+  ],
+  "crypto_dreamer": [
+   "44-crypto-people.jpg",
+   "46-crypto-technique.jpg"
+  ],
+  "crypto_analyst": [
+   "44-crypto-people.jpg",
+   "46-crypto-technique.jpg"
+  ],
+  "toy_gentleman": [
+   "50-index-people.jpg",
+   "51-index-technique.jpg"
+  ],
+  "toy_lady": [
+   "50-index-people.jpg",
+   "51-index-technique.jpg"
+  ],
+  "toy_grandpa": [
+   "50-index-people.jpg",
+   "51-index-technique.jpg"
+  ],
+  "toy_granny": [
+   "50-index-people.jpg",
+   "51-index-technique.jpg"
+  ],
+  "toy_child": [
+   "50-index-people.jpg",
+   "51-index-technique.jpg"
+  ],
+  "deco_aviator": [
+   "56-race-people.jpg",
+   "58-race-technique.jpg"
+  ],
+  "deco_mechanic": [
+   "56-race-people.jpg",
+   "58-race-technique.jpg"
+  ],
+  "deco_crew": [
+   "56-race-people.jpg",
+   "58-race-technique.jpg"
+  ],
+  "deco_marshal": [
+   "56-race-people.jpg",
+   "58-race-technique.jpg"
+  ],
+  "deco_lady": [
+   "56-race-people.jpg",
+   "58-race-technique.jpg"
+  ],
+  "oil_merchant": [
+   "63-dutch-people.jpg",
+   "66-dutch-technique.jpg"
+  ],
+  "oil_lady": [
+   "63-dutch-people.jpg",
+   "66-dutch-technique.jpg"
+  ],
+  "oil_market": [
+   "63-dutch-people.jpg",
+   "66-dutch-technique.jpg"
+  ],
+  "oil_father": [
+   "63-dutch-people.jpg",
+   "66-dutch-technique.jpg"
+  ],
+  "oil_child": [
+   "63-dutch-people.jpg",
+   "66-dutch-technique.jpg"
+  ],
+  "oil_grandpa": [
+   "63-dutch-people.jpg",
+   "66-dutch-technique.jpg"
+  ],
+  "oil_granny": [
+   "63-dutch-people.jpg",
+   "66-dutch-technique.jpg"
+  ],
+  "pyr_host": [
+   "76-pyramid-people.jpg",
+   "79-pyramid-technique.jpg"
+  ],
+  "pyr_barker": [
+   "76-pyramid-people.jpg",
+   "79-pyramid-technique.jpg"
+  ],
+  "pyr_happy": [
+   "76-pyramid-people.jpg",
+   "79-pyramid-technique.jpg"
+  ],
+  "pyr_worried": [
+   "76-pyramid-people.jpg",
+   "79-pyramid-technique.jpg"
+  ],
+  "pyr_sweeper": [
+   "76-pyramid-people.jpg",
+   "79-pyramid-technique.jpg"
+  ]
+ },
+ "islands": {
+  "harbour": [
+   "24-spark-harbour.jpg",
+   "25-props.jpg"
+  ],
+  "silk": [
+   "28-silk-katazome-loose.jpg"
+  ],
+  "amber": [
+   "29-amber-view.jpg",
+   "30-amber-houses.jpg",
+   "34-amber-technique.jpg"
+  ],
+  "shorts": [
+   "35-shorts-view.jpg",
+   "37-shorts-technique.jpg",
+   "38-shorts-houses.jpg",
+   "40-shorts-props.jpg"
+  ],
+  "crypto": [
+   "41-crypto-view.jpg",
+   "42-crypto-houses.jpg",
+   "45-crypto-props.jpg",
+   "46-crypto-technique.jpg"
+  ],
+  "index": [
+   "59-dutch-view.jpg",
+   "60-dutch-houses.jpg",
+   "62-dutch-canal.jpg",
+   "64-dutch-props.jpg",
+   "66-dutch-technique.jpg"
+  ],
+  "race": [
+   "52-race-view.jpg",
+   "53-race-buildings.jpg",
+   "55-race-skiffs.jpg",
+   "57-race-props.jpg",
+   "58-race-technique.jpg"
+  ],
+  "pyramid": [
+   "73-pyramid-view.jpg",
+   "74-pyramid-facades.jpg",
+   "78-pyramid-props.jpg",
+   "79-pyramid-technique.jpg"
+  ],
+  "ship": [
+   "67-ship-view.jpg"
+  ]
+ },
+ "_about": "The palette rows of Aika's concept sheets (docs/design/concepts/), transcribed once (2026-12-10). 'palette': every swatch, left to right, as the hex written under it; 'sampled': swatches with no code written, their colour sampled from the scan (rough: the paper washes swatches out). 'greys': the sheet is black-white-red, so every neutral grey between is its own ink. 'roles'/'islands': which sheets a costume role or an island is checked against. 'crops': where a role stands on a sheet of several (shares x, y, w, h) for --sheet-check. 'tolerance_de': how far (CIE76 ΔE) a game colour may be from its nearest swatch. See docs/design/look-check.md.",
+ "crops": {
+  "sailor": [
+   0.06,
+   0.04,
+   0.19,
+   0.8
+  ],
+  "sailor2": [
+   0.28,
+   0.04,
+   0.21,
+   0.8
+  ],
+  "sailor3": [
+   0.53,
+   0.04,
+   0.2,
+   0.8
+  ],
+  "changer": [
+   0,
+   0.02,
+   0.26,
+   0.83
+  ],
+  "olva": [
+   0.25,
+   0.02,
+   0.17,
+   0.83
+  ],
+  "trader": [
+   0.42,
+   0.02,
+   0.2,
+   0.83
+  ],
+  "townsman": [
+   0.64,
+   0.02,
+   0.18,
+   0.83
+  ],
+  "child": [
+   0.84,
+   0.02,
+   0.16,
+   0.83
+  ],
+  "noir_broker": [
+   0.08,
+   0.08,
+   0.19,
+   0.82
+  ],
+  "noir_tramp": [
+   0.3,
+   0.08,
+   0.22,
+   0.82
+  ],
+  "noir_youth": [
+   0.56,
+   0.08,
+   0.16,
+   0.82
+  ],
+  "noir_lady": [
+   0.76,
+   0.08,
+   0.18,
+   0.82
+  ],
+  "crypto_trader": [
+   0.06,
+   0.1,
+   0.2,
+   0.78
+  ],
+  "crypto_miner": [
+   0.25,
+   0.1,
+   0.17,
+   0.78
+  ],
+  "crypto_dreamer": [
+   0.4,
+   0.1,
+   0.17,
+   0.78
+  ],
+  "crypto_analyst": [
+   0.57,
+   0.1,
+   0.15,
+   0.78
+  ],
+  "toy_gentleman": [
+   0.07,
+   0.1,
+   0.23,
+   0.7
+  ],
+  "toy_lady": [
+   0.3,
+   0.1,
+   0.22,
+   0.7
+  ],
+  "toy_grandpa": [
+   0.53,
+   0.1,
+   0.25,
+   0.7
+  ],
+  "toy_granny": [
+   0.53,
+   0.1,
+   0.25,
+   0.7
+  ],
+  "toy_child": [
+   0.8,
+   0.1,
+   0.14,
+   0.7
+  ],
+  "deco_aviator": [
+   0.06,
+   0.1,
+   0.26,
+   0.8
+  ],
+  "deco_mechanic": [
+   0.27,
+   0.1,
+   0.2,
+   0.8
+  ],
+  "deco_crew": [
+   0.46,
+   0.1,
+   0.16,
+   0.8
+  ],
+  "deco_marshal": [
+   0.62,
+   0.1,
+   0.17,
+   0.8
+  ],
+  "deco_lady": [
+   0.79,
+   0.1,
+   0.16,
+   0.8
+  ],
+  "oil_merchant": [
+   0.04,
+   0.08,
+   0.2,
+   0.8
+  ],
+  "oil_lady": [
+   0.24,
+   0.08,
+   0.15,
+   0.8
+  ],
+  "oil_market": [
+   0.38,
+   0.08,
+   0.15,
+   0.8
+  ],
+  "oil_father": [
+   0.52,
+   0.08,
+   0.19,
+   0.8
+  ],
+  "oil_child": [
+   0.52,
+   0.08,
+   0.19,
+   0.8
+  ],
+  "oil_grandpa": [
+   0.7,
+   0.08,
+   0.16,
+   0.8
+  ],
+  "oil_granny": [
+   0.84,
+   0.08,
+   0.14,
+   0.8
+  ],
+  "pyr_host": [
+   0.04,
+   0.12,
+   0.22,
+   0.7
+  ],
+  "pyr_barker": [
+   0.22,
+   0.12,
+   0.21,
+   0.7
+  ],
+  "pyr_happy": [
+   0.42,
+   0.12,
+   0.17,
+   0.7
+  ],
+  "pyr_worried": [
+   0.6,
+   0.12,
+   0.16,
+   0.7
+  ],
+  "pyr_sweeper": [
+   0.77,
+   0.12,
+   0.19,
+   0.7
+  ]
+ }
+}
