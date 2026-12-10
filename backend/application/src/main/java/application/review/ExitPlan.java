@@ -23,8 +23,10 @@ import java.util.Set;
  * <p>An <i>exit</i> is one fill of an own non-margin SELL order inside the session. Its realised P&amp;L comes from
  * {@link StatementProjection} (average cost, fees included), as in {@link TradingMistakes}. A <i>position's entry</i>
  * is the first own BUY fill that takes the spot holding of the instrument from zero above zero; a SELL rule still
- * waiting at that moment counts as placed with it. Only own SELL conditionals count as exit rules (DECISIONS.md,
- * LE-305).
+ * waiting at that moment counts as placed with it. A deposit of the instrument's base asset (the starting balance)
+ * also opens a position, but an undated one: no plan window applies to it, so the single rule placed on it and left
+ * alone is PLANNED. A bond redemption reduces the holding like a sell but is not an exit. Only own SELL conditionals
+ * count as exit rules (DECISIONS.md, LE-305).
  */
 public final class ExitPlan {
 
@@ -47,6 +49,9 @@ public final class ExitPlan {
 
     /** The rows in journal order and a summary for every class (zero when a class has no rows). */
     public record Result(List<Row> rows, Map<ExitClass, Summary> summary) {}
+
+    /** The entry time of a position that came from a deposit: no plan window is measured from it. */
+    private static final long UNDATED = Long.MIN_VALUE;
 
     private ExitPlan() {
     }
@@ -79,6 +84,10 @@ public final class ExitPlan {
                 .sum();
         long skip = ownSides - trades.size(); // the statement keeps a bounded number of lines
         Iterator<StatementProjection.Line> lines = trades.iterator();
+        Map<String, String> byBase = new HashMap<>();                    // base asset → instrument id
+        for (Instrument i : instruments) {
+            byBase.put(i.base(), i.id());
+        }
 
         Map<Long, Event.ConditionalPlaced> exitRules = new HashMap<>(); // own SELL conditionals ever placed, by id
         Set<Long> waiting = new HashSet<>();                             // of those, not yet cancelled or triggered
@@ -111,6 +120,17 @@ public final class ExitPlan {
                     waiting.remove(c.conditionalId());
                     generatedBy.put(c.orderId(), c.conditionalId());
                 }
+                case Event.FundsDeposited d when d.account().equals(account) && byBase.containsKey(d.asset()) -> {
+                    String instrument = byBase.get(d.asset());
+                    long before = held.getOrDefault(instrument, 0L);
+                    if (before <= 0) {
+                        enter(instrument, UNDATED, exitRules, waiting, entryAt, placedSinceEntry, cancelledSinceEntry);
+                    }
+                    held.put(instrument, before + d.amount());
+                }
+                case Event.PayoutPaid p when p.kind() == Event.PayoutKind.REDEMPTION
+                        && !Accounts.isSubAccount(p.holder()) && Accounts.owner(p.holder()).equals(account) ->
+                        reduce(p.instrument(), p.units(), held, entryAt);
                 case Event.TradeExecuted t -> {
                     for (long k = sides(t, account); k > 0; k--) {
                         if (skip > 0) {
@@ -125,13 +145,7 @@ public final class ExitPlan {
                         long before = held.getOrDefault(instrument, 0L);
                         if (l.side() == Order.Side.BUY) {
                             if (before <= 0) {
-                                entryAt.put(instrument, l.ts());
-                                // A rule already waiting when the position opens was placed with the entry (as B3).
-                                int carried = (int) waiting.stream()
-                                        .filter(id -> exitRules.get(id).instrument().equals(instrument))
-                                        .count();
-                                placedSinceEntry.put(instrument, carried);
-                                cancelledSinceEntry.remove(instrument);
+                                enter(instrument, l.ts(), exitRules, waiting, entryAt, placedSinceEntry, cancelledSinceEntry);
                             }
                             held.put(instrument, before + l.qty());
                             continue;
@@ -140,11 +154,7 @@ public final class ExitPlan {
                             rows.add(new Row(instrument, l.ts(), classOf(l, generatedBy, exitRules, waiting, entryAt,
                                     placedSinceEntry, cancelledSinceEntry, planWindow), l.qty(), l.realisedPnl()));
                         }
-                        long after = Math.max(0, before - l.qty());
-                        held.put(instrument, after);
-                        if (after == 0) {
-                            entryAt.remove(instrument);
-                        }
+                        reduce(instrument, l.qty(), held, entryAt);
                     }
                 }
                 default -> { }
@@ -157,6 +167,27 @@ public final class ExitPlan {
             summary.put(c, new Summary(of.size(), of.stream().mapToLong(Row::realisedPnl).sum()));
         }
         return new Result(List.copyOf(rows), Collections.unmodifiableMap(summary));
+    }
+
+    /** A position opens at {@code at} ({@link #UNDATED} for a deposit); a rule already waiting was placed with it (as B3). */
+    private static void enter(String instrument, long at, Map<Long, Event.ConditionalPlaced> exitRules, Set<Long> waiting,
+                              Map<String, Long> entryAt, Map<String, Integer> placedSinceEntry,
+                              Set<String> cancelledSinceEntry) {
+        entryAt.put(instrument, at);
+        int carried = (int) waiting.stream()
+                .filter(id -> exitRules.get(id).instrument().equals(instrument))
+                .count();
+        placedSinceEntry.put(instrument, carried);
+        cancelledSinceEntry.remove(instrument);
+    }
+
+    /** The spot holding drops by {@code qty}; at zero the position and its entry are gone. */
+    private static void reduce(String instrument, long qty, Map<String, Long> held, Map<String, Long> entryAt) {
+        long after = Math.max(0, held.getOrDefault(instrument, 0L) - qty);
+        held.put(instrument, after);
+        if (after == 0) {
+            entryAt.remove(instrument);
+        }
     }
 
     private static ExitClass classOf(StatementProjection.Line sell, Map<Long, Long> generatedBy,
@@ -174,7 +205,7 @@ public final class ExitPlan {
         boolean planned = entry != null
                 && !cancelledSinceEntry.contains(instrument)
                 && placedSinceEntry.getOrDefault(instrument, 0) == 1
-                && Math.abs(placed - entry) <= planWindow;
+                && (entry == UNDATED || Math.abs(placed - entry) <= planWindow);
         return planned ? ExitClass.PLANNED : ExitClass.CHANGED;
     }
 

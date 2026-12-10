@@ -1166,6 +1166,14 @@ Build and CI
   OVERRIDDEN/UNPLANNED look at what is waiting at the fill, not at the sell order's acceptance. Not taken: a fifth
   class for "conditional, set late" (the task names four); measuring at order acceptance. «решено без Айки — отменяется
   так: change `classOf` in `ExitPlan` (one method) and the matching examples in `ExitPlanTest`».
+  Review round 3 (deposited holdings): a `FundsDeposited` of an instrument's base asset to the person's own account
+  (the starting SILK balance) counts as held; when it takes the holding from zero it opens an **undated** entry — no
+  plan window is measured from it, so the one SELL rule placed on it and left alone is PLANNED (a second rule or a
+  cancel still makes it CHANGED). A deposit onto a holding is not a new entry, nor is a buy onto a deposited one. A
+  bond `REDEMPTION` (`PayoutPaid`) reduces the holding like a sell and clears the entry at zero, but is not an exit
+  row (no SELL fill). Not taken: dating the entry at the deposit (the starting balance comes at account opening, so
+  every stop set later would be CHANGED). «решено без Айки — отменяется так: in `ExitPlan` drop the `FundsDeposited`
+  case (or pass its `ts` instead of `UNDATED`) and the matching examples».
 - LE-301: checks before entry (`application.review.EntryChecks`, idea A6). Reused, not copied:
   `TradingMistakes.DAYS_BEFORE_REPORT` (REPORT_SOON: report after `now` and at most two bank days away, as B2) and
   `TradingMistakes.SPREAD_FACTOR` (ILLIQUID: spread ≥ 3 × the usual spread the caller hands in; no bid or no ask, or

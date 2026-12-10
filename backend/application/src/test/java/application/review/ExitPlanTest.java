@@ -261,4 +261,57 @@ class ExitPlanTest {
 
         assertEquals(CHANGED, classify().rows().getFirst().exitClass());
     }
+
+    private static final String BOND = "HBND-SPARK";
+
+    private void deposit(long ts, String asset, long amount) {
+        events.add(new Event.FundsDeposited(ts, ME, asset, amount));
+    }
+
+    private void buyBond(long ts, long qty, long price) {
+        long mine = nextId++;
+        long theirs = nextId++;
+        events.add(new Event.OrderAccepted(ts, theirs, MM, BOND, Order.Side.SELL, Order.Type.LIMIT, price, qty, null));
+        events.add(new Event.OrderAccepted(ts, mine, ME, BOND, Order.Side.BUY, Order.Type.LIMIT, price, qty, null));
+        events.add(new Event.TradeExecuted(ts, nextId++, BOND, mine, theirs, ME, MM, price, qty, Order.Side.BUY, 0, 0, 0));
+    }
+
+    @Test
+    void aSingleUntouchedStopOnADepositedHoldingIsPlanned() {
+        deposit(0, "SILK", 1_000);                             // the starting balance: an undated entry
+        long rule = stop(FROM + 5 * WINDOW, 1_000);            // set long after, the only rule, never moved
+        trigger(FROM + 6 * WINDOW, rule, 1_000, 9_000);
+
+        assertEquals(List.of(PLANNED), classify().rows().stream().map(Row::exitClass).toList());
+    }
+
+    @Test
+    void aManualSellOfTheBoughtPartLeavesTheDepositedHoldingAndItsPlan() {
+        deposit(0, "SILK", 1_000);
+        buy(FROM + MIN, 10, 10_000);                           // added to a holding: not a new entry
+        long rule = stop(FROM + MIN, 1_010);
+        manualSell(FROM + 10 * MIN, 10, 10_000);               // the rule waits: OVERRIDDEN; 1000 still held
+        trigger(FROM + 30 * MIN, rule, 1_000, 9_000);          // the one rule set on the position, untouched
+
+        assertEquals(List.of(OVERRIDDEN, PLANNED), classify().rows().stream().map(Row::exitClass).toList());
+    }
+
+    @Test
+    void aRedemptionClosesThePositionWithoutAnExit() {
+        buyBond(FROM + MIN, 5, 10_000);
+        long stale = rule(FROM + MIN, ME, BOND, Order.Side.SELL, 5);
+        events.add(new Event.PayoutPaid(FROM + 10 * MIN, BOND, Event.PayoutKind.REDEMPTION, ME, 5, 50_000));
+        cancel(FROM + 11 * MIN, stale);                        // tidied up while flat: no plan was moved
+        buyBond(FROM + 5 * WINDOW, 5, 10_000);                 // a new position, its own entry
+        long rule = rule(FROM + 5 * WINDOW, ME, BOND, Order.Side.SELL, 5);
+        long order = nextId++;
+        events.add(new Event.ConditionalTriggered(FROM + 6 * WINDOW, rule, ME, 9_000, order, null));
+        long theirs = nextId++;
+        events.add(new Event.OrderAccepted(FROM + 6 * WINDOW, theirs, MM, BOND, Order.Side.BUY, Order.Type.LIMIT, 9_000, 5, null));
+        events.add(new Event.OrderAccepted(FROM + 6 * WINDOW, order, ME, BOND, Order.Side.SELL, Order.Type.MARKET, 0, 5, null));
+        events.add(new Event.TradeExecuted(FROM + 6 * WINDOW, nextId++, BOND, theirs, order, MM, ME, 9_000, 5,
+                Order.Side.SELL, 0, 0, 0));
+
+        assertEquals(List.of(new Row(BOND, FROM + 6 * WINDOW, PLANNED, 5, -5_000)), classify().rows());
+    }
 }
