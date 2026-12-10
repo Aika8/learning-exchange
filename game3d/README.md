@@ -23,7 +23,17 @@ in flight W/S (sail), A/D (wheel), Space/Shift (up/down), E (moor), G (glossary)
 `make test-game3d` — GUT headless. `tests/unit/test_world_walk.gd` walks a grid over both islands and the hall: nobody
 falls, spawns and spots are free, colliders follow the shapes, villagers stay on the ground; the captain is never
 trapped and walks through nothing he can see, villagers can finish their strolls (`docs/demo/G3D-walk.md`).
+Look checks against the concept sheets (`test_look_*.gd`, `make sheet-check`, `make look-golden`, golden views in `tests/golden/`): `docs/design/look-check.md`.
 3D physics is Jolt (`project.godot`): Godot Physics froze walkers on wide flat floors.
+
+## Playtest
+`make playtest` — a bot plays one whole day the way a player does (keys, clicks, the HUD goals; `scripts/playtest.gd`):
+the menu, provisions, Mara's plan, an order and the Anchor in the hall, a voyage to Silk Reach and back, the chronicle,
+the next morning; then a second run tries each refusal of the day loop (`SCENARIO=day|refusals`). It starts its own
+exchange on 8091 (`JOURNAL=memory`) and stops it. After every step it checks: no script error, the day's state, the
+HUD goal and that its place is reachable, the money shown = the exchange's `/me`. Out: `build/playtest/<scenario>/`
+— `playtest.log`, `steps.json`, a screenshot per step (the window must stay visible); FINDING lines are worth a look
+but do not fail the run. `make playtest HEADLESS=1`: no window, no screenshots, about 5 s a scenario — what CI runs.
 
 ## World audit and measurements (`docs/demo/G3D-polish.md`)
 `godot --path game3d -- --audit=<dir>` (every problem with a picture, `audit.json`; about a minute, `--only=harbour|silk|hall` for one place), `--views=<dir>` (fixed views),
@@ -48,6 +58,7 @@ effect). `--sdfgi` turns SDFGI on (off by default: it cost ~9 fps and a long fra
 | `scripts/nav.gd`, `villager.gd` | Navmesh baked from the colliders; villagers who walk it and steer round each other |
 | `scripts/solid.gd`, `kit.gd`, `houses.gd`, `decals.gd`, `hall_room.gd` | Colliders that follow shapes; one mesh per building; modular half-timbered houses; grime decals; the hall interior |
 | `scripts/world_probe.gd`, `audit.gd` | The world audit (`WorldProbe`) and its runs |
+| `scripts/playtest.gd`, `tools/playtest.sh` | The scripted playtest: a bot player for one day, and its runner (`make playtest`) |
 | `data/talks.json`, `i18n/talk.csv`, `art/portraits/`, `scripts/core/comic_script.gd`, `comic_reader.gd`, `scripts/ui/comic_page.gd`, `comic_frame.gd`, `comic_faces.gd`, `comic_doodle.gd` | Talks as comic pages (ADR-0027): the data and words, the drawn faces (one per hero and emotion), the reader, the page, the stand-in for people without a sheet |
 | `scripts/amber_cliff.gd`, `scripts/core/island_tongue.gd`, `i18n/amber.csv` | Amber Cliff, the French-speaking island (ADR-0028): the town, the island's tongue, its words (`fr,ru,en`) |
 | `scripts/index_isle.gd` | The index island (ADR-0035): a canal town — gabled brick houses, a canal with bridges, the Exchange, the coin fountain, sky ships |

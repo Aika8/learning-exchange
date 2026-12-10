@@ -58,10 +58,39 @@ jobs:
       - run: make test-game
       - run: make test-game3d
 
+  # The scripted playtest (game3d/scripts/playtest.gd): a bot plays the whole game day — Mara, the hall, a voyage
+  # to Silk Reach and back, the chronicle — and each refusal of the day loop, against a fresh exchange on 8091 with an
+  # in-memory journal. Headless: no screenshots here (`make playtest` on a desktop takes them). PR #380's «the ship
+  # refuses after Mara's approval» would have stopped here.
+  playtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Godot 4.7.2 (headless)
+        run: |
+          curl -fsSL --retry 3 -o /tmp/godot.zip \
+            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          sudo install -m 0755 /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+      - run: ./gradlew --console=plain :backend:app:classes
+      - run: make playtest HEADLESS=1
+      - name: Playtest logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playtest
+          path: build/playtest/
+
   # Starts an automerge sweep when CI ends, green or red (a red result also frees the merge train). A
   # `workflow_run` trigger is not enough: CI runs that automerge dispatches with GITHUB_TOKEN start no workflow_run.
   wake-automerge:
-    needs: [test, game]
+    needs: [test, game, playtest]
     if: always() && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'claude/'))
     runs-on: ubuntu-latest
     timeout-minutes: 2
