@@ -776,6 +776,16 @@ Build and CI
   (плата за ведение фонда), «a Rung» (ступень — the game's own word, `FORM_LIMIT_LORE` «step onto a rung»). The
   definitions are drafts too. Options not taken: leave English lore names empty (the six-strings test forbids it);
   invent new lore words. «решено без Айки — отменяется так: правьте эти четыре записи в `docs/lore/glossary.yaml`.»
+- LE-315: eleven field-guide glossary terms (`breadth`, `momentum`, `parabolic-rise`, `falling-knife`,
+  `trailing-stop`, `time-stop`, `edge`, `t-statistic`, `fomo`, `averaging-down`, `revenge-trading`). Real names are
+  the real terms; lore names are lore drafts from the world bible's sea vocabulary, Aika reviews: «Паруса под ветром»
+  / "Sails in the wind", «Попутное течение» / "the Following current", «Девятый вал» / "the Ninth wave", «Падающая
+  мачта» / "a Falling mast", «Плавучий якорь» / "the Sea anchor", «Срок рейса» / "Voyage deadline", «Знание
+  фарватера» / "Knowing the fairway", «Промер глубины» / "Sounding", «Погоня за ушедшим кораблём» / "Chasing a sailed
+  ship", «Догрузка тонущего трюма» / "Loading a sinking hold", «Месть морю» / "Revenge on the sea". Definitions say
+  what a thing is, never what to do. Options not taken: empty lore names (the six-strings test forbids it); reuse
+  existing lore words («Якорь», «Попутный парус» already name other terms). «lore draft — решено без Айки, отменяется
+  правкой одной строки YAML» in `docs/lore/glossary.yaml`.
 - LE-058: `/session-review` gets a required `mistakes` array of `ReviewMistake {code, instrument, at, detail}` (Aika
   said yes to the contract change). `code` is an enum of `TradingMistakes.Code` (a new code means adding it to the
   enum and `make gen-api`, as LE-323 expects); `detail` stays key=value numbers, the client words each code. Wired in
