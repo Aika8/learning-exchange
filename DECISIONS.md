@@ -1394,3 +1394,10 @@ exception only when it is written here, one per line, read by `tests/unit/test_l
 `- palette exception: <role or island:<id>> #<hex> — why (and who agreed)`; it also covers the shades within ΔE 4 of
 that colour (island grass and rock are one colour jittered into many). Nothing is excepted yet; what the check
 flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (follow-ups, not exceptions).
+
+## 2026-12-10 — Averaging down (B6) is a new order, never the pieces of one
+- The playtest bot found B6 on every fresh-exchange day: one market buy that walks the book fills in several lines, and
+  after the first piece the holding's cost includes its fee, so the next piece at the same price looked like buying
+  more at a loss. B6 now judges each buy order against the holding as it stood before that order's first fill
+  (`TradingMistakes`, kept per order id); the later pieces of the same order never count. A new order added while the
+  position is at a loss is still found once, with the holding before it in the detail. No contract change.

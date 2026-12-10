@@ -154,6 +154,7 @@ public final class TradingMistakes {
         Set<Long> generated = new HashSet<>();
         Map<String, Long> reportAt = new HashMap<>();
         Set<Long> averagedDown = new HashSet<>();
+        Map<Long, long[]> beforeOrder = new HashMap<>(); // B6: order id → the holding [qty, cost] before its first fill
         Set<String> enteredInSession = new HashSet<>();
         long lastLossAt = Long.MIN_VALUE;
         long lastLoss = 0;
@@ -249,10 +250,14 @@ public final class TradingMistakes {
                         }
                         long[] p = position.computeIfAbsent(l.instrument(), x -> new long[2]);
                         if (l.side() == Order.Side.BUY) {
-                            // B6: the holding is worth less at this price than it cost (fees included), and it grows.
-                            if (p[0] > 0 && l.price() * p[0] < p[1] && inSession(l.ts(), from, to) && averagedDown.add(l.refId())) {
+                            // B6: a new order adds to a holding that is worth less at this price than it cost (fees
+                            // included). The holding is the one before the order's first fill: the later pieces of the
+                            // same order are not a new decision, even though their own fees make them look like a loss.
+                            long[] was = beforeOrder.computeIfAbsent(l.refId(), id -> new long[] {p[0], p[1]});
+                            if (was[0] > 0 && l.price() * was[0] < was[1] && inSession(l.ts(), from, to)
+                                    && averagedDown.add(l.refId())) {
                                 out.add(new Mistake(Code.B6_AVERAGING_DOWN, l.instrument(), l.ts(), "price=" + l.price()
-                                        + " avgCost=" + p[1] / p[0] + " held=" + p[0] + " added=" + l.qty()));
+                                        + " avgCost=" + was[1] / was[0] + " held=" + was[0] + " added=" + l.qty()));
                             }
                             p[0] += l.qty();
                             p[1] += -l.amount();
