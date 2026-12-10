@@ -284,3 +284,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261210-7 ← docs/backlog/proposals/2026-12-10-user.md#4 «Glossary: «Диверсификация» gets an entry (lore name decided without Aika)»
 - accepted: AUTO-20261210-8 ← docs/backlog/proposals/2026-12-10-user.md#5 «Index island: the father says what TER is and what the «quarter» is of; the lady says what she waits for»
 - accepted: AUTO-20261210-9 ← docs/backlog/proposals/2026-12-10-user.md#6 «Web and mobile: «leverage not allowed» says when the instrument has leverage, but not this much»
+- accepted: AUTO-20261210-10 ← issue#402#1 «Stop the advice guard flagging praise of the player's own "investment plan"»

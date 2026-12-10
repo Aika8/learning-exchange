@@ -8718,3 +8718,16 @@ Set `errors.LEVERAGE_NOT_ALLOWED` on both clients to: ru «Такое плечо
 не больше максимума, указанного у инструмента.» en «This leverage is not available here: shares have no leverage,
 currencies allow up to the maximum shown for the instrument.» (`GET /instruments` gives `maxLeverage`; the web margin
 form already offers ×1…×max.) Log in `DECISIONS.md` as "copy draft, Aika reviews". No other keys.
+
+### AUTO-20261210-10 — Stop the advice guard flagging praise of the player's own "investment plan"
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/AdviceGuard.java`, `backend/application/src/test/java/application/assistant/AdviceGuardApprovalTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; a new case "That is a good investment plan." / «Хороший инвестиционный план, капитан.» is not flagged (it failed before the fix), and every existing AdviceGuardApprovalTest case still holds
+- source: issue#402#1
+- added: 2026-12-10
+
+Why: `AdviceGuard.java:22,26`: `(good|…)\s+investments?\b` matches "good investment plan", and `(хорош|…)\w*\s+(инвестици…)\w*` matches «хороший инвестиционный план». That is praise of the player's own written plan, which the LE-313 line in `DECISIONS.md` says is not advice. The effect is a needless fallback to the template answer (safe, but a false positive). Found by LE-313, reviewer, 2026-12-10
+
+Narrow the two A7 patterns so a following "plan"/«план» (and ru adjective forms such as «инвестиционный») do not count as a claim about an instrument, for example with a negative lookahead `(?!\s+plan)` and by requiring the noun stem «инвестици[яиюей]» instead of any `\w*`. Add the two sentences above as negative cases.
