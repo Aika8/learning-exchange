@@ -126,6 +126,7 @@ CHR_SLIP,%s: Якорь на %s сработал по сделке %s — про
 CHR_BASKET,Твоя казна: %s (%s). Корзина Бабушки Ветлы (индексный фонд) за то же время: %s (%s).,Your treasury: %s (%s). Grandma Vetla's basket (index fund) over the same time: %s (%s).
 CHR_BASKET_AHEAD,"Сегодня корзина впереди. Так бывает чаще, чем кажется.",Today the basket is ahead. That happens more often than it seems.
 CHR_BASKET_BEHIND,Сегодня ты впереди корзины. Один день — не статистика.,Today you are ahead of the basket. One day is not statistics.
+CHR_BASKET_LEVEL,"Сегодня ты и корзина вровень. Один день — не статистика.","Today you and the basket are level. One day is not statistics."
 CHR_STORM,"Штормов в пути: %s — волатильность растит и прибыль, и убыток.",Storms at sea: %s — volatility grows both profit and loss.
 CHR_REPORT,"Отчёт %s: сюрприз %s, гэп на открытии %s. %s","%s report: surprise %s, gap at the open %s. %s"
 CHR_LESSON,Урок «%s» — по-настоящему это «%s».,Lesson «%s» — in the real world: «%s».
@@ -175,6 +176,7 @@ CHC_OTHER,%s: %s.,%s: %s.
 CHC_MORE,…и ещё %s — во «Всех фактах».,…and %s more under «All facts».
 CHC_BASKET_AHEAD,Твоя казна за день: %s. Корзина Бабушки Ветлы: %s — сегодня она впереди.,Your treasury today: %s. Grandma Vetla's basket: %s — ahead today.
 CHC_BASKET_BEHIND,Твоя казна за день: %s. Корзина Бабушки Ветлы: %s. Один день — не статистика.,Your treasury today: %s. Grandma Vetla's basket: %s. One day is not statistics.
+CHC_BASKET_LEVEL,Твоя казна за день: %s. Корзина Бабушки Ветлы: %s — сегодня вровень.,Your treasury today: %s. Grandma Vetla's basket: %s — level today.
 CHC_GOODNIGHT,"Книга дня закрыта. До завтра, капитан.","The book of the day is closed. Until tomorrow, captain."
 CHC_CHART_TITLE,Ты и корзина Ветлы за день,You and Vetla's basket today
 CHC_CHART_YOU,Ты,You

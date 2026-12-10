@@ -11,7 +11,9 @@ extends RefCounted
 const MAX_MISTAKES := 2  ## mistake frames on the page (with the result and the basket: four, as any talk's page);
 ## the rest are counted in the last of them, and all are under «All facts»
 const NARRATOR := "chronicler"
-const LISTENER := "captain"
+## Every frame of the page: the Chronicler alone, in a medium shot. At this page's frame size (445×379) a close shot
+## leaves two balloons no room beside his face, and a two-shot with the captain none off theirs (test_balloons_apart).
+const SHOT := "two"
 
 
 ## The page: 2–4 panels, as a talk's page (ADR-0027: one to four frames). `translate` is tr (a Callable), `locale` the game's language.
@@ -28,7 +30,7 @@ static func panels(f: SessionFacts, review: Dictionary, translate: Callable, loc
 	elif not review.is_empty():
 		if mistakes.is_empty():
 			if int(review.get("orders", 0)) > 0:
-				out.append(_panel("two", [_say("CHC_CLEAN", [], translate, locale, "happy")], {LISTENER: "happy"}))
+				out.append(_panel([_say("CHC_CLEAN", [], translate, locale, "happy")]))
 		else:
 			var groups := group(mistakes)  # the same mistake on the same instrument twice is one balloon, «×2»
 			var shown := mini(groups.size(), MAX_MISTAKES)
@@ -40,8 +42,7 @@ static func panels(f: SessionFacts, review: Dictionary, translate: Callable, loc
 					line[1] = str(line[1]) + " ×%d" % int(g["count"])
 				if i == shown - 1 and groups.size() > shown:
 					line[1] = str(line[1]) + " " + Chronicler.render(Chronicler.line("CHC_MORE", [groups.size() - shown]), translate, locale)
-				# one mistake, one frame: the Chronicler alone, then with the captain listening
-				out.append(_panel("close" if i % 2 == 0 else "two", [line], {LISTENER: "worried"}))
+				out.append(_panel([line]))  # one mistake, one frame
 	out.append(_basket(f, translate, locale))
 	if hidden > 0:  # a caption, not a balloon: a decision frame has room for two balloons and no more
 		out[-1]["caption"] = Chronicler.render(Chronicler.line("CHC_MORE", [hidden]), translate, locale) + " " \
@@ -75,8 +76,7 @@ static func _decisions(decided: Array, mistakes: Array, translate: Callable, loc
 				line[1] = str(line[1]) + " ×%d" % int(counts[k])
 			lines.append(line)
 			break  # one mistake balloon a frame: the decision's words need the room
-		# the Chronicler alone: a decision and its mistake are two balloons, and only the close shot has the room
-		out.append(_panel("close", lines, {}))
+		out.append(_panel(lines))
 	if not out.is_empty() and mistakes.is_empty():
 		(out[-1]["lines"] as Array).append(_say("CHC_CLEAN", [], translate, locale, "happy"))
 	return {"frames": out, "hidden": counts.size() - shown.size()}
@@ -85,21 +85,35 @@ static func _decisions(decided: Array, mistakes: Array, translate: Callable, loc
 static func _result(f: SessionFacts, translate: Callable, locale: String) -> Dictionary:
 	var traded := f.traded()
 	if traded.is_empty():
-		return _panel("close", [_say("CHC_NO_TRADES", [], translate, locale, "neutral")], {}, "CHR_INTRO")
+		return _panel([_say("CHC_NO_TRADES", [], translate, locale, "neutral")], "CHR_INTRO")
 	var feel := "happy" if f.pnl > 0 else ("worried" if f.pnl < 0 else "neutral")
-	return _panel("close", [_say("CHC_RESULT", [traded.size(), {"d": f.pnl}, {"r": f.expectancy_x100}, {"d": -f.costs()}], translate, locale, feel)],
-		{}, "CHR_INTRO")
+	return _panel([_say("CHC_RESULT", [traded.size(), {"d": f.pnl}, {"r": f.expectancy_x100}, {"d": -f.costs()}], translate, locale, feel)],
+		"CHR_INTRO")
 
 
 static func _basket(f: SessionFacts, translate: Callable, locale: String) -> Dictionary:
 	var line: Array
 	if f.basket_start > 0:
-		var ahead := f.basket_pnl() > f.pnl
-		line = _say("CHC_BASKET_AHEAD" if ahead else "CHC_BASKET_BEHIND", [{"dbps": f.return_bps()}, {"dbps": f.basket_bps()}],
-			translate, locale, "sly" if ahead else "neutral")
+		var vs := f.versus_basket()  # −1: the basket is ahead
+		line = _say(["CHC_BASKET_AHEAD", "CHC_BASKET_LEVEL", "CHC_BASKET_BEHIND"][vs + 1], [{"dbps": f.return_bps()}, {"dbps": f.basket_bps()}],
+			translate, locale, "sly" if vs < 0 else "neutral")
 	else:
 		line = _say("CHC_GOODNIGHT", [], translate, locale, "neutral")
-	return _panel("two", [line], {LISTENER: "neutral"}, "CHR_DISCLAIMER")
+	return _panel([line], "CHR_DISCLAIMER")
+
+
+## The sheet's size on the 1920×1080 canvas (the chronicle's page offsets).
+const SHEET := Vector2(932, 1080 - 170 - 110)
+
+
+## The frames of an `n`-frame page in pixels on the sheet: layout() with the page's gutters.
+static func frame_rects(n: int) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var inner := SHEET - Vector2(ComicPage.GUTTER, ComicPage.GUTTER)
+	for r: Rect2 in layout(n):
+		out.append(Rect2((Vector2(ComicPage.GUTTER, ComicPage.GUTTER) + r.position * inner).round(),
+			(r.size * inner - Vector2(ComicPage.GUTTER, ComicPage.GUTTER)).round()))
+	return out
 
 
 ## Where the frames of an `n`-frame page (1–4) stand, in shares of the page: two columns of equal frames, one or two
@@ -138,8 +152,8 @@ static func _say(key: String, args: Array, translate: Callable, locale: String, 
 	return [NARRATOR, Chronicler.render(Chronicler.line(use, args), translate, locale), emotion]
 
 
-static func _panel(shot: String, lines: Array, mood: Dictionary, caption: String = "") -> Dictionary:
-	var p := {"shot": shot, "cast": [NARRATOR] if shot == "close" else [NARRATOR, LISTENER], "lines": lines, "mood": mood}
+static func _panel(lines: Array, caption: String = "") -> Dictionary:
+	var p := {"shot": SHOT, "cast": [NARRATOR], "lines": lines, "mood": {}}
 	if not caption.is_empty():
 		p["caption"] = caption
 	return p

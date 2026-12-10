@@ -206,9 +206,10 @@ func test_cargo_with_no_anchor_is_the_one_exposed_fact() -> void:
 	assert_eq(f.refusal(GameFlow.State.SAILING, {"holding": true}), "FLOW_NEED_ANCHOR", "the sailing guard reads it")
 
 
-func test_a_decision_frame_gives_its_balloons_the_whole_frame() -> void:
-	for p: Dictionary in ChronicleComic.panels(_facts(), _review(), _tr("en"), "en").slice(1, 3):
-		assert_eq(p["shot"], "close", "two balloons beside the captain overlap (seen on the page)")
+func test_every_frame_is_the_chronicler_alone_in_the_pages_shot() -> void:
+	for p: Dictionary in ChronicleComic.panels(_facts(), _review(), _tr("en"), "en"):
+		assert_eq(p["shot"], ChronicleComic.SHOT, "a close or two-shot leaves no room off the faces (test_balloons_apart)")
+		assert_eq(p["cast"], [ChronicleComic.NARRATOR])
 
 
 ## Review of #388: a resting limit buy fills (B6, stamped with the fill) after the captain placed a sale.
@@ -254,3 +255,36 @@ func test_a_busy_day_never_cuts_a_decision_with_a_mistake() -> void:
 	assert_has(keys, "REV_B9_IN_STORM")
 	assert_eq(keys.count("DEB_BUY"), ReviewLines.MAX_DECISIONS + 1, "the late flawed one is told too")
 	assert_has(lines, Chronicler.line("REV_MORE", [3]), "only the clean ones are counted away")
+
+
+## Aika, 2026-12-10: «−0,05% … −0,05% — сегодня она впереди». Who is ahead is decided at the precision shown.
+func test_the_basket_comparison_is_made_at_the_precision_shown() -> void:
+	var t := _tr("ru")
+	for c: Array in [[9995, 9995, 0, "CHC_BASKET_LEVEL"], [9995, 9990, 1, "CHC_BASKET_BEHIND"], [9990, 9995, -1, "CHC_BASKET_AHEAD"]]:
+		var log := DayLog.new()
+		log.append("DAY_START", 0, {"capital": 10000000, "basket": 10000})
+		log.append("PLAN", 10, {"instrument": "X", "entry": 10000, "stop": 9000, "qty": 1000, "risk": 1})
+		log.append("FILL", 20, {"instrument": "X", "side": "BUY", "price": 10000, "qty": 1000, "fee": 0, "spread": 0})
+		log.append("MARK", 30, {"instrument": "X", "price": int(c[0])})
+		log.append("BASKET", 40, {"price": int(c[1])})
+		var f := SessionFacts.from_events(log.events)
+		assert_eq(f.versus_basket(), int(c[2]), "you %d, basket %d" % [c[0], c[1]])
+		var basket: Dictionary = ChronicleComic.panels(f, {}, t, "ru")[-1]
+		var said := str(basket["lines"][0][1])
+		assert_eq(said, Chronicler.render(Chronicler.line(c[3], [{"dbps": f.return_bps()}, {"dbps": f.basket_bps()}]), t, "ru"))
+		var chr := Chronicler.Template.new().review(f).map(func(l: Dictionary) -> String: return l["key"])
+		assert_has(chr, ["CHR_BASKET_AHEAD", "CHR_BASKET_LEVEL", "CHR_BASKET_BEHIND"][int(c[2]) + 1], "the text chronicle says the same")
+
+
+## Same return in money but a different shown percentage never says «level», and equal percentages always do.
+func test_level_means_equal_as_shown() -> void:
+	var f := SessionFacts.new()
+	f.capital = 10000000
+	f.basket_start = 10000
+	f.basket_end = 9995  # −0,05%
+	f.pnl = -50001  # −0,50% of the capital
+	assert_eq(f.versus_basket(), -1)
+	f.pnl = -5000  # −0,05%: the basket's money is −5000 too
+	assert_eq(f.versus_basket(), 0)
+	f.pnl = -5400  # still −0,05% as shown (−5,4 bps → −5 bps)
+	assert_eq(f.versus_basket(), 0, "the money differs, the shown % does not: level")

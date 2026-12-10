@@ -1375,3 +1375,11 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
 - At the risky moment the hall says what is so — a buy filled with cargo and no Anchor: "if the price goes down,
   nothing will sell it for you". The fact is `GameFlow.exposed`, the same one the sailing guard and the Anchor goal
   read. "All in one asset" has no client rule yet, so it has no prompt.
+- You against the basket is compared once, in `SessionFacts.versus_basket()`, at the precision the reader sees: both
+  returns in whole basis points (shown as % with two decimals). Equal there is «вровень» / "level", never "ahead"
+  (Aika, 2026-12-10: «−0,05% … −0,05% — сегодня она впереди»). The Chronicler's text and the comic page read it.
+- Every frame of the chronicle page is the Chronicler alone in a wide shot: at its 445×379 frames a close shot or a
+  two-shot with the captain left the long lines no room off the faces (`test_balloons_apart` checks the page in
+  ru/en). One speaker's next balloon goes under the last one and grows wider, within the room beside the face,
+  rather than being pushed up over it (`ComicFrame`, all talks checked: none touched before or after). A question and
+  its answer on opposite sides still interlock at their inner edges, as designed ("the answer hangs lower").
