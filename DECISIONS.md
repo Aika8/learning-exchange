@@ -1188,6 +1188,14 @@ Build and CI
   (`MethodOrderer.MethodName`, test named `z…`). «решено без Айки — отменяется так: drop the seed property and
   cancel the two placed orders at the end of the test instead».
 
+- LE-306: the "theme" of idea A8 is the underlying company (its stock instrument, e.g. SILK-SPARK), seen through
+  the funds: the catalogue has no sector field yet. `ThemeExposure.ONE_BET_BPS` = 6 000 (60%): with only two
+  companies one of them is always at least half, so 50% would flag nearly every mix. The caller passes each fund's
+  current units, holdings and cash (`ThemeExposure.FundState`), not `Funds.holdings` (start amounts). Fund cash and
+  the premium (unit price minus look-through, plus rounding remainders) are reported apart from the companies; only
+  positive quantities with a known price count. Решено без Айки — отменяется так: change `ONE_BET_BPS`, or replace
+  the company key with a sector once `docs/lore/catalogue.yaml` has one.
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
