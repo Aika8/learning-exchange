@@ -278,3 +278,9 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - not taken (not a small checkable task): issue#378#1 «Keep top-of-book snapshots so ILLIQUID and B4 can compare with the usual spread»: description empty or longer than ~1500 tokens
 - not taken (not a small checkable task): issue#379#1 «Assistant: «What are all of these spreads?» defines the term like «What are these spreads?»»: description empty or longer than ~1500 tokens
 - accepted: AUTO-20261210-3 ← issue#391#1 «Share one lower-median helper between TradingMistakes and RiskByRegime»
+- accepted: AUTO-20261210-4 ← docs/backlog/proposals/2026-12-10-user.md#1 «Session review: one buy order filled at several prices is not «averaging down»»
+- accepted: AUTO-20261210-5 ← docs/backlog/proposals/2026-12-10-user.md#2 «Web and mobile: «no opposite orders» also covers a book that is too thin for the size»
+- accepted: AUTO-20261210-6 ← docs/backlog/proposals/2026-12-10-user.md#3 «Game: Mara's approval says the Anchor is only written in the plan, and gets placed in the hall»
+- accepted: AUTO-20261210-7 ← docs/backlog/proposals/2026-12-10-user.md#4 «Glossary: «Диверсификация» gets an entry (lore name decided without Aika)»
+- accepted: AUTO-20261210-8 ← docs/backlog/proposals/2026-12-10-user.md#5 «Index island: the father says what TER is and what the «quarter» is of; the lady says what she waits for»
+- accepted: AUTO-20261210-9 ← docs/backlog/proposals/2026-12-10-user.md#6 «Web and mobile: «leverage not allowed» says when the instrument has leverage, but not this much»
