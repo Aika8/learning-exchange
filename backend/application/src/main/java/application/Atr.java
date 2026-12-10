@@ -44,7 +44,7 @@ public final class Atr {
     }
 
     /** max(high − low, |high − previous close|, |low − previous close|). */
-    static long trueRange(CandleProjection.Candle c, long previousClose) {
+    public static long trueRange(CandleProjection.Candle c, long previousClose) {
         return Math.max(c.high() - c.low(), Math.max(Math.abs(c.high() - previousClose), Math.abs(c.low() - previousClose)));
     }
 

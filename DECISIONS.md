@@ -1181,12 +1181,32 @@ Build and CI
   percent rises would then not be "largest"); thresholds from instrument volatility. Nobody calls `check` yet.
   «решено без Айки — отменяется так: поменять константы `PARABOLIC_DAYS`, `KNIFE_DAYS`, `KNIFE_FALL_BPS`,
   `ATR_PERIOD`, `LOTTERY_ATR_BPS` в `EntryChecks` (или удалить класс и его тест)».
+- LE-302: `GET /instruments/{instrumentId}/entry-checks` (contract first, `EntryChecks`/`EntryCheckFailed` in
+  `api/openapi.yaml`; the path parameter reuses the shared `InstrumentId`, so it reads `{instrumentId}` like its
+  neighbours, not `{instrument}` as the task wrote). `ExchangeService.entryChecks` builds `EntryChecks.State` from:
+  the last 43 day candles (`14 × 3 + 1`, the window `atr(14)` reads), the best bid/ask (null for an empty side), the
+  next report from `EconomyProjection.pendingConsensus(…).reportAt` (none once that season is reported), and
+  `savingsProduct.dayMillis()` as the bank day. **Usual spread = 0 (unknown)**: LE-057 defines it as the session's
+  median of book snapshots, and no snapshots are kept anywhere (not in the journal, not in memory; only callers of
+  `TradingMistakes.find(…, quotes)` hand them in, and none does). Keeping them would mean a new in-memory store of
+  quotes — more than the two application files the task allows — so ILLIQUID fires only for an empty side over the
+  API for now. Not taken: the current spread vs. a fixed number (a second definition of "usual"); recording quotes
+  per tick. No ADR: the endpoint is read-only and additive, the task itself asked for it. `detail` stays the
+  `key=value` string `EntryChecks` builds. «решено без Айки — отменяется так: удалить путь и две схемы из
+  `api/openapi.yaml`, `TradingService.entryChecks`/`EntryChecksResult`, метод в `ExchangeService`,
+  `EconomyController.entryChecks`, `Dto.EntryChecksDto`, `EntryChecksContractTest`, и `make gen-api`».
 - AUTO-20261209-2: `TradeNoteWhyLengthTest` adds `exchange.economy-seed=10` to the properties the task named. With
   exactly `{journal=memory, bots-enabled=false}` Spring reuses the context of `MistakesContractTest` (and other
   contract tests), and the note test's resting SILK-SPARK bids broke their inherited M2a check. A distinct property
   gives it its own context, as `M2cContractTest` does with seed 8. The inherited checks run first
   (`MethodOrderer.MethodName`, test named `z…`). «решено без Айки — отменяется так: drop the seed property and
   cancel the two placed orders at the end of the test instead».
+- LE-307: `RegimeRange.meanRangeBps` is the mean of each day's true range as bps of that day's previous close
+  (not the mean range over the mean close); both means round half up, as `Atr` does. With no regime event before a
+  day the regime counts as CALM (EconomySchedule publishes CALM at the epoch). A day is `floorDiv(start - epoch,
+  dayMillis)`; a storm that ends exactly at a day's start does not touch that day. `Atr.trueRange` is now public so
+  the formula stays in one place. «решено без Айки — отменяется так: change `Acc.add`/`Acc.side` in `RegimeRange`
+  to divide the mean range by the mean previous close».
 
 - LE-306: the "theme" of idea A8 is the underlying company (its stock instrument, e.g. SILK-SPARK), seen through
   the funds: the catalogue has no sector field yet. `ThemeExposure.ONE_BET_BPS` = 6 000 (60%): with only two
@@ -1195,6 +1215,22 @@ Build and CI
   the premium (unit price minus look-through, plus rounding remainders) are reported apart from the companies; only
   positive quantities with a known price count. Решено без Айки — отменяется так: change `ONE_BET_BPS`, or replace
   the company key with a sector once `docs/lore/catalogue.yaml` has one.
+- LE-308: `application.review.SeriesSums` (idea A13). "Fees" are the sale fees (the sell side's fee on each fill);
+  the buy fee stays inside the cost basis where `StatementProjection` puts it, so each sale's return is already net
+  of it and it is not counted twice; gross = net realised + sale fees. Not taken: adding the buy fees of the session
+  (buys not yet sold would count) or a second average-cost book of buy fees (a second copy of the cost rule).
+  A sale is one sell order (fills share `refId`), as in B8; a sale at exactly 0 neither ends nor extends a streak,
+  as in B8. A sale with cost ≤ 0 counts as r = 0. All divisions round toward minus infinity. Решено без Айки —
+  отменяется так: change how `fees`/`grossPnl` are summed in `SeriesSums.of`.
+
+- LE-309: `SpreadByTime` splits the sim day into four equal quarters from `epoch`: quarter =
+  `floorMod(ts − epoch, dayMillis) × 4 / dayMillis` → `DAWN`, `MORNING`, `MIDDAY`, `EVENING` (a time before `epoch`
+  wraps into the previous day). Only `TRADE` lines of the person's statement count (margin trades included); the spread
+  and the realised result come from `StatementProjection`, so the average-cost rule stays in one place. Bps are
+  rounded toward zero; a trade without a mid adds notional but no spread. The session's figure is spread paid over the
+  absolute realised result, null when it is 0. It only measures; whether bots quote wider at dawn is Aika's question.
+  Решено без Айки — отменяется так: change `SpreadByTime.quarterOf` (e.g. to the trading hours of a schedule).
+
 - LE-311: which orders `RiskByRegime` counts — every own `OrderAccepted` in the session (both sides, generated by a
   conditional or not), since the task says "each own order placed"; the planned risk is the person's latest
   `OrderAnnotated` on the order (a later note corrects an earlier one); a negative planned risk counts as not given,
@@ -1318,3 +1354,17 @@ Build and CI
 - The page's words are rendered once per language switch and handed to `ComicFrame` as if they were a talk's lines,
   so the page is lettered and marked like any talk; its frames are equal halves rather than `ComicPage.LAYOUTS`'
   narrow one. The chart hides while a replay runs: the replay's events need the column's height.
+
+## 2026-12-10 — G3D the wheel after Mara's approval names the Exchange, not the port
+- Aika could not sail after Mara approved a plan: the day stays in PLAN (the harbour), PLAN has no edge to SAILING,
+  and the refusal was FLOW_NO_EDGE «First go back to port» — while she stood in port, with the goal «decide at the
+  wheel» where she already was. The edges are unchanged (Port → Plan → Trading → Sailing, ADR-0023); from PLAN with
+  the plan approved the refusal is now FLOW_PLAN_EXCHANGE_FIRST, whose goal is the Exchange hall: entering it moves the
+  day to TRADING, from which an empty hold may sail. Tab (the free camera) was never gated.
+
+## game3d — palette exceptions (look check, docs/design/look-check.md)
+A colour a costume role or an island paints with that is not on its sheets' palette (data/look/sheets.json) is an
+exception only when it is written here, one per line, read by `tests/unit/test_look_palette.gd`:
+`- palette exception: <role or island:<id>> #<hex> — why (and who agreed)`; it also covers the shades within ΔE 4 of
+that colour (island grass and rock are one colour jittered into many). Nothing is excepted yet; what the check
+flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (follow-ups, not exceptions).
