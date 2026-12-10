@@ -239,6 +239,26 @@ public final class ExchangeService implements TradingService, AutoCloseable {
         });
     }
 
+    /** Day candles handed to the entry checks: enough for ATR(14) as {@link #atr} reads it, and for the price checks. */
+    static final int ENTRY_CHECK_CANDLES = 14 * 3 + 1;
+
+    @Override
+    public EntryChecksResult entryChecks(String instrument) {
+        return sequencer.call(ex -> {
+            requireInstrument(ex, instrument);
+            long now = clock.now();
+            var bids = ex.bids(instrument, 1);
+            var asks = ex.asks(instrument, 1);
+            Long bid = bids.isEmpty() ? null : bids.getFirst().price();
+            Long ask = asks.isEmpty() ? null : asks.getFirst().price();
+            Long reportAt = economy.pendingConsensus(instrument).map(Event.ConsensusPublished::reportAt).orElse(null);
+            // Usual spread unknown (0): book snapshots are kept nowhere, see DECISIONS.md, LE-302.
+            var state = new application.review.EntryChecks.State(instrument, now, savingsProduct.dayMillis(),
+                    candles.candles(instrument, ENTRY_CHECK_CANDLES), bid, ask, 0, reportAt);
+            return new EntryChecksResult(instrument, now, application.review.EntryChecks.check(state));
+        });
+    }
+
     @Override
     public Optional<Long> lastPrice(String instrument) {
         return sequencer.call(ex -> {

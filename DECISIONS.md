@@ -1181,6 +1181,20 @@ Build and CI
   percent rises would then not be "largest"); thresholds from instrument volatility. Nobody calls `check` yet.
   «решено без Айки — отменяется так: поменять константы `PARABOLIC_DAYS`, `KNIFE_DAYS`, `KNIFE_FALL_BPS`,
   `ATR_PERIOD`, `LOTTERY_ATR_BPS` в `EntryChecks` (или удалить класс и его тест)».
+- LE-302: `GET /instruments/{instrumentId}/entry-checks` (contract first, `EntryChecks`/`EntryCheckFailed` in
+  `api/openapi.yaml`; the path parameter reuses the shared `InstrumentId`, so it reads `{instrumentId}` like its
+  neighbours, not `{instrument}` as the task wrote). `ExchangeService.entryChecks` builds `EntryChecks.State` from:
+  the last 43 day candles (`14 × 3 + 1`, the window `atr(14)` reads), the best bid/ask (null for an empty side), the
+  next report from `EconomyProjection.pendingConsensus(…).reportAt` (none once that season is reported), and
+  `savingsProduct.dayMillis()` as the bank day. **Usual spread = 0 (unknown)**: LE-057 defines it as the session's
+  median of book snapshots, and no snapshots are kept anywhere (not in the journal, not in memory; only callers of
+  `TradingMistakes.find(…, quotes)` hand them in, and none does). Keeping them would mean a new in-memory store of
+  quotes — more than the two application files the task allows — so ILLIQUID fires only for an empty side over the
+  API for now. Not taken: the current spread vs. a fixed number (a second definition of "usual"); recording quotes
+  per tick. No ADR: the endpoint is read-only and additive, the task itself asked for it. `detail` stays the
+  `key=value` string `EntryChecks` builds. «решено без Айки — отменяется так: удалить путь и две схемы из
+  `api/openapi.yaml`, `TradingService.entryChecks`/`EntryChecksResult`, метод в `ExchangeService`,
+  `EconomyController.entryChecks`, `Dto.EntryChecksDto`, `EntryChecksContractTest`, и `make gen-api`».
 - AUTO-20261209-2: `TradeNoteWhyLengthTest` adds `exchange.economy-seed=10` to the properties the task named. With
   exactly `{journal=memory, bots-enabled=false}` Spring reuses the context of `MistakesContractTest` (and other
   contract tests), and the note test's resting SILK-SPARK bids broke their inherited M2a check. A distinct property
@@ -1193,6 +1207,14 @@ Build and CI
   dayMillis)`; a storm that ends exactly at a day's start does not touch that day. `Atr.trueRange` is now public so
   the formula stays in one place. «решено без Айки — отменяется так: change `Acc.add`/`Acc.side` in `RegimeRange`
   to divide the mean range by the mean previous close».
+
+- LE-306: the "theme" of idea A8 is the underlying company (its stock instrument, e.g. SILK-SPARK), seen through
+  the funds: the catalogue has no sector field yet. `ThemeExposure.ONE_BET_BPS` = 6 000 (60%): with only two
+  companies one of them is always at least half, so 50% would flag nearly every mix. The caller passes each fund's
+  current units, holdings and cash (`ThemeExposure.FundState`), not `Funds.holdings` (start amounts). Fund cash and
+  the premium (unit price minus look-through, plus rounding remainders) are reported apart from the companies; only
+  positive quantities with a known price count. Решено без Айки — отменяется так: change `ONE_BET_BPS`, or replace
+  the company key with a sector once `docs/lore/catalogue.yaml` has one.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
@@ -1297,3 +1319,22 @@ Build and CI
   Now each client keeps the highest trade id sent per trades channel and gets only ids above it; subscribe and the
   trades broadcast take the client's lock, so a tick cannot slip in between joining and the snapshot. Trade ids are
   one exchange-wide sequence (`Exchange.nextTradeId`), so "above" is well defined. Clients need no dedupe.
+
+## 2026-12-10 — G3D the evening chronicle as a comic page
+- Aika chose (2026-12-09) the evening review as a comic page. The chronicle opens on a page of 2–4 frames
+  (`ChronicleComic`): the Chronicler's result, one frame per trading mistake of the session review (two at most, the
+  same mistake on the same instrument merged as «×2», the rest counted; each a short balloon: the field-guide name and
+  the instrument, the numbers under «All facts»), the day against Бабушка Ветла's basket, the no-advice line as the
+  last caption. The right side draws both over the day (`ChronicleChart`, from the same fold as the replay).
+  «All facts» shows the text chronicle as before (template lines, the review's measures and every mistake, the
+  remote narration, the facts box); the replay always uses it. A view change: no ADR.
+- The page's words are rendered once per language switch and handed to `ComicFrame` as if they were a talk's lines,
+  so the page is lettered and marked like any talk; its frames are equal halves rather than `ComicPage.LAYOUTS`'
+  narrow one. The chart hides while a replay runs: the replay's events need the column's height.
+
+## 2026-12-10 — G3D the wheel after Mara's approval names the Exchange, not the port
+- Aika could not sail after Mara approved a plan: the day stays in PLAN (the harbour), PLAN has no edge to SAILING,
+  and the refusal was FLOW_NO_EDGE «First go back to port» — while she stood in port, with the goal «decide at the
+  wheel» where she already was. The edges are unchanged (Port → Plan → Trading → Sailing, ADR-0023); from PLAN with
+  the plan approved the refusal is now FLOW_PLAN_EXCHANGE_FIRST, whose goal is the Exchange hall: entering it moves the
+  day to TRADING, from which an empty hold may sail. Tab (the free camera) was never gated.

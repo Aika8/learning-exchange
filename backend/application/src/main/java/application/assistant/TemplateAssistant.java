@@ -68,13 +68,14 @@ public final class TemplateAssistant implements Assistant {
      * doing?» peels to «you doing», «What are your fees?» to «your fees». AUTO-20261202-5: up to three
      * {@link #FILLER_WORDS} may close it too: «it all about», «this all for», «это всё вообще». AUTO-20261209-4: a
      * leading «all», «всё» or «все» may stand before the pronoun («all this», «всё это»), but «все сделки» stays a term.
+     * AUTO-20261209-24: «all of» too («all of this»), but «all of a sudden» stays a term.
      */
     private static final String NOT_A_TERM_WORDS = "it|you|they|we|your|their|our|going on|happening|problem|происходит|"
             + Demonstrative.WORDS;
     /** AUTO-20261202-5: words that add no term to a pronoun phrase: «what is it all about», «что значит это всё вообще». */
     private static final String FILLER_WORDS = "all|about|for|of|вообще|всё|все";
     private static final Pattern NOT_A_TERM = Pattern.compile(
-            "(?U)^(?:(?:all|всё|все)\\s+)?(?:" + NOT_A_TERM_WORDS + ")(?:\\s+[\\p{L}\\p{N}-]+)?"
+            "(?U)^(?:(?:all\\s+of|" + Demonstrative.ALL + ")\\s+)?(?:" + NOT_A_TERM_WORDS + ")(?:\\s+[\\p{L}\\p{N}-]+)?"
             + "(?:\\s+(?:" + FILLER_WORDS + ")){0,3}$");
 
     /**
@@ -85,6 +86,10 @@ public final class TemplateAssistant implements Assistant {
         static final String WORDS = "this|that|these|those|этот|эта|это|эти|то";
         /** A demonstrative followed by more words; group 1 is the rest of the phrase. */
         static final Pattern FIRST = Pattern.compile("(?U)^(?:" + WORDS + ")\\s+(.+)$");
+        /** AUTO-20261209-4: the «all» that may stand before a demonstrative: «all this», «всё это», «все эти спреды». */
+        static final String ALL = "all|всё|все";
+        /** AUTO-20261209-25: «all» followed by a demonstrative phrase; group 1 is that phrase («these spreads»). */
+        static final Pattern ALL_FIRST = Pattern.compile("(?U)^(?:" + ALL + ")\\s+((?:" + WORDS + ")\\s+.+)$");
     }
 
     /** The longest phrase (in words) tried as a term name; the glossary's longest names have four words. */
@@ -239,8 +244,11 @@ public final class TemplateAssistant implements Assistant {
     private Optional<GlossaryTerms.Term> lookUp(String asked, String lang) {
         Optional<GlossaryTerms.Term> term = lookUpWords(asked, lang);
         if (term.isEmpty()) {
+            // AUTO-20261209-25: «all these spreads», «все эти спреды» — first drop the «all» before the demonstrative.
+            Matcher all = Demonstrative.ALL_FIRST.matcher(asked);
+            String phrase = all.matches() ? all.group(1) : asked;
             // AUTO-20261130-25: «этот спред», «this spread mean» — once more without the leading demonstrative.
-            Matcher m = Demonstrative.FIRST.matcher(asked);
+            Matcher m = Demonstrative.FIRST.matcher(phrase);
             if (m.matches()) {
                 term = lookUpWords(m.group(1), lang);
             }

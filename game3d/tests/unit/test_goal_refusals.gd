@@ -46,7 +46,8 @@ func _apply(goal_id: String, ctx: Dictionary) -> bool:
 
 func test_source_has_the_known_keys() -> void:
 	var keys := _refusal_keys()
-	for k: String in ["FLOW_NEED_PROVISIONS", "FLOW_NEED_PLAN", "FLOW_NEED_ANCHOR", "FLOW_NO_EDGE", "FLOW_NO_SAME"]:
+	for k: String in ["FLOW_NEED_PROVISIONS", "FLOW_NEED_PLAN", "FLOW_NEED_ANCHOR", "FLOW_NO_EDGE", "FLOW_NO_SAME",
+			"FLOW_PLAN_EXCHANGE_FIRST"]:
 		assert_has(keys, k, k)
 
 
