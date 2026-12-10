@@ -1195,6 +1195,13 @@ Build and CI
   the premium (unit price minus look-through, plus rounding remainders) are reported apart from the companies; only
   positive quantities with a known price count. Решено без Айки — отменяется так: change `ONE_BET_BPS`, or replace
   the company key with a sector once `docs/lore/catalogue.yaml` has one.
+- LE-308: `application.review.SeriesSums` (idea A13). "Fees" are the sale fees (the sell side's fee on each fill);
+  the buy fee stays inside the cost basis where `StatementProjection` puts it, so each sale's return is already net
+  of it and it is not counted twice; gross = net realised + sale fees. Not taken: adding the buy fees of the session
+  (buys not yet sold would count) or a second average-cost book of buy fees (a second copy of the cost rule).
+  A sale is one sell order (fills share `refId`), as in B8; a sale at exactly 0 neither ends nor extends a streak,
+  as in B8. A sale with cost ≤ 0 counts as r = 0. All divisions round toward minus infinity. Решено без Айки —
+  отменяется так: change how `fees`/`grossPnl` are summed in `SeriesSums.of`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
