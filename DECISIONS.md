@@ -1311,3 +1311,10 @@ Build and CI
 - The page's words are rendered once per language switch and handed to `ComicFrame` as if they were a talk's lines,
   so the page is lettered and marked like any talk; its frames are equal halves rather than `ComicPage.LAYOUTS`'
   narrow one. The chart hides while a replay runs: the replay's events need the column's height.
+
+## 2026-12-10 — G3D the wheel after Mara's approval names the Exchange, not the port
+- Aika could not sail after Mara approved a plan: the day stays in PLAN (the harbour), PLAN has no edge to SAILING,
+  and the refusal was FLOW_NO_EDGE «First go back to port» — while she stood in port, with the goal «decide at the
+  wheel» where she already was. The edges are unchanged (Port → Plan → Trading → Sailing, ADR-0023); from PLAN with
+  the plan approved the refusal is now FLOW_PLAN_EXCHANGE_FIRST, whose goal is the Exchange hall: entering it moves the
+  day to TRADING, from which an empty hold may sail. Tab (the free camera) was never gated.
