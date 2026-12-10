@@ -277,3 +277,13 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - not taken (not a small checkable task): docs/backlog/tech-debt/2026-12-09-LE-306-1.md#1 «Make the automerge train tests independent of the repo's real PAUSE file»: path scripts/backlog/test_backlog.py is protected, visual, or build/test/contract configuration
 - not taken (not a small checkable task): issue#378#1 «Keep top-of-book snapshots so ILLIQUID and B4 can compare with the usual spread»: description empty or longer than ~1500 tokens
 - not taken (not a small checkable task): issue#379#1 «Assistant: «What are all of these spreads?» defines the term like «What are these spreads?»»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261210-3 ← issue#391#1 «Share one lower-median helper between TradingMistakes and RiskByRegime»
+- accepted: AUTO-20261210-4 ← docs/backlog/proposals/2026-12-10-user.md#1 «Session review: one buy order filled at several prices is not «averaging down»»
+- accepted: AUTO-20261210-5 ← docs/backlog/proposals/2026-12-10-user.md#2 «Web and mobile: «no opposite orders» also covers a book that is too thin for the size»
+- accepted: AUTO-20261210-6 ← docs/backlog/proposals/2026-12-10-user.md#3 «Game: Mara's approval says the Anchor is only written in the plan, and gets placed in the hall»
+- accepted: AUTO-20261210-7 ← docs/backlog/proposals/2026-12-10-user.md#4 «Glossary: «Диверсификация» gets an entry (lore name decided without Aika)»
+- accepted: AUTO-20261210-8 ← docs/backlog/proposals/2026-12-10-user.md#5 «Index island: the father says what TER is and what the «quarter» is of; the lady says what she waits for»
+- accepted: AUTO-20261210-9 ← docs/backlog/proposals/2026-12-10-user.md#6 «Web and mobile: «leverage not allowed» says when the instrument has leverage, but not this much»
+- accepted: AUTO-20261210-10 ← issue#402#1 «Stop the advice guard flagging praise of the player's own "investment plan"»
+- accepted: AUTO-20261210-11 ← issue#406#1 «Let the assistant find a term by the abbreviation in its brackets»
+- accepted: AUTO-20261210-12 ← issue#407#1 «Stop tracking jqwik's failure database in git»

@@ -14,6 +14,8 @@
 #   Node 24  registry.npmjs.org (package node-linux-x64, the official build repackaged) → fallback: nodejs.org,
 #            reachable only if added to the environment's allowed domains
 #   Godot    github.com release asset (optional — without it `make test` skips the game tests, as CI does)
+#   Render   Ubuntu packages (archive.ubuntu.com): Xvfb and Mesa's software Vulkan (lavapipe), so the render flags
+#            of game3d work without a GPU or a screen — game3d/tools/render_cloud.sh (optional, about 30 s once)
 # Gradle (services.gradle.org) and Maven Central are on the allowlist; the Gradle toolchain is pointed at the
 # installed JDK, so foojay (api.foojay.io, not on the allowlist) is never asked.
 set -u
@@ -30,7 +32,8 @@ SUDO=""; [ "$(id -u)" -ne 0 ] && command -v sudo >/dev/null && SUDO="sudo"
 summary() {
   echo "setup-env: java $(/opt/jdk-25/bin/java -version 2>&1 | head -1 | cut -d'"' -f2 || echo MISSING)," \
        "node $(/opt/node24/bin/node --version 2>/dev/null || echo MISSING)," \
-       "godot $(/opt/godot/godot --headless --version 2>/dev/null | head -1 || echo absent) (log $LOG)"
+       "godot $(/opt/godot/godot --headless --version 2>/dev/null | head -1 || echo absent)," \
+       "render $(render_ready && echo xvfb+lavapipe || echo absent) (log $LOG)"
 }
 
 # Commits made in the cloud carry Aika's name and her GitHub no-reply address, not an AI identity
@@ -49,7 +52,22 @@ export_env() {
   fi
 }
 
+# Pictures of game3d without a GPU (game3d/tools/render_cloud.sh): a virtual X screen and Mesa's software Vulkan.
+RENDER_PKGS="xvfb xauth mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libxcursor1 libxinerama1 libxrandr2 libxi6 libxkbcommon0 libfontconfig1"
+render_ready() { command -v xvfb-run >/dev/null && ls /usr/share/vulkan/icd.d/lvp_icd*.json >/dev/null 2>&1; }
+install_render() {
+  render_ready && return 0
+  command -v apt-get >/dev/null || return 0
+  touch "$HOME/.le-render-tried" 2>/dev/null || true
+  # shellcheck disable=SC2086
+  $SUDO apt-get update -qq && $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends $RENDER_PKGS \
+    || echo "setup-env: render packages not installed (optional; game3d/tools/render_cloud.sh will say so)"
+}
+
 if [ -x /opt/jdk-25/bin/java ] && [ -x /opt/node24/bin/node ] && [ -f "$HOME/.gradle/gradle.properties" ]; then
+  # A VM set up before the render packages were added gets them here (about 30 s); one try only, so a VM where apt
+  # cannot reach its mirror does not pay for it at every session start.
+  render_ready || [ -f "$HOME/.le-render-tried" ] || install_render >> "$LOG" 2>&1
   export_env; summary; exit 0
 fi
 
@@ -116,6 +134,8 @@ install_godot & G=$!
 wait $J || true
 wait $N || true
 wait $G || true
+# After the downloads, not beside them: the JDK's fallback uses apt too, and apt takes one lock.
+install_render
 
 $SUDO tee /etc/profile.d/le-toolchain.sh >/dev/null <<'EOF'
 export JAVA_HOME=/opt/jdk-25
