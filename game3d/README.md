@@ -23,6 +23,7 @@ in flight W/S (sail), A/D (wheel), Space/Shift (up/down), E (moor), G (glossary)
 `make test-game3d` — GUT headless. `tests/unit/test_world_walk.gd` walks a grid over both islands and the hall: nobody
 falls, spawns and spots are free, colliders follow the shapes, villagers stay on the ground; the captain is never
 trapped and walks through nothing he can see, villagers can finish their strolls (`docs/demo/G3D-walk.md`).
+Look checks against the concept sheets (`test_look_*.gd`, `make sheet-check`, `make look-golden`, golden views in `tests/golden/`): `docs/design/look-check.md`.
 3D physics is Jolt (`project.godot`): Godot Physics froze walkers on wide flat floors.
 
 ## World audit and measurements (`docs/demo/G3D-polish.md`)
