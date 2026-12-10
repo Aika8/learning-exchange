@@ -638,6 +638,29 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Atr' }
         '404': { $ref: '#/components/responses/Problem' }
+  /instruments/{instrumentId}/entry-checks:
+    get:
+      operationId: getEntryChecks
+      summary: Checks before an entry — red and yellow reasons not to enter now (field guide, idea A6)
+      description: |
+        "Why not" before "why yes". RED: a scheduled report within two bank days (REPORT_SOON); an empty side of the
+        book, or a spread of at least 3 × the usual one (ILLIQUID). YELLOW: three rising closes in a row, the last rise
+        the largest (PARABOLIC); a fall of at least 10% over five days to the window's lowest close (FALLING_KNIFE);
+        ATR(14) at least 10% of the last close (LOTTERY_VOLATILITY). Computed on demand from what the exchange already
+        keeps; nothing is stored.
+
+        An empty `failed` list means "no known reason not to" — it is NOT approval, a signal or advice to enter
+        (idea A7). Not investment advice: it describes the market as it is now.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/InstrumentId'
+      responses:
+        '200':
+          description: Checks that fired, reds first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntryChecks' }
+        '404': { $ref: '#/components/responses/Problem' }
   /session-review:
     get:
       operationId: getSessionReview
@@ -1407,6 +1430,24 @@ components:
         atr: { type: [integer, 'null'], format: int64, description: 'Quote minor units' }
         lastPrice: { type: [integer, 'null'], format: int64 }
         atrBps: { type: [integer, 'null'], format: int64, description: 'ATR / last price in basis points' }
+    EntryChecks:
+      type: object
+      description: 'An empty `failed` list means "no known reason not to", not approval of the entry (idea A7).'
+      required: [instrument, at, failed]
+      properties:
+        instrument: { type: string }
+        at: { type: integer, format: int64, description: 'Simulation time the checks were made at' }
+        failed:
+          type: array
+          description: 'Checks that fired: RED first, then YELLOW. Empty: no known reason not to — not approval.'
+          items: { $ref: '#/components/schemas/EntryCheckFailed' }
+    EntryCheckFailed:
+      type: object
+      required: [level, check, detail]
+      properties:
+        level: { type: string, enum: [RED, YELLOW] }
+        check: { type: string, enum: [REPORT_SOON, ILLIQUID, PARABOLIC, FALLING_KNIFE, LOTTERY_VOLATILITY] }
+        detail: { type: string, description: 'The numbers behind the check, key=value pairs separated by spaces' }
     MarketState:
       type: string
       enum: [TREND_UP, TREND_DOWN, RANGE, VOLATILE, NEWS]
