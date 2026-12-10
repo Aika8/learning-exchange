@@ -187,8 +187,10 @@ static func hall(h: Node3D) -> void:
 	if stage == 1:
 		await shot(h, "hall-anchor")
 	await close_cards(hud)
-	if short():  # one unit more, with no Anchor over it: the review's margin will have something to say
-		await h.demo_order("BUY", "MARKET", 1)
+	if short():  # one unit more on a whim — no «why» note, no Anchor over it: the review's margin will have something
+		# to say (no reason, no exit plan). Sent past the ticket, which always writes the plan's note.
+		await ExchangeApi.place_order({"instrument": Game.plan.instrument, "side": "BUY", "type": "MARKET", "qty": 1})
+		await Game.sync()
 		await Session.wait(1.0)
 		await close_cards(hud)
 		await shot(h, "hall-extra-no-anchor")
@@ -220,25 +222,33 @@ static func voyage(v: Node3D) -> void:
 static func chronicle(c: Node3D) -> void:
 	await Session.wait(2.5)
 	await close_cards(c.hud())
-	await shot(c, "chronicle")
-	if short():
+	if short():  # the evening as a comic page with the session review in it, both languages, then all the facts
 		await until(func() -> bool: return not c._review.is_empty(), 10.0)
+		c.render()
+		await Session.wait(0.8)
+		await shot(c, "chronicle-page")
+		Locale.set_locale("en")
+		await Session.wait(0.8)
+		await shot(c, "chronicle-page-en")
+		c.show_page(false)
 		await c.show_review()
 		await Session.wait(0.6)
-		await shot(c, "chronicle-review")
-	Locale.set_locale("en")
-	await Session.wait(0.6)
-	if short():
-		await c.show_review()
+		await shot(c, "chronicle-facts-en")
+		c.start_replay()
+		await Session.wait(0.6 * 6)
+		c._playing = false
 		await Session.wait(0.4)
-	await shot(c, "chronicle-en")
-	if short():
+		await shot(c, "chronicle-replay-en")
 		Locale.set_locale("ru")
 		print("demo: done")
 		c.get_tree().quit()
 		return
+	await shot(c, "chronicle")
+	Locale.set_locale("en")
+	await Session.wait(0.6)
+	await shot(c, "chronicle-en")
 	Locale.set_locale("ru")
-	c.start_replay()
+	c.start_replay()  # the replay is told in all the facts, not on the page
 	await Session.wait(0.6 * 8)
 	c._playing = false
 	await close_cards(c.hud())

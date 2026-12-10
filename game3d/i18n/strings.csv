@@ -147,6 +147,30 @@ REV_B8_SIZE_AFTER_STREAK,"%s: размер %s шт. при обычном %s —
 REV_B9_IN_STORM,"%s: вход, когда Барометр (волатильность рынка) показывал шторм (вход в шторм).","%s: an entry while the Barometer (market volatility) showed a storm (entering in a storm)."
 REV_B10_REVENGE,"%s: новый вход вскоре после убытка %s по нему же — попытка отыграться (торговля из мести).","%s: a new entry soon after a loss of %s on it — trying to win it back (revenge trading)."
 REV_OTHER,%s: %s.,%s: %s.
+CHC_RESULT,Рейсов: %s. Итог %s (%s). Пошлины и спред: %s.,Voyages: %s. Result %s (%s). Fees and spread: %s.
+CHC_NO_TRADES,Сегодня без сделок. Это тоже решение — так и запишу.,No trades today. That is a decision too — I'll write it down.
+CHC_CLEAN,Ни одной ошибки из полевого справочника. Так и запишу.,Not one mistake from the field guide. I'll write that down.
+CHC_B1_CHASING_A_MOVE,Погоня за движением: %s куплен после сильного роста.,Chasing a move: %s bought after a big rise.
+CHC_B2_BEFORE_REPORT,Покупка перед отчётом: %s.,Buying before a report: %s.
+CHC_B3_NO_REASON,"Сделка без причины: %s — ни «почему», ни Якоря.","A trade with no reason: %s — no «why», no Anchor."
+CHC_B4_WIDE_SPREAD,Неликвидный вход: %s при широком спреде.,An illiquid entry: %s at a wide spread.
+CHC_B6_AVERAGING_DOWN,Усреднение вниз: %s докуплен в минусе.,Averaging down: more %s bought at a loss.
+CHC_B7_NO_EXIT_PLAN,Нет плана выхода: часть груза %s без Якоря.,No exit plan: some %s cargo has no Anchor.
+CHC_B8_SIZE_AFTER_LOSS,Торговля на эмоциях: %s — размер вырос после убытка.,Trading on emotion: %s — size up after a loss.
+CHC_B8_SIZE_AFTER_STREAK,Торговля на эмоциях: %s — размер вырос после серии удач.,Trading on emotion: %s — size up after a winning streak.
+CHC_B9_IN_STORM,Вход в шторм: %s куплен в бурю.,Entering in a storm: %s bought in a storm.
+CHC_B10_REVENGE,"Торговля из мести: %s снова, сразу после убытка.","Revenge trading: %s again, right after a loss."
+CHC_OTHER,%s: %s.,%s: %s.
+CHC_MORE,…и ещё %s — во «Всех фактах».,…and %s more under «All facts».
+CHC_BASKET_AHEAD,Твоя казна за день: %s. Корзина Бабушки Ветлы: %s — сегодня она впереди.,Your treasury today: %s. Grandma Vetla's basket: %s — ahead today.
+CHC_BASKET_BEHIND,Твоя казна за день: %s. Корзина Бабушки Ветлы: %s. Один день — не статистика.,Your treasury today: %s. Grandma Vetla's basket: %s. One day is not statistics.
+CHC_GOODNIGHT,"Книга дня закрыта. До завтра, капитан.","The book of the day is closed. Until tomorrow, captain."
+CHC_CHART_TITLE,Ты и корзина Ветлы за день,You and Vetla's basket today
+CHC_CHART_YOU,Ты,You
+CHC_CHART_BASKET,Корзина Ветлы (индексный фонд),Vetla's basket (index fund)
+CHC_CHART_EMPTY,"Ещё нечего рисовать: день только начался.","Nothing to draw yet: the day has just begun."
+CHRONICLE_ALL_FACTS,Все факты,All facts
+CHRONICLE_PAGE,Страница летописи,The chronicle page
 DEBT_LINE,Письмо деда: «Должен Тихому Причалу %s под 36%% годовых». Через год без выплат: %s.,Grandfather's letter: «I owe the Quiet Mooring %s at 36%% a year». A year without payments: %s.
 PROVISIONS_LINE,Провизия на шесть лун отложена: %s. Её не вкладывают и ею не рискуют.,"Provisions for six moons set aside: %s. Never invested, never at risk."
 EV_ANCHOR,"Якорь брошен: стоп %s, лимит %s","Anchor dropped: stop %s, limit %s"
