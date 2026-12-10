@@ -212,7 +212,7 @@ FLOW_NEED_ANCHOR,Груз без Якоря (стоп-лосса) — Мара �
 FLOW_NEED_PLAN,Сначала план сделки у Мары.,First a trade plan with Mara.
 FLOW_NEED_PROVISIONS,Сначала провизия на шесть лун (финансовая подушка) — ящики рядом с Марой.,First provisions for six moons (emergency fund) — the crates next to Mara.
 FLOW_NO_EDGE,Сначала вернись в порт.,First go back to port.
-FLOW_PLAN_EXCHANGE_FIRST,"План у Мары одобрен — дальше путь лежит через Биржу: зайди в зал, потом возвращайся к штурвалу.","Mara approved the plan — the way on goes through the Exchange: step into the hall, then come back to the wheel."
+FLOW_PLAN_EXCHANGE_FIRST,"План у Мары одобрен — дальше путь лежит через Биржу: зайди в зал, после него можно отчаливать.","Mara approved the plan — the way on goes through the Exchange: step into the hall, and after it you may cast off."
 FLOW_NO_SAME,Уже здесь.,Already here.
 HALL_ANCHOR,Поставить стоп-лосс,Place the stop-loss
 HALL_ANCHOR_LORE,бросить Якорь,drop the Anchor
