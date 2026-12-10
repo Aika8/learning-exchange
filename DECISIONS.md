@@ -1202,6 +1202,14 @@ Build and CI
   (`MethodOrderer.MethodName`, test named `z…`). «решено без Айки — отменяется так: drop the seed property and
   cancel the two placed orders at the end of the test instead».
 
+- LE-306: the "theme" of idea A8 is the underlying company (its stock instrument, e.g. SILK-SPARK), seen through
+  the funds: the catalogue has no sector field yet. `ThemeExposure.ONE_BET_BPS` = 6 000 (60%): with only two
+  companies one of them is always at least half, so 50% would flag nearly every mix. The caller passes each fund's
+  current units, holdings and cash (`ThemeExposure.FundState`), not `Funds.holdings` (start amounts). Fund cash and
+  the premium (unit price minus look-through, plus rounding remainders) are reported apart from the companies; only
+  positive quantities with a known price count. Решено без Айки — отменяется так: change `ONE_BET_BPS`, or replace
+  the company key with a sector once `docs/lore/catalogue.yaml` has one.
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
@@ -1305,3 +1313,15 @@ Build and CI
   Now each client keeps the highest trade id sent per trades channel and gets only ids above it; subscribe and the
   trades broadcast take the client's lock, so a tick cannot slip in between joining and the snapshot. Trade ids are
   one exchange-wide sequence (`Exchange.nextTradeId`), so "above" is well defined. Clients need no dedupe.
+
+## 2026-12-10 — G3D the evening chronicle as a comic page
+- Aika chose (2026-12-09) the evening review as a comic page. The chronicle opens on a page of 2–4 frames
+  (`ChronicleComic`): the Chronicler's result, one frame per trading mistake of the session review (two at most, the
+  same mistake on the same instrument merged as «×2», the rest counted; each a short balloon: the field-guide name and
+  the instrument, the numbers under «All facts»), the day against Бабушка Ветла's basket, the no-advice line as the
+  last caption. The right side draws both over the day (`ChronicleChart`, from the same fold as the replay).
+  «All facts» shows the text chronicle as before (template lines, the review's measures and every mistake, the
+  remote narration, the facts box); the replay always uses it. A view change: no ADR.
+- The page's words are rendered once per language switch and handed to `ComicFrame` as if they were a talk's lines,
+  so the page is lettered and marked like any talk; its frames are equal halves rather than `ComicPage.LAYOUTS`'
+  narrow one. The chart hides while a replay runs: the replay's events need the column's height.
