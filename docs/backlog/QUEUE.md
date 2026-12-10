@@ -8731,3 +8731,17 @@ form already offers ×1…×max.) Log in `DECISIONS.md` as "copy draft, Aika rev
 Why: `AdviceGuard.java:22,26`: `(good|…)\s+investments?\b` matches "good investment plan", and `(хорош|…)\w*\s+(инвестици…)\w*` matches «хороший инвестиционный план». That is praise of the player's own written plan, which the LE-313 line in `DECISIONS.md` says is not advice. The effect is a needless fallback to the template answer (safe, but a false positive). Found by LE-313, reviewer, 2026-12-10
 
 Narrow the two A7 patterns so a following "plan"/«план» (and ru adjective forms such as «инвестиционный») do not count as a claim about an instrument, for example with a negative lookahead `(?!\s+plan)` and by requiring the noun stem «инвестици[яиюей]» instead of any `\w*`. Add the two sentences above as negative cases.
+
+### AUTO-20261210-11 — Let the assistant find a term by the abbreviation in its brackets
+- status: todo
+- size: S
+- paths: `backend/app/src/main/java/app/assistant/CatalogueGlossary.java`, `backend/app/src/test/java/app/assistant/CatalogueGlossaryTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.assistant.CatalogueGlossaryTest' --tests 'app.AssistantGlossaryContractTest'`
+- expect: green; a new test where `find("fomo", "ru")` returns the `fomo` term and `find("ипн", "ru")` returns `income-tax`. That test failed before the fix.
+- source: issue#406#1
+- added: 2026-12-10
+- priority: bug
+
+Why: `backend/app/src/main/java/app/assistant/CatalogueGlossary.java:34` — a name like «Страх упустить (FOMO)» or «Налог на доход (ИПН 10%)» is keyed whole and without its bracket, never by the bracket's content. So «что такое FOMO?» answers "I don't know that word yet", even though the term is in the glossary. Found by LE-315, reviewer, 2026-12-10.
+
+In `CatalogueGlossary`, also key each name by the text inside its brackets, using `putIfAbsent` so no existing key changes. Skip that bracket key when it is only digits or a percentage. Pin it with a test over the real `docs/lore/glossary.yaml`.
