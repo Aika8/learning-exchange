@@ -1255,6 +1255,12 @@ Build and CI
   `new Claim(…)` and `Claim.of(…)` both honour it (the cases count is kept); negative cases throw. Glossary ids are
   `evidence-` + the label name in kebab case. Решено без Айки — отменяется так: change `MIN_CASES`, or move the
   downgrade into `Claim.of` only if an undowngraded claim is ever wanted.
+- AUTO-20261210-11: what of a name's bracket the assistant's glossary keys (`CatalogueGlossary`) — the bracket's
+  whole text («FOMO», «ex-dividend», «ИПН 10%» → «ипн 10»), and when that text is a capital-letter abbreviation with
+  numbers, the abbreviation alone («ИПН»). Skipped: a bracket of only numbers and percentages («10%»), and a plain word
+  left after dropping a number («правило 1%» is keyed «правило 1», never «правило» — too general). Bracket keys go in
+  after every name, with `putIfAbsent`, so no name loses its key. «решено без Айки — отменяется так: drop the second
+  loop in the `CatalogueGlossary` constructor and `bracketKeys`.»
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
