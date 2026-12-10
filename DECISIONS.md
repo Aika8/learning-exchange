@@ -1362,6 +1362,25 @@ Build and CI
   the plan approved the refusal is now FLOW_PLAN_EXCHANGE_FIRST, whose goal is the Exchange hall: entering it moves the
   day to TRADING, from which an empty hold may sail. Tab (the free camera) was never gated.
 
+## 2026-12-10 — G3D a scripted playtest plays the day
+- Nothing played the whole day automatically, so «after Mara's approval the ship refuses» (PR #380) reached Aika.
+  `scripts/playtest.gd` (`--playtest=<dir>`, `make playtest`) is a bot player: it walks the captain along the navmesh
+  with the move keys, presses E/Enter, clicks buttons where they are drawn, steers with the wheel/sail keys the
+  compass helmsman (`Ports.steer`) asks for. It never sets the game's state; it only reads it to check. The game runs
+  as for a player (talks, the chart, lesson cards are real), except that the mouse is never captured and the day log
+  goes to `user://playtest_day.json`, so a run never reads or overwrites the player's day.
+- After each step: no engine or script error (a `Logger`), the flow state, the HUD's goal line equals `Game.goal()`,
+  the goal's place is walkable and E there makes the goal's move (`PLACE_MOVES`, the bot's own oracle — this is what
+  names the #380 bug: «SAIL_OR_STAY wants PORT at «ship», and E there does SAILING»), and the money shown equals the
+  exchange's `/me` (hall balances, Mara's capital, SILK held vs the voyages, the chronicle's fees vs `/statement`).
+- Two scenarios: `day` (Port → Mara → hall → Silk Reach and back → chronicle → next morning) and `refusals` (Mara
+  before provisions, the wheel before the hall, the wheel without an Anchor; each must name a reachable goal and
+  doing it must clear the refusal). Things worth a look that do not stop the day are logged as FINDING lines.
+- Determinism: `--fixed-fps 60` (game time is 1/60 s per frame whatever the machine), a fresh exchange with an
+  in-memory journal and economy seed 42 per run. The bots trade on wall-clock time, so prices and fill sizes can
+  differ between runs; no check depends on them. A failure is a failure: no retries.
+- CI runs both headless (job `playtest`, no screenshots); a desktop run takes a screenshot per step.
+
 ## game3d — palette exceptions (look check, docs/design/look-check.md)
 A colour a costume role or an island paints with that is not on its sheets' palette (data/look/sheets.json) is an
 exception only when it is written here, one per line, read by `tests/unit/test_look_palette.gd`:

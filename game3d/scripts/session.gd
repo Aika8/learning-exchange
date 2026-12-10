@@ -67,9 +67,13 @@ func _ready() -> void:
 		SheetCheck.known.call_deferred(get_tree())
 	elif not arg("comic").is_empty():
 		ComicRender.run.call_deferred(get_tree())
+	elif playtest():
+		Playtest.start.call_deferred(get_tree())
 
 
 func _process(_delta: float) -> void:
+	if playtest() and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE  # the bot plays with injected keys: Aika's mouse stays hers
 	var here := is_instance_valid(hero) and hero.is_inside_tree()
 	_ink_set("hero_radius", 0.75 if here else 0.0)
 	if here:
@@ -227,6 +231,12 @@ static func arg(key: String) -> String:
 ## True for the audit, views and gait runs: no mouse capture, the scripts drive the scene.
 static func tooling() -> bool:
 	return not (arg("audit") + arg("views") + arg("gait") + arg("profile") + arg("people") + arg("attune") + arg("talk") + arg("read") + arg("stroll") + arg("flight") + arg("comic") + arg("sheet-check") + arg("golden") + arg("look-known")).is_empty() or arg("fps").length() > 1
+
+
+## The scripted playtest (`--playtest=<dir>`, scripts/playtest.gd): the game plays as for a player — talks, the chart,
+## lesson cards — and only the bot's hands are injected.
+static func playtest() -> bool:
+	return not arg("playtest").is_empty()
 
 
 static func active() -> bool:
