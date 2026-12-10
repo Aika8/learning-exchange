@@ -1,4 +1,4 @@
-.PHONY: otel-up otel-down ps stop test test-backlog test-backend test-web test-mobile check-game3d-data test-game test-game3d game game3d assets dev reset repl web mobile mobile-web gen-api e2e clean comic-panels
+.PHONY: otel-up otel-down ps stop playtest test test-backlog test-backend test-web test-mobile check-game3d-data test-game test-game3d game game3d assets dev reset repl web mobile mobile-web gen-api e2e clean comic-panels
 
 # Run every test in the repo: backend (Gradle), both clients (unit tests, i18n keys, type check) and the game.
 # Works in a clean clone: client dependencies are installed with `npm ci` first. Without Godot the game tests are
@@ -43,6 +43,12 @@ test-game3d:
 	else \
 		echo "test-game3d: skipped, godot is not on PATH"; \
 	fi
+
+# The scripted playtest (game3d/scripts/playtest.gd): a bot plays one game day and each refusal of the day loop
+# against its own exchange on 8091 (JOURNAL=memory), started and stopped by the script. Logs, steps.json and a
+# screenshot per step: build/playtest/<scenario>/. HEADLESS=1: no window, no screenshots (CI). SCENARIO=day|refusals.
+playtest:
+	HEADLESS=$(HEADLESS) SCENARIO=$(SCENARIO) game3d/tools/playtest.sh
 
 # Download the CC0 art of game3d (ADR-0019): game3d/assets.lock → game3d/assets/ (git-ignored), MD5-checked.
 assets:
