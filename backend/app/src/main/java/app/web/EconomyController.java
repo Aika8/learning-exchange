@@ -50,6 +50,12 @@ public class EconomyController {
         return new Dto.AtrDto(id, p, r.ready(), r.candles(), r.atr(), last, bps);
     }
 
+    /** Checks before an entry (LE-302). An empty {@code failed}: no known reason not to — not approval (idea A7). */
+    @GetMapping("/instruments/{id}/entry-checks")
+    public Dto.EntryChecksDto entryChecks(@PathVariable String id) {
+        return Dto.EntryChecksDto.of(market.entryChecks(id));
+    }
+
     @GetMapping("/funds")
     public List<EconomyViews.Fund> funds() {
         return market.funds();

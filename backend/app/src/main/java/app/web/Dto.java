@@ -83,6 +83,15 @@ public final class Dto {
 
     public record AtrDto(String instrument, int period, boolean ready, int candles, Long atr, Long lastPrice, Long atrBps) {}
 
+    public record EntryChecksDto(String instrument, long at, List<EntryCheckFailedDto> failed) {
+        public static EntryChecksDto of(TradingService.EntryChecksResult r) {
+            return new EntryChecksDto(r.instrument(), r.at(), r.failed().stream()
+                    .map(f -> new EntryCheckFailedDto(f.level().name(), f.check().name(), f.detail())).toList());
+        }
+    }
+
+    public record EntryCheckFailedDto(String level, String check, String detail) {}
+
     public record OrderDto(long orderId, String instrument, String side, String type, long price, long qty,
                            long filledQty, long remainingQty, String status, long createdAt) {
         static OrderDto of(OrderView o) {
