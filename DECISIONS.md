@@ -1256,6 +1256,13 @@ Build and CI
   `evidence-` + the label name in kebab case. Решено без Айки — отменяется так: change `MIN_CASES`, or move the
   downgrade into `Claim.of` only if an undowngraded claim is ever wanted.
 
+- AUTO-20261210-4: the B6 fix the task asks for (judge a buy order against the holding as it stood before it) had
+  already landed on main the same day (63af2565, «Averaging down (B6) is a new order» below), so `TradingMistakes.java`
+  is not changed again (one rule, one place); the task adds only `TradingMistakesOneOrderTest` — one MARKET order of
+  several fills with a fee at equal or rising prices gives no B6 (the equal-price case fails on the code before
+  e818a093 with the reported `avgCost=10018`), a second order below cost gives exactly one. Решено без Айки —
+  отменяется так: delete the test file.
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
