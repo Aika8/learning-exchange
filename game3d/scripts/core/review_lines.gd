@@ -1,6 +1,7 @@
 ## The exchange's session review (`GET /session-review`, LE-056/057/300/324: the field guide's table B) as lines of the
-## evening chronicle: the measures of the orders (how many, with a note, in profit, result, mean R) and one margin
-## note per trading mistake found. Like the Chronicler, it computes no number: every figure comes from the server,
+## evening chronicle: the measures of the orders (how many, with a note, in profit, result, mean R), then the debrief —
+## each order the captain placed with what came of it (Debrief) and under it a margin note per trading mistake it
+## earned. A review without orders in it keeps the flat margin. Like the Chronicler, it computes no number: every figure comes from the server,
 ## only worded here (the contract says "the client words it"). It names what the captain did, never what to buy.
 ## Lines are Chronicler lines ({key, args}), rendered at display time so ru/en switch on the fly.
 class_name ReviewLines
@@ -8,6 +9,8 @@ extends RefCounted
 
 ## At most this many margin notes; the rest are counted in one line, so a busy day does not bury the chronicle.
 const MAX_NOTES := 6
+## At most this many decisions in the debrief (each with its own notes under it); the rest are counted.
+const MAX_DECISIONS := 8
 
 ## Mistake codes with their own wording; any other code gets REV_OTHER with the code itself.
 const KNOWN := ["B1_CHASING_A_MOVE", "B2_BEFORE_REPORT", "B3_NO_REASON", "B4_WIDE_SPREAD", "B6_AVERAGING_DOWN",
@@ -25,7 +28,23 @@ static func lines(review: Dictionary) -> Array[Dictionary]:
 		if review.get("expectancyRx100") != null:
 			out.append(Chronicler.line("REV_EXPECTANCY", [{"r": int(review["expectancyRx100"])}]))
 	var mistakes: Array = review.get("mistakes", []) if review.get("mistakes") is Array else []
-	if mistakes.is_empty():
+	var debrief := Debrief.decisions(review)
+	var decided: Array = debrief["decisions"]
+	if not decided.is_empty():
+		# the debrief: each order the captain placed, what came of it, and under it the margin notes it earned
+		out.append(Chronicler.line("REV_DECISIONS", [decided.size()]))
+		for i in mini(decided.size(), MAX_DECISIONS):
+			out.append(Debrief.line(decided[i]["entry"]))
+			for m: Dictionary in decided[i]["mistakes"]:
+				out.append(note(m))
+		if decided.size() > MAX_DECISIONS:
+			out.append(Chronicler.line("REV_MORE", [decided.size() - MAX_DECISIONS]))
+		mistakes = debrief["orphans"]
+		if mistakes.is_empty():
+			if decided.all(func(d: Dictionary) -> bool: return (d["mistakes"] as Array).is_empty()):
+				out.append(Chronicler.line("REV_CLEAN"))
+			return out
+	elif mistakes.is_empty():
 		if orders > 0:
 			out.append(Chronicler.line("REV_CLEAN"))
 		return out

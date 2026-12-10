@@ -1,6 +1,6 @@
 ## Pattern: Pure model + thin view — the evening chronicle told as a comic page: the Chronicler says the day's
-## result, one short balloon per trading mistake the exchange's session review found (with its field-guide name),
-## and how the day went against Бабушка Ветла's basket; the no-advice line is the last caption. Panels are data in
+## result, then up to two of the day's decisions from the exchange's session review — "you did X → this came of it"
+## (Debrief), each with one short balloon for a trading mistake it earned (its field-guide name) — and how the day went against Бабушка Ветла's basket; the no-advice line is the last caption. Panels are data in
 ## the shape of data/talks.json (shot, cast, lines, mood, caption) with the words already in the game's language, so
 ## ComicFrame lays them out like any talk. Like the Chronicler it computes no number of its own: the figures come from
 ## SessionFacts and the server's review; a mistake's own numbers stay in the text chronicle (ReviewLines). Nothing here says what to buy.
@@ -19,7 +19,13 @@ static func panels(f: SessionFacts, review: Dictionary, translate: Callable, loc
 	var out: Array[Dictionary] = []
 	out.append(_result(f, translate, locale))
 	var mistakes: Array = review.get("mistakes", []) if review.get("mistakes") is Array else []
-	if not review.is_empty():
+	var decided: Array = Debrief.decisions(review)["decisions"]
+	var hidden := 0  # mistakes the debrief frames had no balloon for: counted on the last frame's caption
+	if not decided.is_empty():
+		var told := _decisions(decided, mistakes, translate, locale)
+		out.append_array(told["frames"])
+		hidden = int(told["hidden"])
+	elif not review.is_empty():
 		if mistakes.is_empty():
 			if int(review.get("orders", 0)) > 0:
 				out.append(_panel("two", [_say("CHC_CLEAN", [], translate, locale, "happy")], {LISTENER: "happy"}))
@@ -37,7 +43,43 @@ static func panels(f: SessionFacts, review: Dictionary, translate: Callable, loc
 				# one mistake, one frame: the Chronicler alone, then with the captain listening
 				out.append(_panel("close" if i % 2 == 0 else "two", [line], {LISTENER: "worried"}))
 	out.append(_basket(f, translate, locale))
+	if hidden > 0:  # a caption, not a balloon: a decision frame has room for two balloons and no more
+		out[-1]["caption"] = Chronicler.render(Chronicler.line("CHC_MORE", [hidden]), translate, locale) + " " \
+			+ str(translate.call(str(out[-1]["caption"])))
 	return out
+
+
+## The debrief on the page: up to MAX_MISTAKES of the day's decisions (Debrief.pick: those with mistakes first), one
+## frame each — "you did X → this came of it", then the one short balloon of a mistake it earned (its field-guide name;
+## the same mistake on the same instrument again is «×N» on its first balloon). Returns {frames, hidden}: the mistakes
+## with no balloon, which the page counts in its last caption; a day with no mistake at all says so on the last frame.
+static func _decisions(decided: Array, mistakes: Array, translate: Callable, locale: String) -> Dictionary:
+	var out: Array[Dictionary] = []
+	var counts := {}
+	for g: Dictionary in group(mistakes):
+		counts["%s|%s" % [g["code"], g["instrument"]]] = int(g["count"])
+	var shown := {}
+	var picked := Debrief.pick(decided, MAX_MISTAKES)
+	for i in picked.size():
+		var d: Dictionary = picked[i]
+		var result := int(d["entry"].get("result", 0))
+		var feel := "happy" if result > 0 else ("worried" if result < 0 else "neutral")
+		var lines: Array = [[NARRATOR, Chronicler.render(Debrief.short(d["entry"]), translate, locale), feel]]
+		for m: Dictionary in d["mistakes"]:
+			var k := "%s|%s" % [m.get("code", ""), m.get("instrument", "")]
+			if shown.has(k):
+				continue
+			shown[k] = true
+			var line := _say("CHC_" + str(m.get("code", "")), [str(m.get("instrument", ""))], translate, locale, "worried", "CHC_OTHER")
+			if int(counts.get(k, 1)) > 1:
+				line[1] = str(line[1]) + " ×%d" % int(counts[k])
+			lines.append(line)
+			break  # one mistake balloon a frame: the decision's words need the room
+		# the Chronicler alone: a decision and its mistake are two balloons, and only the close shot has the room
+		out.append(_panel("close", lines, {}))
+	if not out.is_empty() and mistakes.is_empty():
+		(out[-1]["lines"] as Array).append(_say("CHC_CLEAN", [], translate, locale, "happy"))
+	return {"frames": out, "hidden": counts.size() - shown.size()}
 
 
 static func _result(f: SessionFacts, translate: Callable, locale: String) -> Dictionary:

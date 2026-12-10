@@ -1353,3 +1353,16 @@ Build and CI
   wheel» where she already was. The edges are unchanged (Port → Plan → Trading → Sailing, ADR-0023); from PLAN with
   the plan approved the refusal is now FLOW_PLAN_EXCHANGE_FIRST, whose goal is the Exchange hall: entering it moves the
   day to TRADING, from which an empty hold may sail. Tab (the free camera) was never gated.
+
+## 2026-12-10 — G3D the evening chronicle as a debrief of the captain's own decisions
+- Feedback on the player's own choices is what teaches, so the review is now told decision by decision: each order of
+  the session review's `entries` is a line "you bought/sold N X at P → by evening the price is M, result ±D (R)"
+  (`Debrief`), and the field guide's mistakes stand under the order that earned them instead of in a flat margin.
+- A mistake belongs to the latest order on its instrument placed at or before its `at`: the server stamps an order's
+  mistakes with its placing time, averaging down with the fill, no exit plan with the end of the period. A mistake no
+  order claims stays in the old margin. Numbers stay the server's; the words describe, never advise.
+- The comic page keeps ≤ 4 frames: the result, up to two decisions (those with mistakes first, else the largest
+  results), each with one short mistake balloon («×N» for repeats, the rest counted), the basket.
+- At the risky moment the hall says what is so — a buy filled with cargo and no Anchor: "if the price goes down,
+  nothing will sell it for you". The fact is `GameFlow.exposed`, the same one the sailing guard and the Anchor goal
+  read. "All in one asset" has no client rule yet, so it has no prompt.
