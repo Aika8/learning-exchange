@@ -1398,6 +1398,7 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
 ## 2026-12-10 — Averaging down (B6) is a new order, never the pieces of one
 - The playtest bot found B6 on every fresh-exchange day: one market buy that walks the book fills in several lines, and
   after the first piece the holding's cost includes its fee, so the next piece at the same price looked like buying
-  more at a loss. B6 now judges each buy order against the holding as it stood before that order's first fill
-  (`TradingMistakes`, kept per order id); the later pieces of the same order never count. A new order added while the
+  more at a loss. B6 now judges each buy order against the holding it was placed on (`TradingMistakes`, kept per
+  order id at `OrderAccepted`; at the first fill for an order a rule generated): its own later pieces never count, nor
+  does another order placed at the same time and filled first. A new order added while the
   position is at a loss is still found once, with the holding before it in the detail. No contract change.

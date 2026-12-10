@@ -115,6 +115,22 @@ class TradingMistakesTest {
     }
 
     @Test
+    void b6TwoOrdersPlacedWhileFlatAreNotAveragingDown() {
+        // review of #399: both bids placed with no holding; one sell fills A then B, A's fee alone would flag B
+        long a = nextId++;
+        long b = nextId++;
+        long theirs = nextId++;
+        events.add(new Event.OrderAccepted(1_000, a, ME, SILK, Order.Side.BUY, Order.Type.LIMIT, 10_000, 10, null));
+        events.add(new Event.OrderAccepted(1_000, b, ME, SILK, Order.Side.BUY, Order.Type.LIMIT, 9_990, 10, null));
+        events.add(new Event.OrderAccepted(1_000 + MIN, theirs, MM, SILK, Order.Side.SELL, Order.Type.MARKET, 0, 20, null));
+        events.add(new Event.TradeExecuted(1_000 + MIN, nextId++, SILK, a, theirs, ME, MM, 10_000, 10, Order.Side.SELL, 100, 0, 0));
+        events.add(new Event.TradeExecuted(1_000 + MIN, nextId++, SILK, b, theirs, ME, MM, 9_990, 10, Order.Side.SELL, 100, 0, 0));
+        stop(1_000 + MIN, SILK, 20, 9_500);
+
+        assertEquals(List.of(), only(find(), B6_AVERAGING_DOWN));
+    }
+
+    @Test
     void b6AnOrderInPiecesAddedToALosingPositionIsFoundOnce() {
         buy(1_000, SILK, 10, 10_000);
         buyInPieces(1_000 + MIN, SILK, new long[][] {{5, 9_000, 0}, {5, 9_010, 0}});
