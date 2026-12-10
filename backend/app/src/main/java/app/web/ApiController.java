@@ -248,7 +248,7 @@ public class ApiController {
 
     /** Idempotency key: optional, at most 64 characters (same rule on every POST that creates something). */
     static String key(String idempotencyKey) {
-        if (idempotencyKey != null && idempotencyKey.length() > 64) {
+        if (idempotencyKey != null && idempotencyKey.codePointCount(0, idempotencyKey.length()) > 64) {
             throw new BadRequest("Idempotency-Key is longer than 64");
         }
         return idempotencyKey;

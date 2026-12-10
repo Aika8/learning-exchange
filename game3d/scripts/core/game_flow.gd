@@ -31,6 +31,10 @@ func refusal(to: State, ctx: Dictionary) -> String:
 	if to == state:
 		return "FLOW_NO_SAME"
 	if not (EDGES[state] as Array).has(to):
+		# An approved plan keeps the day in PLAN while the captain walks the harbour: «go back to port» would send
+		# them to where they stand. It goes on only through the Exchange hall (TRADING), so that is what is named.
+		if state == State.PLAN and ctx.get("approved", false):
+			return "FLOW_PLAN_EXCHANGE_FIRST"
 		return "FLOW_NO_EDGE"
 	match to:
 		State.PLAN:
