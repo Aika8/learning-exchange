@@ -1155,6 +1155,32 @@ Build and CI
   five bank days and only fixing the comment. `SessionMistakes` does not call `missingPlan` yet, so it is untouched;
   whoever wires B3 into `/session-review` passes `TradingMistakes.planWindow(dayMillis)`. «решено без Айки —
   отменяется так: callers use the four-argument `missingPlan` again (one line each)».
+- LE-304: `application.review.StopFills.measure` and the game's `session_facts.gd` (`STOP_FIRED` → `gaps`) measure
+  "a stop filled worse than set" differently; the server follows the task text, the game is left as it is. Differences:
+  (1) slip — server: (trigger − average fill) × filled qty, exact from the fills' notional; game: (trigger − price of
+  the trade that fired it) × ordered qty, before any fill. (2) Side — server: a BUY stop slips when it fills above the
+  trigger, so slip is (average fill − trigger) × filled, positive = worse for both sides; the game has only SELL anchors.
+  (3) The game keeps only slipped stops (`trade < trigger`); the server keeps every fired rule, slip 0 included.
+  (4) Trailing exits have no fixed level in the journal: their "trigger" is the last price that fired them (a TP_SL
+  whose take-profit armed counts as trailing). (5) `limit` is the generated order's own price (0 = market), not the
+  placed limit, so trailing exits show their protective limit too. (6) Fills count only before the session end `to`,
+  like `TradingMistakes`. (7) "Fired on the first trade after the reopen" = fired at the same simulation time as that
+  first trade (the engine journals one command and its cascade at one ts; the opening order may sweep several
+  levels); a halt counts only if it came after the rule was placed and before it fired. «решено без Айки —
+  отменяется так: change the slip line or the cause check in `StopFills.measure`; the game is untouched».
+- LE-301: checks before entry (`application.review.EntryChecks`, idea A6). Reused, not copied:
+  `TradingMistakes.DAYS_BEFORE_REPORT` (REPORT_SOON: report after `now` and at most two bank days away, as B2) and
+  `TradingMistakes.SPREAD_FACTOR` (ILLIQUID: spread ≥ 3 × the usual spread the caller hands in; no bid or no ask, or
+  a side ≤ 0, is ILLIQUID too; a usual spread ≤ 0 is unknown and only empty sides count). Both constants were already
+  package-private, so `TradingMistakes` is unchanged. New thresholds: PARABOLIC — the last 3 day-over-day closes each
+  rose and the last rise (absolute, minor units) is strictly larger than the two before it (a tie is not "the
+  largest"); FALLING_KNIFE — the close fell ≥ 10% over 5 days and no close in that window is below the last one;
+  LOTTERY_VOLATILITY — `Atr.wilder(candles, 14)` ≥ 10% of the last close. With too few candles a check stays quiet.
+  The guide's red "price pinned by a pending takeover" is skipped: the simulation has no takeovers. Per A7 an empty
+  list is "no known reason not to"; no identifier says ok/approved/good. Not taken: rises compared in percent (equal
+  percent rises would then not be "largest"); thresholds from instrument volatility. Nobody calls `check` yet.
+  «решено без Айки — отменяется так: поменять константы `PARABOLIC_DAYS`, `KNIFE_DAYS`, `KNIFE_FALL_BPS`,
+  `ATR_PERIOD`, `LOTTERY_ATR_BPS` в `EntryChecks` (или удалить класс и его тест)».
 - AUTO-20261209-2: `TradeNoteWhyLengthTest` adds `exchange.economy-seed=10` to the properties the task named. With
   exactly `{journal=memory, bots-enabled=false}` Spring reuses the context of `MistakesContractTest` (and other
   contract tests), and the note test's resting SILK-SPARK bids broke their inherited M2a check. A distinct property
