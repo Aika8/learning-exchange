@@ -276,3 +276,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261210-2 ← issue#370#1 «Pin the payout kind, redemption owner and deposit-onto-holding cases of ExitPlan»
 - not taken (not a small checkable task): docs/backlog/tech-debt/2026-12-09-LE-306-1.md#1 «Make the automerge train tests independent of the repo's real PAUSE file»: path scripts/backlog/test_backlog.py is protected, visual, or build/test/contract configuration
 - not taken (not a small checkable task): issue#378#1 «Keep top-of-book snapshots so ILLIQUID and B4 can compare with the usual spread»: description empty or longer than ~1500 tokens
+- not taken (not a small checkable task): issue#379#1 «Assistant: «What are all of these spreads?» defines the term like «What are these spreads?»»: description empty or longer than ~1500 tokens
