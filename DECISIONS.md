@@ -1187,6 +1187,12 @@ Build and CI
   gives it its own context, as `M2cContractTest` does with seed 8. The inherited checks run first
   (`MethodOrderer.MethodName`, test named `z…`). «решено без Айки — отменяется так: drop the seed property and
   cancel the two placed orders at the end of the test instead».
+- LE-307: `RegimeRange.meanRangeBps` is the mean of each day's true range as bps of that day's previous close
+  (not the mean range over the mean close); both means round half up, as `Atr` does. With no regime event before a
+  day the regime counts as CALM (EconomySchedule publishes CALM at the epoch). A day is `floorDiv(start - epoch,
+  dayMillis)`; a storm that ends exactly at a day's start does not touch that day. `Atr.trueRange` is now public so
+  the formula stays in one place. «решено без Айки — отменяется так: change `Acc.add`/`Acc.side` in `RegimeRange`
+  to divide the mean range by the mean previous close».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
