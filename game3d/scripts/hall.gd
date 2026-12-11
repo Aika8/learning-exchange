@@ -400,6 +400,8 @@ func _submit() -> void:
 		result.text = tr("FORM_PLACED") % [str(int(o["orderId"])), tr("STATUS_" + str(o["status"])),
 			Money.format(int(o["filledQty"]), qs, Locale.current()), Money.format(int(o["qty"]), qs, Locale.current())]
 		result.add_theme_color_override("font_color", Hud.BID)
+		if str(body.get("side", "")) == "BUY" and int(o["filledQty"]) > 0 and GameFlow.exposed(Game.ctx()):
+			_hud.toast("HALL_NUDGE_NO_ANCHOR")  # the risky moment, described as it is: no advice, no refusal
 		var f := Game.facts()
 		if f.fees > 0:
 			Game.lesson("FEES", [{"m": f.fees}, {"m": f.spread}, Money.format(int(_ins()["feeBps"]), 2, Locale.current())])

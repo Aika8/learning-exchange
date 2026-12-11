@@ -40,7 +40,7 @@ class Template:
 				[g["instrument"], {"p": g["trigger"]}, {"p": g["trade"]}, {"d": -int(g["slip"])}]))
 		if f.basket_start > 0:
 			out.append(Chronicler.line("CHR_BASKET", [{"d": f.pnl}, {"dbps": f.return_bps()}, {"d": f.basket_pnl()}, {"dbps": f.basket_bps()}]))
-			out.append(Chronicler.line("CHR_BASKET_AHEAD" if f.basket_pnl() > f.pnl else "CHR_BASKET_BEHIND"))
+			out.append(Chronicler.line(["CHR_BASKET_AHEAD", "CHR_BASKET_LEVEL", "CHR_BASKET_BEHIND"][f.versus_basket() + 1]))
 		if f.storms > 0:
 			out.append(Chronicler.line("CHR_STORM", [f.storms]))
 		for r in f.reports:
