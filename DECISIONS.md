@@ -1240,6 +1240,15 @@ Build and CI
   rounded toward zero; a trade without a mid adds notional but no spread. The session's figure is spread paid over the
   absolute realised result, null when it is 0. It only measures; whether bots quote wider at dawn is Aika's question.
   Решено без Айки — отменяется так: change `SpreadByTime.quarterOf` (e.g. to the trading hours of a schedule).
+- LE-318: B6 (averaging down) fired for a fill of an order a conditional generated, against `TradingMistakes`'
+  own doc comment ("only the person's own spot orders count … not orders a conditional generated"); B2/B8/B10 already
+  skipped such orders. Fixed: the fill still moves the held position (so the average cost stays right), but is not
+  judged as B6 (`TradingMistakesEdgeTest.anOrderAConditionalGeneratedIsNotAnEntryNoB2B6B8OrB10`). Where the doc
+  comment is silent the behaviour was kept and named in the tests: windows and thresholds are inclusive (B2 at
+  exactly two bank days, B8 at exactly `MIN_EARLIER_ORDERS` and 2× the median, B10 at exactly the window); a
+  self-trade is an entry and a sale, and with fees its sale is a loss of the fees that starts the B10/B8 window; an
+  entry on top of a position held from before the session makes B7 count the whole position.
+  Решено без Айки — отменяется так: drop `!generated.contains(l.refId())` from the B6 condition in `TradingMistakes`.
 - LE-317: "`find` for `me` returns the same list with and without `other`'s events" cannot hold for B1 (chasing a
   move) when `other` trades `me`'s instruments: B1 compares the session's first and last *market* price, which every
   trade moves, whoever made it (that is its meaning, see the `print` helper of `TradingMistakesSecondBatchTest`). So
@@ -1256,6 +1265,14 @@ Build and CI
   appear only for regimes with orders, ordered by name. Not taken: entries only (filled BUYs, as `TradingMistakes`
   does) — the field guide's A5 is about risk planned per trade, not only fills. Решено без Айки — отменяется так:
   add a filter on `Event.OrderAccepted` in `RiskByRegime.of` and adjust its test.
+- LE-319, mistake texts in the mobile app: the `mistakes.*` lines in `clients/mobile/src/i18n/{ru,en}.json` are
+  copy from the field guide table (docs/teaching/field-guide-lessons.md, table B), Aika approved the ideas; the
+  numbers come from the server's `detail`. Choices: money through the screen's formatter passed in (module stays
+  import-free); a `loss` is shown as its size (the server sends the negative realised P&L); B10 minutes are rounded
+  up, at least 1; B7 names the units without an exit (held − covered); a known code whose `detail` lacks a number its
+  sentence needs falls back to `mistakes.OTHER` like an unknown code, instead of showing a raw `{{placeholder}}`;
+  B2 says «дн.» / "d" to avoid plural families. Not taken: wording on the screen side, raw detail text. Решено без
+  Айки — отменяется так: edit the keys under `mistakes` in both json files (the test only checks placeholders match).
 
 - LE-312: `Evidence.MIN_CASES` = 20. The Java code had no such number; the 20 lives only in the game3d chronicler
   (`traded.size() < 20` → CHR_FEW_TRADES), which a backend module cannot import, so it is repeated here with a pointer
@@ -1269,6 +1286,26 @@ Build and CI
   Edges: `run` ≤ 0 → 10000 (always met), `run` > `flips` → 0. `longest_run` counts results below zero; a zero breaks
   the run. «решено без Айки — отменяется так: lower `Lessons.STREAK_MAX_FLIPS` to 49 and drop the 60-flip asserts in
   `test_lessons_streaks.gd`.»
+- AUTO-20261210-11: what of a name's bracket the assistant's glossary keys (`CatalogueGlossary`) — the bracket's
+  whole text («FOMO», «ex-dividend», «ИПН 10%» → «ипн 10»), and when that text is a capital-letter abbreviation with
+  numbers, the abbreviation alone («ИПН»). Skipped: a bracket of only numbers and percentages («10%»), and a plain word
+  left after dropping a number («правило 1%» is keyed «правило 1», never «правило» — too general). Bracket keys go in
+  after every name, with `putIfAbsent`, so no name loses its key. «решено без Айки — отменяется так: drop the second
+  loop in the `CatalogueGlossary` constructor and `bracketKeys`.»
+
+- LE-316: lore names of the six evidence labels are drafts from the world bible's sea vocabulary (as LE-315): Проложенный
+  курс / a Charted course (tested, works), Мёртвый штиль / Dead calm (tested, no edge), Непромеренный фарватер / an
+  Unsounded channel (candidate), Вилка глубин / a Depth bracket (range only), Из лоции / From the pilot book
+  (reference), Морской устав / Ship's articles (discipline rule). Definitions name the case count from
+  `Evidence.MIN_CASES` (20) for the tested labels and "fewer than 20" for a candidate. Not taken: lore names that reuse
+  existing glossary words (Якорь, Попутный парус), which `CatalogueGlossary` would shadow. Решено без Айки —
+  отменяется так: replace the `lore` line of each `evidence-*` entry in `docs/lore/glossary.yaml`.
+- AUTO-20261210-4: the B6 fix the task asks for (judge a buy order against the holding as it stood before it) had
+  already landed on main the same day (63af2565, «Averaging down (B6) is a new order» below), so `TradingMistakes.java`
+  is not changed again (one rule, one place); the task adds only `TradingMistakesOneOrderTest` — one MARKET order of
+  several fills with a fee at equal or rising prices gives no B6 (the equal-price case fails on the code before
+  e818a093 with the reported `avgCost=10018`), a second order below cost gives exactly one. Решено без Айки —
+  отменяется так: delete the test file.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
