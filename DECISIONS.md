@@ -1300,6 +1300,13 @@ Build and CI
   several fills with a fee at equal or rising prices gives no B6 (the equal-price case fails on the code before
   e818a093 with the reported `avgCost=10018`), a second order below cost gives exactly one. Решено без Айки —
   отменяется так: delete the test file.
+- LE-209: `AfterLoss.goal` (game3d) — a losing day is `SessionFacts.pnl < 0` (closed and marked voyages after fees);
+  a flat day and a day without trades are not losing. A ctx without `island` counts as Spark Harbour (`"harbour"`,
+  the id in `ports.gd`), so the place is the packet boat ("ferry"); on any other island it is the ship. The goal is
+  not wired into `Goals.next` or the HUD yet (the task asks only for the pure function). Copy draft:
+  `GOAL_REST_ON_AMBER` ru/en as in the task; it names the packet boat even when the place is the ship (copy for
+  other islands is left for a later task). Решено без Айки — отменяется так: edit `after_loss.gd` and the
+  `GOAL_REST_ON_AMBER` row of `game3d/i18n/strings.csv`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
