@@ -8758,3 +8758,44 @@ In `CatalogueGlossary`, also key each name by the text inside its brackets, usin
 Why: `backend/application/.jqwik-database` — jqwik rewrites this file after any failing property run (4 → 602 bytes seen), so a red local run leaves a dirty tracked file and stored failing seeds can be committed by accident and replayed on others' runs; found by LE-317, reviewer, 2026-12-10
 
 Add `.jqwik-database` to `.gitignore` and `git rm --cached` both tracked copies. (Alternatively set `database = ` off in a `junit-platform.properties` for jqwik.) No test changes.
+
+### AUTO-20261211-1 — Name the "cargo without an Anchor" rule once in game3d
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/game_flow.gd`, `game3d/scripts/core/goals.gd`, `game3d/scripts/core/after_loss.gd`, `game3d/tests/unit/test_game_flow.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; `holding and not anchored` appears in one function only
+- source: issue#428#1
+- added: 2026-12-11
+
+Why: `game3d/scripts/core/game_flow.gd:47`, `goals.gd:27`, `after_loss.gd:23` — the same exposure check is written three times; changing the rule in one place makes the goals and the SAILING guard disagree. Found by LE-209, reviewer, 2026-12-11.
+
+Add one static helper (e.g. `GameFlow.exposed(ctx) -> bool`) with a test, and make `refusal`, `Goals.next` and `AfterLoss.goal` call it. No behaviour change: existing tests stay as they are.
+
+### AUTO-20261211-2 — Mara's suggested Anchor equals the entry for prices under 50 minor units
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/voyage_plan.gd`, `game3d/tests/unit/test_voyage_plan.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; for every entry ≥ 2 and atr ≥ 0, `VoyagePlan.suggest_stop(entry, atr) < entry`
+- source: issue#431#1
+- added: 2026-12-11
+- priority: bug
+
+Why: `VoyagePlan.suggest_stop(entry, 0)` returns `maxi(1, entry - entry / 50)`. For entry 2…49, `entry / 50` is 0, so the suggested Anchor equals the entry and `check()` refuses it with `MARA_ANCHOR_ABOVE`: Mara refuses her own suggestion (`plan_panel.gd:85`, `PlanGoals.fix`). Found by the LE-206 deep review, 2026-12-11.
+
+Subtract at least 1 (e.g. `entry - maxi(1, entry / 50)`), keeping the floor at 1; add a test over small entries.
+
+### AUTO-20261211-3 — Add the ru/en hint texts for Mara's plan goals
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; `GOAL_PLACE_ANCHOR`, `GOAL_ANCHOR_BELOW_ENTRY`, `GOAL_CHOOSE_SIZE`, `GOAL_SMALLER_SIZE`, `GOAL_RECOVER` have ru and en rows
+- source: docs/backlog/tech-debt/2026-12-11-LE-206-1.md#1
+- added: 2026-12-11
+
+Why: `game3d/scripts/core/plan_goals.gd` — `PlanGoals.for_check` returns `hint_key: "GOAL_" + id` for five new ids that have no translation yet, so a UI showing them would print the raw key; found by LE-206, executor, 2026-12-11
+
+Add one ru and one en line per key in `game3d/i18n/strings.csv`, in Mara's voice, short (what to change in the plan;
+RECOVER: take the packet boat to Amber Cliff to rebuild capital). Game copy is a draft: mark it in `DECISIONS.md`.
