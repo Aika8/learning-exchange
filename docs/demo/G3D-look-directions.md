@@ -22,6 +22,9 @@ no new font, no new asset: everything is in the repo or already in `game3d/asset
 Each board: sheet 03 (Mara) and sheet 01 (the captain) on the left and right, the game at **play distance** (the
 captain's own camera: arm 9 m, pitch −0.32, fov 60), **close** from the side, and **Mara's face**.
 
+The real game for scale (taken through the Godot MCP, the captain next to Mara on the wharf, 640×360 corner window):
+![live](g3d-look-directions/live-game-wharf.jpg)
+
 ### Now — bodies built in code (ADR-0024)
 
 ![now](g3d-look-directions/people-now.jpg)
