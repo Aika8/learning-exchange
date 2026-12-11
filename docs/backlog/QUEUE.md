@@ -8758,3 +8758,16 @@ In `CatalogueGlossary`, also key each name by the text inside its brackets, usin
 Why: `backend/application/.jqwik-database` — jqwik rewrites this file after any failing property run (4 → 602 bytes seen), so a red local run leaves a dirty tracked file and stored failing seeds can be committed by accident and replayed on others' runs; found by LE-317, reviewer, 2026-12-10
 
 Add `.jqwik-database` to `.gitignore` and `git rm --cached` both tracked copies. (Alternatively set `database = ` off in a `junit-platform.properties` for jqwik.) No test changes.
+
+### AUTO-20261211-1 — Name the "cargo without an Anchor" rule once in game3d
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/game_flow.gd`, `game3d/scripts/core/goals.gd`, `game3d/scripts/core/after_loss.gd`, `game3d/tests/unit/test_game_flow.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; `holding and not anchored` appears in one function only
+- source: issue#428#1
+- added: 2026-12-11
+
+Why: `game3d/scripts/core/game_flow.gd:47`, `goals.gd:27`, `after_loss.gd:23` — the same exposure check is written three times; changing the rule in one place makes the goals and the SAILING guard disagree. Found by LE-209, reviewer, 2026-12-11.
+
+Add one static helper (e.g. `GameFlow.exposed(ctx) -> bool`) with a test, and make `refusal`, `Goals.next` and `AfterLoss.goal` call it. No behaviour change: existing tests stay as they are.
