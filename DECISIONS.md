@@ -1294,6 +1294,13 @@ Build and CI
   several fills with a fee at equal or rising prices gives no B6 (the equal-price case fails on the code before
   e818a093 with the reported `avgCost=10018`), a second order below cost gives exactly one. Решено без Айки —
   отменяется так: delete the test file.
+- LE-208: two questions the task left open in `ProblemGoals`. (1) `UNAUTHORIZED` — chosen: not player-fixable,
+  because "start again from the main menu" has no spot in `harbour.gd` `HARBOUR_SPOTS` (the main menu is a scene,
+  not a place to walk to) and the task says to list it then. (2) `LEVERAGE_NOT_ALLOWED`, `UNKNOWN_POSITION`,
+  `UNKNOWN_DEPOSIT` are in the contract but not named in the task — chosen: "everything else", so not fixable.
+  Goal ids `SMALLER_ORDER`, `LIMIT_ON_LADDER`, `CHECK_OPEN_ORDERS` and their ru/en texts are drafts. Not taken: a menu
+  spot in the harbour (changes how `game3d` looks). Nothing shows these goals yet; the hall still shows `ERR_<CODE>`.
+  «решено без Айки — отменяется так: move a code from `NOT_PLAYER_FIXABLE` into `ProblemGoals.for_code`».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
