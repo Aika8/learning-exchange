@@ -1344,6 +1344,16 @@ Build and CI
   Goal ids `SMALLER_ORDER`, `LIMIT_ON_LADDER`, `CHECK_OPEN_ORDERS` and their ru/en texts are drafts. Not taken: a menu
   spot in the harbour (changes how `game3d` looks). Nothing shows these goals yet; the hall still shows `ERR_<CODE>`.
   «решено без Айки — отменяется так: move a code from `NOT_PLAYER_FIXABLE` into `ProblemGoals.for_code`».
+- LE-204: `IslandGoals.anywhere` (`game3d/scripts/core/island_goals.gd`) joins `Goals.next` and the island chains.
+  (1) The known gap, a question for Aika: cargo without an Anchor away from Spark Harbour — sailing is refused and
+  the island has no Exchange hall of the slice, yet the goal is SET_ANCHOR on "harbour" (only when cushion and plan
+  are done; otherwise `Goals.next` names provisions or the plan first). Options for Aika: let the Anchor be set from
+  the ship anywhere, or allow sailing home with exposed cargo. (2) Which island a `Goals.next` goal carries — chosen:
+  "harbour" (its places are Spark Harbour spots), except the "ship", which every island has, so the current island;
+  with exposed cargo always "harbour", as the task says. Not taken: the current island for every goal (its place
+  would not exist there). (3) Every result carries `to` ("" unless it sails). Copy draft: `GOAL_SAIL_HOME` ru/en.
+  Nothing calls `anywhere` yet (the HUD still uses `Goals.next`). «решено без Айки — отменяется так: edit
+  `IslandGoals.anywhere` / `_with_island` and the `GOAL_SAIL_HOME` row of `game3d/i18n/strings.csv`».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
