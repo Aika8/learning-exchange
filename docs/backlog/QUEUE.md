@@ -8771,3 +8771,17 @@ Add `.jqwik-database` to `.gitignore` and `git rm --cached` both tracked copies.
 Why: `game3d/scripts/core/game_flow.gd:47`, `goals.gd:27`, `after_loss.gd:23` — the same exposure check is written three times; changing the rule in one place makes the goals and the SAILING guard disagree. Found by LE-209, reviewer, 2026-12-11.
 
 Add one static helper (e.g. `GameFlow.exposed(ctx) -> bool`) with a test, and make `refusal`, `Goals.next` and `AfterLoss.goal` call it. No behaviour change: existing tests stay as they are.
+
+### AUTO-20261211-2 — Mara's suggested Anchor equals the entry for prices under 50 minor units
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/voyage_plan.gd`, `game3d/tests/unit/test_voyage_plan.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; for every entry ≥ 2 and atr ≥ 0, `VoyagePlan.suggest_stop(entry, atr) < entry`
+- source: issue#431#1
+- added: 2026-12-11
+- priority: bug
+
+Why: `VoyagePlan.suggest_stop(entry, 0)` returns `maxi(1, entry - entry / 50)`. For entry 2…49, `entry / 50` is 0, so the suggested Anchor equals the entry and `check()` refuses it with `MARA_ANCHOR_ABOVE`: Mara refuses her own suggestion (`plan_panel.gd:85`, `PlanGoals.fix`). Found by the LE-206 deep review, 2026-12-11.
+
+Subtract at least 1 (e.g. `entry - maxi(1, entry / 50)`), keeping the floor at 1; add a test over small entries.
