@@ -200,6 +200,11 @@ func _next_card() -> void:
 	_current = _queue.pop_front()
 	_render_card()
 	_card.visible = true
+	# The card says «Enter» closes it. A button the player clicked a moment ago still has the keyboard focus, and a
+	# focused button takes Enter too: the order ticket's «Отправить заявку» sent the order again (the playtest of
+	# PR #388 bought 17 more SILK). While a card is up, no button of the scene holds the keys.
+	if is_inside_tree():
+		get_viewport().gui_release_focus()
 	modal_changed.emit(true)
 
 

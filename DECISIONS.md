@@ -1480,3 +1480,13 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   ru/en). One speaker's next balloon goes under the last one and grows wider, within the room beside the face,
   rather than being pushed up over it (`ComicFrame`, all talks checked: none touched before or after). A question and
   its answer on opposite sides still interlock at their inner edges, as designed ("the answer hangs lower").
+
+## 2026-12-11 — G3D a lesson card takes the keys: Enter closed it and sent the order again
+- The CI playtest of PR #388 failed once (11 SILK filled, the exchange held 28 more) and passed on a rerun. Not a
+  flaky check: the lesson card says «Enter» closes it, and «Отправить заявку», clicked a moment before, still had the
+  keyboard focus, so the same Enter sent the order again. On a fresh local market the second order found no sellers
+  and was refused quietly; in CI the bots had refilled the book and it bought 17 more.
+- `GameHud` now releases the GUI focus when it shows a card: while a card is up no button of the scene holds the
+  keys. Without a card a focused button still answers Enter as before. Test: `test_lesson_card_enter.gd`.
+- The playtest checks it without depending on the market: after the cards close, the order ticket still shows the
+  first order's answer, and the exchange's `/orders` has exactly one new order whose fills equal the SILK gained.
