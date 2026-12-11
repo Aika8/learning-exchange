@@ -202,13 +202,14 @@ static func _bps_of_power_of_two(part: int, n: int) -> int:
 	return bps
 
 
-## The longest run of losses (results below zero) in a list of signed results, in order. A zero breaks the run: it
-## is not a loss.
+## The longest run of losses (results below zero) in a list of signed results, in order. An int or a float below zero
+## is a loss (a fractional -0.5 counts). A zero breaks the run: it is not a loss; so does a non-number (null, a string).
 static func longest_run(results: Array) -> int:
 	var best := 0
 	var cur := 0
 	for r in results:
-		if int(r) < 0:
+		var n := typeof(r) == TYPE_INT or typeof(r) == TYPE_FLOAT
+		if n and r < 0:
 			cur += 1
 			best = maxi(best, cur)
 		else:
