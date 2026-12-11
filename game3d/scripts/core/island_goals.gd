@@ -1,0 +1,50 @@
+## The one next thing to do on an island after day 1, where Goals (goals.gd) only says EXPLORE: each island has a
+## chain of spots to visit in order, and when the chain is done the goal is to sail on to an island not yet seen.
+## Pure, like Goals: the chain is read from `ctx`, never stored, so it cannot break the way a script could
+## (intent/04-guide-the-player.md, "after the first day, goals widen into choices").
+## A goal is {id, hint_key, island, place, action, to}: `place` is a spot of that island (harbour.gd *_spots()),
+## `action` the GameFlow.State the goal leads to or Goals.NONE, `to` the island to sail to ("" when none).
+class_name IslandGoals
+extends RefCounted
+
+## Island id (Ports.ORDER) → its spots in the order the captain should visit them. A draft order (DECISIONS.md).
+const CHAINS := {
+	"harbour": ["debt", "garden", "fog", "olva"],
+	"silk": ["post"],
+	"amber": ["change", "bank", "bakery", "cafe", "books", "lighthouse"],
+	"shorts": ["exchange"],
+	"crypto": ["bot_info", "bot_trader", "bot_miner"],
+	"index": ["exchange", "stall"],
+	"race": ["tower", "pit"],
+	"pyramid": ["booth", "stairs"],
+}
+
+const SAIL_ON := "SAIL_ON"
+
+
+## ctx.done: "<island>/<spot>" → true for the spots already visited; ctx.visits: island → landings (like Game.visits).
+## The island the captain stands on counts as visited even when ctx.visits has no landing for it yet.
+static func next(island: String, ctx: Dictionary) -> Dictionary:
+	var visits: Dictionary = ctx.get("visits", {})
+	if not CHAINS.has(island):
+		push_error("IslandGoals.next: unknown island %s" % island)
+		return _goal(SAIL_ON, island, "ship", GameFlow.State.SAILING, "harbour")
+	var done: Dictionary = ctx.get("done", {})
+	for spot: String in CHAINS[island]:
+		if not done.get(island + "/" + spot, false):
+			return _goal("ISLE_%s_%s" % [island.to_upper(), spot.to_upper()], island, spot, Goals.NONE, "")
+	return _goal(SAIL_ON, island, "ship", GameFlow.State.SAILING, _unvisited_after(island, visits))
+
+
+## The first island after `island` in Ports.ORDER (wrapping) with no landings, or "" when every other one was visited.
+static func _unvisited_after(island: String, visits: Dictionary) -> String:
+	var at := Ports.ORDER.find(island)
+	for i in range(1, Ports.ORDER.size()):
+		var id: String = Ports.ORDER[(at + i) % Ports.ORDER.size()]
+		if int(visits.get(id, 0)) <= 0:
+			return id
+	return ""
+
+
+static func _goal(id: String, island: String, place: String, action: int, to: String) -> Dictionary:
+	return {"id": id, "hint_key": "GOAL_" + id, "island": island, "place": place, "action": action, "to": to}
