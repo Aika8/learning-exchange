@@ -1309,6 +1309,14 @@ Build and CI
   `Evidence.MIN_CASES` (20) for the tested labels and "fewer than 20" for a candidate. Not taken: lore names that reuse
   existing glossary words (Якорь, Попутный парус), which `CatalogueGlossary` would shadow. Решено без Айки —
   отменяется так: replace the `lore` line of each `evidence-*` entry in `docs/lore/glossary.yaml`.
+- LE-206: `PlanGoals` (Mara's refusals → goals) — chosen: every goal has `action = Goals.NONE`, because plan fixes
+  are done at Mara's table inside the PLAN state and RECOVER sends the player to the ferry with no state change (the
+  same as `Goals.for_refusal("FLOW_NO_SAME")`); not taken: `GameFlow.State.PLAN` (the player is already there). An
+  unknown key gives `{}` from `for_check` (with `push_error`) and an unchanged copy from `fix`. The grid test skips a
+  key whose fixed plan has `max_qty() < 1` (e.g. a size fix while the Anchor is still missing or above the entry —
+  each refusal is fixed separately, Anchor first) and prints how many it skipped. The `GOAL_<id>` hint texts are not
+  in `game3d/i18n/strings.csv` yet (outside the task's paths; tech-debt `2026-12-11-LE-206-1`). Решено без Айки —
+  отменяется так: change `action` in `PlanGoals.for_check` and the expected dict in `test_plan_goals.gd`.
 - AUTO-20261210-4: the B6 fix the task asks for (judge a buy order against the holding as it stood before it) had
   already landed on main the same day (63af2565, «Averaging down (B6) is a new order» below), so `TradingMistakes.java`
   is not changed again (one rule, one place); the task adds only `TradingMistakesOneOrderTest` — one MARKET order of
