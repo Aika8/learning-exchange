@@ -393,6 +393,7 @@ GOAL_READ_CHRONICLE,Вечером прочти у Летописца разбо
 GOAL_NEW_DAY,Закрой книгу дня у Летописца и начни новый день.,Close the book of the day with the Chronicler and start a new day.
 GOAL_EXPLORE,"Сядь на пакетбот у причала и побывай на острове, где ещё не был.",Take the packet boat by the pier and visit an island you have not seen.
 GOAL_REST_ON_AMBER,Убыток — не повод сразу отыгрываться (торговля из мести). Сядь на пакетбот на Янтарный Утёс: день без торговли.,A loss is no reason to win it back at once (revenge trading). Take the packet boat to Amber Cliff: a day without trading.
+GOAL_SAIL_HOME,"Провизия, план, первая заявка или разбор дня ждут в Гавани Искр — плыви домой на «Попутчике».","Provisions, the plan, the first order or the day's review are waiting in Spark Harbour — sail home on the «Wayfarer»."
 GOAL_NEXT,Что дальше? %s,What next? %s
 GOAL_INSTEAD,→ Что сделать: %s,→ What to do: %s
 GOAL_SMALLER_ORDER,Средств не хватило: поставь заявку поменьше (доступный остаток) в зале Биржи.,Not enough funds: place a smaller order (available balance) in the Exchange hall.
