@@ -291,3 +291,18 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 
 ## 2026-12-11
 - not taken (not a small checkable task): issue#422#1 «`Lessons.longest_run` truncates float results with `int()`»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261211-1 ← issue#428#1 «Name the "cargo without an Anchor" rule once in game3d»
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-12-10-LE-320-1.md#1 «Mobile review: a title and a "no mistakes" line for the mistakes card»: kind 'feature' is not bug, debt or proposal
+- accepted: AUTO-20261211-2 ← issue#431#1 «Mara's suggested Anchor equals the entry for prices under 50 minor units»
+- accepted: AUTO-20261211-3 ← docs/backlog/tech-debt/2026-12-11-LE-206-1.md#1 «Add the ru/en hint texts for Mara's plan goals»
+- accepted: AUTO-20261211-4 ← docs/backlog/proposals/2026-12-11-analyst.md#1 «Lesson maths: `longest_run` counts a fractional loss and skips a non-number instead of crashing»
+- accepted: AUTO-20261211-5 ← docs/backlog/proposals/2026-12-11-analyst.md#2 «Session review: pin that every mistake except B6/B7 carries the placing time of one of the review's orders»
+- accepted: AUTO-20261211-6 ← docs/backlog/proposals/2026-12-11-analyst.md#3 «Game goals: Mara's plan goals have ru/en texts and places that exist (intent 04, invariant 4)»
+- accepted: AUTO-20261211-7 ← docs/backlog/proposals/2026-12-11-analyst.md#4 «Mobile review: the mistakes card has a title and says when there were none»
+- accepted: AUTO-20261211-8 ← docs/backlog/proposals/2026-12-11-analyst.md#5 «Assistant glossary: no abbreviation in brackets names two different terms»
+- accepted: AUTO-20261211-9 ← docs/backlog/proposals/2026-12-11-user.md#1 «Web order form: the price buttons say whose price they are — buyers' (bid) and sellers' (ask)»
+- accepted: AUTO-20261211-10 ← docs/backlog/proposals/2026-12-11-user.md#2 «Game: the exchange-refusal goals put the app's word in the brackets — «активные заявки», «свободные деньги»»
+- accepted: AUTO-20261211-11 ← docs/backlog/proposals/2026-12-11-user.md#3 «Mobile: «Спросить» and «Помощник» each say what they are for and point to the other; «модель» and «ЦБ» spelled out»
+- accepted: AUTO-20261211-12 ← docs/backlog/proposals/2026-12-11-user.md#4 «Web journal: the missing risk points at «Размер позиции» above, not at a «помощник» next to the Assistant panel»
+- accepted: AUTO-20261211-13 ← docs/backlog/proposals/2026-12-11-user.md#5 «Amber Cliff: the bond man says what a coupon is, the bookseller's line is not a tautology, the café's «счёт» is the bill»
+- accepted: AUTO-20261211-14 ← docs/backlog/proposals/2026-12-11-user.md#6 «Mobile home: the brokerage account says «ценные бумаги», not the slang «бумаги»»
