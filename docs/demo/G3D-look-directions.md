@@ -7,7 +7,8 @@ without choosing: [ADR-0046](../adr/0046-game3d-how-people-are-drawn.md) (people
 **Which Mara.** The mock-ups of the people use **sheet 03** (older Mara, grey hair, wide hat): it is the only Mara
 drawn full length from the front, side and back. The comic pages use **sheet 08** (younger Mara with a headband):
 the portraits of every talk. That the two sheets disagree is already an open question (`docs/design/README.md`);
-direction B of the people makes it unavoidable — the world would show sheet 03 and the comic sheet 08.
+direction B of the people makes it unavoidable — the world would show sheet 03 and the comic sheet 08. (The split already shows on today's pages: panel 1-1 has the in-world Mara with the wide hat
+next to sheet 08's headband portraits.)
 
 How the pictures were made: `godot --path game3d --resolution 1280x720 -- --mockup=<dir> --part=people|comic`
 (`game3d/tools/mockups/look_mockup.gd`, a tool run like `--comic`; the camera of a panel is ComicRender's own), the
@@ -29,8 +30,10 @@ The real game for scale (taken through the Godot MCP, the captain next to Mara o
 
 ![now](g3d-look-directions/people-now.jpg)
 
-Faceted shapes skinned to a small skeleton, a long nose for a face, no eyes or mouth. Hats, coats, sashes follow the
-sheet's silhouette; nothing of the drawing's line, texture or face is there.
+Faceted shapes skinned to a small skeleton, a long nose for a face, no eyes or mouth; Mara's red headscarf runs
+across her eyes. The silhouette follows the sheets only roughly: Mara reads as a hip-length jacket over a
+floor-length white panelled skirt (the sheet: one coat to mid-calf over a cream skirt, boots showing), the captain's
+tricorn reads as a flat plate from the side. Nothing of the drawing's line, texture or face is there.
 
 ### A — a rigged, openly licensed body in our costume
 
@@ -38,8 +41,10 @@ sheet's silhouette; nothing of the drawing's line, texture or face is there.
 
 What is shown: the MakeHuman bodies already in `game3d/assets/models/people/` (CC0 exports, ADR-0019; used today
 only by `--pbr`) dressed by our own `Costume` roles, in the ink look. **As it fits today, not refitted**: Mara's
-headscarf sits over her eyes, the cravat is a ball, the hat floats — the garments are placed for the code bodies'
-proportions. Faces painted from the sheets are **not** mocked (MakeHuman's own skin and eyes are shown).
+headscarf sits over her eyes, the cravat is a ball, the skirt and jacket are the code body's (not sheet 03's coat) —
+the garments are placed for the code bodies' proportions. Faces painted from the sheets are **not** mocked:
+MakeHuman's own face is shown, and the "trader" body gives Mara long black hair and a young face (the sheet: grey
+curls, older).
 
 - Cost: refit every garment builder to the MakeHuman proportions; only 4 bodies exist (child, old man, sailor,
   trader) — more builds (stocky, tall, old woman, the Edge-Chronicles exaggeration of ADR-0024) need the MakeHuman
@@ -58,7 +63,9 @@ proportions. Faces painted from the sheets are **not** mocked (MakeHuman's own s
 What is shown: the sheet's own front, side and back drawings, cut out of their paper (flood fill from the crop's
 edge, the biggest piece kept), on a card that turns to the camera about its vertical axis; which drawing is shown
 follows where the camera stands (the captain seen from behind at play distance shows the sheet's back view); a soft
-round contact shadow. The island's ink pass draws over them as over everything else. **Not mocked**: walking. A
+round contact shadow. Defect of the quick cut: at play distance a little left-over paper shows between Mara's boots
+(the flood fill does not reach paper enclosed by the figure; a hand mask or `data/cutouts.json`-style corrections
+fix it). The island's ink pass draws over them as over everything else. **Not mocked**: walking. A
 Skeleton2D puppet needs each drawing cut into limbs and coat tails by hand; a cheaper first step is a paper-theatre
 walk (the card bobs and sways, no moving limbs).
 
@@ -84,8 +91,9 @@ walk (the card bobs and sways, no moving limbs).
 The task's C was "keep the code-built bodies but much better: proper proportions, painted faces, smoother meshes".
 Tried as the strongest form of it: the code body keeps its shape, and its surfaces are **painted with the sheet's
 own drawings**, projected along the body's axes (front drawing on the front, back on the back, side on the sides),
-the face included. First try, no hand tuning: the drawings land a little off the code shapes (Mara's hat and face,
-the captain's coat), where three drawings meet the paint smears, and the code nose still sticks out.
+the face included. First try, no hand tuning, and it shows: the drawings land off the code shapes — Mara's face is an
+unreadable collage at close range, sashes break into red fragments, coats read grey rather than navy, the captain's
+hat stays a flat plate — the paint smears where drawings meet, and the code nose still sticks out.
 
 - Cost: per role a turnaround sheet (as B) **and** the body rebuilt to the drawing's silhouette so the paint lands
   on the right parts; the projection shader (one, shared); the nose and faceted head replaced by a smooth head.
@@ -119,8 +127,9 @@ light come from the sheet, the place's from the 3D scene — the cut edge is whe
 ![lit 2](g3d-look-directions/comic-lit-2.jpg)
 
 The portrait is multiplied by the island's key light (a little of the place's mean colour mixed in), the side away
-from the light a step darker, a thin rim of light on the edge that faces the light, and its blurred silhouette as a
-shadow on the place behind, away from the light. Tried and dropped: putting the portrait **under** the comic filter
+from the light a step darker, a thin rim of light on the edge meant to face the light, and its blurred silhouette as a
+shadow on the place behind. The effect is subtle at page size, and the independent check could not confirm on 2-3
+that the rim and the shadow fall on opposite sides (not verified panel by panel). Tried and dropped: putting the portrait **under** the comic filter
 (the filter re-posterises the drawing and doubles its line — the faces got crude).
 
 - Cost: about 40 lines in `ComicRender._panel` (the mock-up's `GRADE` and `SILHOUETTE` shaders), then
@@ -134,7 +143,8 @@ shadow on the place behind, away from the light. Tried and dropped: putting the 
 ![drawn 2](g3d-look-directions/comic-drawn-2.jpg)
 
 The same comic post-effect pushed hard: three tone steps, a heavier line, more halftone and hatching, more of the
-lights turned to paper, no lens blur. The 3D shading and the soft focus go; the place reads as flat colour with an
+lights turned to paper, no lens blur (the hatching is too fine to see at page size). A dark band across the top of
+the wide panel is the sky posterised into steps. The 3D shading and the soft focus go; the place reads as flat colour with an
 ink line. The portraits as now.
 
 - Cost: new values in `ComicShot.POST` per technique, the depth-of-field switched off, a re-render. Effort: small —
@@ -156,11 +166,12 @@ English: [page 1](g3d-look-directions/comic-layout-en-1.jpg), [page 2](g3d-look-
 
 What changes against "now": an **establishing band** across the top, then medium and close (page 1), and a tall
 low-angle panel against two stacked ones (page 2); **slanted gutters** and frames of several sizes; panels rendered
-for their own shape (the mock-up renders each at its frame's size); **tails that point at the mouth and stop above
-the head**; **lettering in capitals** (the current OFL font, Comic Relief, in caps with a little spacing — no new font),
+for their own shape (the mock-up renders each at its frame's size); **tails that point at the mouth and stop short of the head** (above it on 1-3 and 2-3, beside it on 1-2 and
+2-2); **lettering in capitals** (the current OFL font, Comic Relief, in caps with a little spacing — no new font),
 glossary terms in red; a **narrator caption** in the corner instead of a separate box; **linked balloons** for one
 speaker's long line; **the first speaker stands left** (panel 1-3 is mirrored so the captain, who speaks first, is
-on the left and the balloons read left to right). The name plates are gone (a caption can name the speaker the
+on the left and the balloons read left to right). Defects: on 2-3 the linked balloon touches the top of the captain's
+hat; the wide band has the posterised dark sky of direction 2. The name plates are gone (a caption can name the speaker the
 first time).
 
 - Cost: page templates as data (`talks.json` or a new `data/pages.json`): panel polygons per template, the renderer
