@@ -380,3 +380,6 @@ GOAL_NEW_DAY,Закрой книгу дня у Летописца и начни 
 GOAL_EXPLORE,"Сядь на пакетбот у причала и побывай на острове, где ещё не был.",Take the packet boat by the pier and visit an island you have not seen.
 GOAL_NEXT,Что дальше? %s,What next? %s
 GOAL_INSTEAD,→ Что сделать: %s,→ What to do: %s
+GOAL_SMALLER_ORDER,Средств не хватило: поставь заявку поменьше (доступный остаток) в зале Биржи.,Not enough funds: place a smaller order (available balance) in the Exchange hall.
+GOAL_LIMIT_ON_LADDER,"Встречных заявок нет: поставь заявку с ценой, которая ждёт на Лестнице (лимитная заявка), а не по рынку (рыночная заявка).","Nothing on the other side: place an order with a price that waits on the Ladder (limit order), not at the market (market order)."
+GOAL_CHECK_OPEN_ORDERS,Этой заявки уже нет: посмотри ещё раз свои открытые заявки (активные ордера) в зале Биржи.,That order is gone: look at your open orders (active orders) in the Exchange hall again.
