@@ -144,3 +144,73 @@ static func needed_to_recover_bps(loss_bps: int) -> int:
 		return -1
 	@warning_ignore("integer_division")
 	return loss_bps * 10000 / (10000 - loss_bps)
+
+
+# --- Streaks happen to coins (field guide A13) ------------------------------------------------------------------
+
+## The most flips `streak_chance_bps` takes: 2^60 sequences still fit in a 64-bit int.
+const STREAK_MAX_FLIPS := 60
+
+
+## The chance, in basis points rounded down, that `flips` fair coin tosses hold at least `run` losses in a row.
+## The lesson: a run of losses is ordinary noise — 20 fair tosses hold four losses in a row about half the time
+## (4780 bps), with no skill or fault behind it. Exact integer sums, no floats: dynamic programming over "how long is
+## the current losing run" counts the sequences that never reach `run`; the rest of the 2^flips sequences do.
+## `run` ≤ 0 is always met (10000); `run` > `flips` never is (0).
+static func streak_chance_bps(flips: int, run: int) -> int:
+	assert(flips >= 0 and flips <= STREAK_MAX_FLIPS, "flips must be 0..%d" % STREAK_MAX_FLIPS)
+	if run <= 0:
+		return 10000
+	if run > flips:
+		return 0
+	# counts[k] = sequences so far that end in exactly k losses and never had `run` in a row.
+	var counts: Array[int] = []
+	counts.resize(run)
+	counts.fill(0)
+	counts[0] = 1
+	for i in flips:
+		var total := 0
+		for c in counts:
+			total += c
+		for k in range(run - 1, 0, -1):
+			counts[k] = counts[k - 1]  # a loss lengthens the run
+		counts[0] = total  # a win ends it
+	var clean := 0
+	for c in counts:
+		clean += c
+	return _bps_of_power_of_two((1 << flips) - clean, flips)
+
+
+## floor(part × 10000 / 2^n) for 0 ≤ part ≤ 2^n ≤ 2^60 without overflow: part × 10000 would pass 2^63 above 49 flips,
+## so the four decimal digits come one at a time, ×10 written as ×5 over half the denominator (part < denominator,
+## so part × 5 < 5 × 2^60 < 2^63).
+static func _bps_of_power_of_two(part: int, n: int) -> int:
+	var den := 1 << n
+	if part >= den:
+		return 10000
+	var bps := 0
+	for i in 4:
+		var t := part * 10
+		if den % 2 == 0:
+			@warning_ignore("integer_division")
+			den = den / 2
+			t = part * 5
+		@warning_ignore("integer_division")
+		var digit := t / den
+		part = t - digit * den
+		bps = bps * 10 + digit
+	return bps
+
+
+## The longest run of losses (results below zero) in a list of signed results, in order. A zero breaks the run: it
+## is not a loss.
+static func longest_run(results: Array) -> int:
+	var best := 0
+	var cur := 0
+	for r in results:
+		if int(r) < 0:
+			cur += 1
+			best = maxi(best, cur)
+		else:
+			cur = 0
+	return best
