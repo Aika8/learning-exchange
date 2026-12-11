@@ -392,6 +392,7 @@ GOAL_SAIL_OR_STAY,Реши у штурвала «Попутчика»: выйт�
 GOAL_READ_CHRONICLE,Вечером прочти у Летописца разбор дня (отчёт о сделках).,In the evening read the Chronicler's review of the day (trade report).
 GOAL_NEW_DAY,Закрой книгу дня у Летописца и начни новый день.,Close the book of the day with the Chronicler and start a new day.
 GOAL_EXPLORE,"Сядь на пакетбот у причала и побывай на острове, где ещё не был.",Take the packet boat by the pier and visit an island you have not seen.
+GOAL_REST_ON_AMBER,Убыток — не повод сразу отыгрываться (торговля из мести). Сядь на пакетбот на Янтарный Утёс: день без торговли.,A loss is no reason to win it back at once (revenge trading). Take the packet boat to Amber Cliff: a day without trading.
 GOAL_NEXT,Что дальше? %s,What next? %s
 GOAL_INSTEAD,→ Что сделать: %s,→ What to do: %s
 GOAL_SMALLER_ORDER,Средств не хватило: поставь заявку поменьше (доступный остаток) в зале Биржи.,Not enough funds: place a smaller order (available balance) in the Exchange hall.
