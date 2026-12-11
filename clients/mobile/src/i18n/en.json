@@ -627,5 +627,18 @@
       "trades": "My recent trades"
     },
     "price": "price {{price}}"
+  },
+  "mistakes": {
+    "B1_CHASING_A_MOVE": "Bought after a rise of +{{rise}}% this session: the move was someone else's.",
+    "B2_BEFORE_REPORT": "Bought {{days}} d before the company's report: the report could move the price past the stop.",
+    "B3_NO_REASON": "No reason written, no exit planned.",
+    "B4_WIDE_SPREAD": "Bought with a spread of {{spread}} against the usual {{usual}}: the spread ate part of the target.",
+    "B6_AVERAGING_DOWN": "Added at {{price}} to a holding that cost {{avgCost}}: a small mistake became a big position.",
+    "B7_NO_EXIT_PLAN": "{{uncovered}} of {{held}} units held with no exit decided before the entry.",
+    "B8_SIZE_AFTER_LOSS": "Size rose to {{qty}} from the usual {{usual}} right after a loss of {{loss}}.",
+    "B8_SIZE_AFTER_STREAK": "Size rose to {{qty}} from the usual {{usual}} after {{wins}} wins in a row.",
+    "B9_IN_STORM": "Opened while the market said stay out.",
+    "B10_REVENGE": "A new entry {{minutes}} min after a loss of {{loss}} on the same instrument: trying to win it back.",
+    "OTHER": "A trading mistake from the field guide was found here."
   }
 }

@@ -174,3 +174,73 @@ terms:
     real: { ru: "Ценовой уровень", en: "Price level" }
     lore: { ru: "Ступень", en: "a Rung" }
     definition: { ru: "Одна цена в стакане и все заявки, которые ждут на ней.", en: "One price in the order book and all the orders waiting at it." }
+  # Evidence labels (A14 of docs/teaching/field-guide-lessons.md, application.assistant.Evidence.Label): how sure a
+  # claim is. Ids are Label.glossaryId(); a test fails when a label has no entry here. Lore names are drafts (LE-316).
+  - id: evidence-tested-works
+    real: { ru: "Проверено: работает", en: "Tested: works" }
+    lore: { ru: "Проложенный курс", en: "a Charted course" }
+    definition: { ru: "Проверено на истории не меньше чем на 20 случаях, и результат лучше случайного.", en: "Checked on at least 20 past cases, and the result beats chance." }
+  - id: evidence-tested-no-edge
+    real: { ru: "Проверено: преимущества нет", en: "Tested: no edge" }
+    lore: { ru: "Мёртвый штиль", en: "Dead calm" }
+    definition: { ru: "Проверено не меньше чем на 20 случаях, и результат не лучше случайного.", en: "Checked on at least 20 cases, and the result is no better than chance." }
+  - id: evidence-candidate
+    real: { ru: "Кандидат", en: "Candidate" }
+    lore: { ru: "Непромеренный фарватер", en: "an Unsounded channel" }
+    definition: { ru: "Идея, которую стоит проверить: случаев пока меньше 20, вывода нет.", en: "An idea worth testing: fewer than 20 cases so far, so no conclusion yet." }
+  - id: evidence-range-only
+    real: { ru: "Только диапазон", en: "Range only" }
+    lore: { ru: "Вилка глубин", en: "a Depth bracket" }
+    definition: { ru: "Известны лишь правдоподобные границы значения, а не проверенное число; случаев не считали.", en: "Only plausible bounds are known, not a tested value; no cases were counted." }
+  - id: evidence-reference
+    real: { ru: "Из источника", en: "Reference" }
+    lore: { ru: "Из лоции", en: "From the pilot book" }
+    definition: { ru: "Взято из внешнего источника и здесь не проверялось; своих случаев ноль.", en: "Taken from an outside source and not tested here; zero cases of our own." }
+  - id: evidence-discipline-rule
+    real: { ru: "Правило дисциплины", en: "Discipline rule" }
+    lore: { ru: "Морской устав", en: "Ship's articles" }
+    definition: { ru: "Правило, которому следуют ради порядка, а не потому что доказано; случаи не нужны.", en: "A rule kept for order, not because it is proven; it needs no cases." }
+  - id: breadth
+    real: { ru: "Ширина рынка", en: "Market breadth" }
+    lore: { ru: "Паруса под ветром", en: "Sails in the wind" }
+    definition: { ru: "Доля бумаг рынка, чья цена выше своей длинной средней; говорит, где рынок сейчас, а не куда он пойдёт.", en: "The share of a market's securities above their long average; it tells where the market is, not where it goes." }
+  - id: momentum
+    real: { ru: "Моментум", en: "Momentum" }
+    lore: { ru: "Попутное течение", en: "the Following current" }
+    definition: { ru: "Склонность цены, которая уже росла или падала, какое-то время двигаться в ту же сторону.", en: "The tendency of a price that has been rising or falling to keep moving the same way for a while." }
+  - id: parabolic-rise
+    real: { ru: "Параболический рост", en: "Parabolic rise" }
+    lore: { ru: "Девятый вал", en: "the Ninth wave" }
+    definition: { ru: "Рост, который ускоряется день ото дня; такие взлёты часто кончаются резким падением.", en: "A rise that speeds up day after day; such climbs often end in a sharp fall." }
+  - id: falling-knife
+    real: { ru: "Падающий нож", en: "Falling knife" }
+    lore: { ru: "Падающая мачта", en: "a Falling mast" }
+    definition: { ru: "Бумага в быстром падении, которое ещё не остановилось.", en: "A security in a fast fall that has not stopped yet." }
+  - id: trailing-stop
+    real: { ru: "Трейлинг-стоп", en: "Trailing stop" }
+    lore: { ru: "Плавучий якорь", en: "the Sea anchor" }
+    definition: { ru: "Стоп, который идёт за ценой на заданном расстоянии от пика и закрывает позицию, когда цена откатилась на это расстояние.", en: "A stop that follows the price at a set distance from its peak and closes the position when the price falls back that far." }
+  - id: time-stop
+    real: { ru: "Стоп по времени", en: "Time stop" }
+    lore: { ru: "Срок рейса", en: "Voyage deadline" }
+    definition: { ru: "Выход из позиции, когда истёк заранее заданный срок, каков бы ни был результат.", en: "Leaving a position when a time limit set in advance runs out, whatever the result." }
+  - id: edge
+    real: { ru: "Преимущество (edge)", en: "Edge" }
+    lore: { ru: "Знание фарватера", en: "Knowing the fairway" }
+    definition: { ru: "Положительное матожидание метода, подтверждённое на многих сделках.", en: "A method's positive expectancy, shown over many trades." }
+  - id: t-statistic
+    real: { ru: "t-статистика", en: "t-statistic" }
+    lore: { ru: "Промер глубины", en: "Sounding" }
+    definition: { ru: "Средний результат, делённый на его стандартную ошибку: насколько он отличается от нуля с учётом числа случаев.", en: "The average result divided by its standard error: how far it stands from zero given the number of cases." }
+  - id: fomo
+    real: { ru: "Страх упустить (FOMO)", en: "Fear of missing out (FOMO)" }
+    lore: { ru: "Погоня за ушедшим кораблём", en: "Chasing a sailed ship" }
+    definition: { ru: "Покупка после большого движения из страха остаться в стороне.", en: "Buying after a large move out of fear of being left out." }
+  - id: averaging-down
+    real: { ru: "Усреднение вниз", en: "Averaging down" }
+    lore: { ru: "Догрузка тонущего трюма", en: "Loading a sinking hold" }
+    definition: { ru: "Докупка к позиции, которая уже в убытке.", en: "Adding to a position that is already losing." }
+  - id: revenge-trading
+    real: { ru: "Торговля из мести", en: "Revenge trading" }
+    lore: { ru: "Месть морю", en: "Revenge on the sea" }
+    definition: { ru: "Новая сделка сразу после убытка, сделанная, чтобы отыграть его.", en: "A new trade right after a loss, made to win it back." }

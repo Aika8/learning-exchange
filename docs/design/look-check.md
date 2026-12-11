@@ -36,6 +36,9 @@ when the shots are taken. It is not kept on top: macOS does not draw a covered w
 whose window was not drawn says so ("the window is not drawn … stale") and its pictures must not be used. Never
 touch Aika's own running game or the exchange on 8080.
 
+A cloud session can take the same pictures without a GPU (`make render-cloud`, `game3d/README.md`): use them for
+layout, not as the look's reference, and never compare them with `tests/golden/` (the wrapper refuses `--golden`).
+
 - `make sheet-check ROLE=<role>` or `ISLAND=<id>` (`OUT=/tmp/le-look` by default) writes `<OUT>/<name>.png`: the
   sheet (cropped to the role on sheets of several people) on the left, the game's render on the right — front, side
   and back of a figure on its own island, or three fixed views of an island — both labelled; under them the sheet's
