@@ -284,3 +284,7 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261210-7 ← docs/backlog/proposals/2026-12-10-user.md#4 «Glossary: «Диверсификация» gets an entry (lore name decided without Aika)»
 - accepted: AUTO-20261210-8 ← docs/backlog/proposals/2026-12-10-user.md#5 «Index island: the father says what TER is and what the «quarter» is of; the lady says what she waits for»
 - accepted: AUTO-20261210-9 ← docs/backlog/proposals/2026-12-10-user.md#6 «Web and mobile: «leverage not allowed» says when the instrument has leverage, but not this much»
+- accepted: AUTO-20261210-10 ← issue#402#1 «Stop the advice guard flagging praise of the player's own "investment plan"»
+- accepted: AUTO-20261210-11 ← issue#406#1 «Let the assistant find a term by the abbreviation in its brackets»
+- accepted: AUTO-20261210-12 ← issue#407#1 «Stop tracking jqwik's failure database in git»
+- not taken (not a small checkable task): issue#416#1 «B6 comment and DECISIONS still describe rule-generated orders as judged»: not size S; description empty or longer than ~1500 tokens

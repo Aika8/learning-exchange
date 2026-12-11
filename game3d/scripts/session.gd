@@ -243,6 +243,11 @@ static func active() -> bool:
 	return not arg("demo").is_empty()
 
 
+## An agent's Godot MCP run (`--agent`, tools/agent_game.sh): it keeps its own day log, never the player's.
+static func agent() -> bool:
+	return not arg("agent").is_empty()
+
+
 func shot(node: Node, file: String) -> void:
 	# wait for a drawn frame, but never hang if the OS stops drawing a hidden window
 	var drawn := [false]

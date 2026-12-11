@@ -1,4 +1,4 @@
-.PHONY: otel-up otel-down ps stop playtest test test-backlog test-backend test-web test-mobile check-game3d-data test-game test-game3d game game3d assets dev reset repl web mobile mobile-web gen-api e2e clean comic-panels sheet-check look-golden look-golden-update look-known
+.PHONY: otel-up otel-down ps stop playtest test test-backlog test-backend test-web test-mobile check-game3d-data test-game test-game3d game game3d assets dev reset repl web mobile mobile-web gen-api e2e clean comic-panels sheet-check look-golden look-golden-update look-known render-cloud
 
 # Run every test in the repo: backend (Gradle), both clients (unit tests, i18n keys, type check) and the game.
 # Works in a clean clone: client dependencies are installed with `npm ci` first. Without Godot the game tests are
@@ -66,6 +66,12 @@ comic-panels:
 # Both render: they open a 1280x720 window for about a minute and close it themselves. Keep it uncovered (a covered
 # window on macOS is not drawn: the run warns that its pictures are stale), so they do not run in CI. look-known and
 # the tests need no window.
+# render-cloud: the render flags on Linux without a GPU or a screen (cloud sessions): Xvfb + Mesa lavapipe, packages
+# from scripts/cloud/setup-env.sh. Pictures for layout, never compared with the Mac goldens (game3d/README.md).
+#   make render-cloud ARGS="--views=/tmp/v --only=harbour"   |   ARGS="make sheet-check ROLE=captain"
+render-cloud:
+	game3d/tools/render_cloud.sh $(ARGS)
+
 OUT ?= /tmp/le-look
 sheet-check:
 	@if [ -z "$(ROLE)$(ISLAND)" ]; then echo "usage: make sheet-check ROLE=<role> | ISLAND=<island> [OUT=dir]  (roles and islands: game3d/data/look/sheets.json)"; exit 2; fi

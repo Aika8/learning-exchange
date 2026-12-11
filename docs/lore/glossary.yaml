@@ -200,3 +200,47 @@ terms:
     real: { ru: "Правило дисциплины", en: "Discipline rule" }
     lore: { ru: "Морской устав", en: "Ship's articles" }
     definition: { ru: "Правило, которому следуют ради порядка, а не потому что доказано; случаи не нужны.", en: "A rule kept for order, not because it is proven; it needs no cases." }
+  - id: breadth
+    real: { ru: "Ширина рынка", en: "Market breadth" }
+    lore: { ru: "Паруса под ветром", en: "Sails in the wind" }
+    definition: { ru: "Доля бумаг рынка, чья цена выше своей длинной средней; говорит, где рынок сейчас, а не куда он пойдёт.", en: "The share of a market's securities above their long average; it tells where the market is, not where it goes." }
+  - id: momentum
+    real: { ru: "Моментум", en: "Momentum" }
+    lore: { ru: "Попутное течение", en: "the Following current" }
+    definition: { ru: "Склонность цены, которая уже росла или падала, какое-то время двигаться в ту же сторону.", en: "The tendency of a price that has been rising or falling to keep moving the same way for a while." }
+  - id: parabolic-rise
+    real: { ru: "Параболический рост", en: "Parabolic rise" }
+    lore: { ru: "Девятый вал", en: "the Ninth wave" }
+    definition: { ru: "Рост, который ускоряется день ото дня; такие взлёты часто кончаются резким падением.", en: "A rise that speeds up day after day; such climbs often end in a sharp fall." }
+  - id: falling-knife
+    real: { ru: "Падающий нож", en: "Falling knife" }
+    lore: { ru: "Падающая мачта", en: "a Falling mast" }
+    definition: { ru: "Бумага в быстром падении, которое ещё не остановилось.", en: "A security in a fast fall that has not stopped yet." }
+  - id: trailing-stop
+    real: { ru: "Трейлинг-стоп", en: "Trailing stop" }
+    lore: { ru: "Плавучий якорь", en: "the Sea anchor" }
+    definition: { ru: "Стоп, который идёт за ценой на заданном расстоянии от пика и закрывает позицию, когда цена откатилась на это расстояние.", en: "A stop that follows the price at a set distance from its peak and closes the position when the price falls back that far." }
+  - id: time-stop
+    real: { ru: "Стоп по времени", en: "Time stop" }
+    lore: { ru: "Срок рейса", en: "Voyage deadline" }
+    definition: { ru: "Выход из позиции, когда истёк заранее заданный срок, каков бы ни был результат.", en: "Leaving a position when a time limit set in advance runs out, whatever the result." }
+  - id: edge
+    real: { ru: "Преимущество (edge)", en: "Edge" }
+    lore: { ru: "Знание фарватера", en: "Knowing the fairway" }
+    definition: { ru: "Положительное матожидание метода, подтверждённое на многих сделках.", en: "A method's positive expectancy, shown over many trades." }
+  - id: t-statistic
+    real: { ru: "t-статистика", en: "t-statistic" }
+    lore: { ru: "Промер глубины", en: "Sounding" }
+    definition: { ru: "Средний результат, делённый на его стандартную ошибку: насколько он отличается от нуля с учётом числа случаев.", en: "The average result divided by its standard error: how far it stands from zero given the number of cases." }
+  - id: fomo
+    real: { ru: "Страх упустить (FOMO)", en: "Fear of missing out (FOMO)" }
+    lore: { ru: "Погоня за ушедшим кораблём", en: "Chasing a sailed ship" }
+    definition: { ru: "Покупка после большого движения из страха остаться в стороне.", en: "Buying after a large move out of fear of being left out." }
+  - id: averaging-down
+    real: { ru: "Усреднение вниз", en: "Averaging down" }
+    lore: { ru: "Догрузка тонущего трюма", en: "Loading a sinking hold" }
+    definition: { ru: "Докупка к позиции, которая уже в убытке.", en: "Adding to a position that is already losing." }
+  - id: revenge-trading
+    real: { ru: "Торговля из мести", en: "Revenge trading" }
+    lore: { ru: "Месть морю", en: "Revenge on the sea" }
+    definition: { ru: "Новая сделка сразу после убытка, сделанная, чтобы отыграть его.", en: "A new trade right after a loss, made to win it back." }
