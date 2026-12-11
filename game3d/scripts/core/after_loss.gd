@@ -13,14 +13,14 @@ const AMBER := "amber"
 const HARBOUR := "harbour"
 
 
-## ctx: the guard facts of GameFlow.refusal (holding, anchored) plus `island`, the id of the island the captain is on.
+## ctx: the guard facts of GameFlow.refusal (holding, anchored; read through GameFlow.exposed) plus `island`, the id of the island the captain is on.
 ## Returns {} when there is nothing to do; otherwise {id, hint_key, island, place, action, to}: `place` is the packet
 ## boat ("ferry") in Spark Harbour and the ship elsewhere, `action` GameFlow SAILING, `to` the island to sail to.
 static func goal(f: SessionFacts, ctx: Dictionary) -> Dictionary:
 	if f == null or f.pnl >= 0:
 		return {}
-	# Cargo without an Anchor comes first: GameFlow refuses SAILING, and Goals names SET_ANCHOR.
-	if ctx.get("holding", false) and not ctx.get("anchored", false):
+	# Cargo without an Anchor comes first (GameFlow.exposed): GameFlow refuses SAILING, and Goals names SET_ANCHOR.
+	if GameFlow.exposed(ctx):
 		return {}
 	var island: String = ctx.get("island", HARBOUR)
 	if island == AMBER:
