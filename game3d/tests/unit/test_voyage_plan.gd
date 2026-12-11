@@ -56,3 +56,17 @@ func test_anchor_limit_sits_a_quarter_of_the_distance_lower() -> void:
 func test_round_trip() -> void:
 	var p := VoyagePlan.from_dict(_plan(24900, 24400, 30).to_dict())
 	assert_eq([p.entry, p.stop, p.qty, p.capital], [24900, 24400, 30, 10000000])
+
+
+func test_suggested_stop_is_under_the_entry_for_small_prices() -> void:
+	for entry in range(2, 120):
+		for atr in [0, 1, 3, 1000]:
+			var stop := VoyagePlan.suggest_stop(entry, atr)
+			assert_lt(stop, entry, "stop under entry %d, atr %d" % [entry, atr])
+			assert_gte(stop, 1, "stop never below 1 for entry %d, atr %d" % [entry, atr])
+			var p := _plan(entry, stop, 1)
+			assert_does_not_have(p.check(), "MARA_ANCHOR_ABOVE", "Mara accepts her own Anchor for entry %d, atr %d" % [entry, atr])
+	assert_eq(VoyagePlan.suggest_stop(2, 0), 1)
+	assert_eq(VoyagePlan.suggest_stop(49, 0), 48)
+	assert_eq(VoyagePlan.suggest_stop(50, 0), 49)
+	assert_eq(VoyagePlan.suggest_stop(1, 0), 1, "floor at 1")
