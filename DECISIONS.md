@@ -1280,6 +1280,15 @@ Build and CI
   `new Claim(…)` and `Claim.of(…)` both honour it (the cases count is kept); negative cases throw. Glossary ids are
   `evidence-` + the label name in kebab case. Решено без Айки — отменяется так: change `MIN_CASES`, or move the
   downgrade into `Claim.of` only if an undowngraded claim is ever wanted.
+- LE-320 — the mistakes card on the mobile review screen has no title and no "none found" line: the task asks the
+  card to "say there were none", but its paths leave out `ru.json`/`en.json` and no existing key says it (the i18n test
+  forbids a `t()` key the files lack). Chosen: with no mistakes the card is not rendered (`MistakesCard` returns null);
+  with mistakes it lists one row per code worded by `mistakeText` from the latest case, with `×count · instruments ·
+  time` as a caption (no words, so no new keys). Rows: most frequent first, then most recent, then by code; instruments
+  distinct and sorted. Not taken: reusing `review.empty` ("No orders in this period" — wrong meaning), a hard-coded
+  `defaultValue` (one language only). The missing keys are a follow-up (tech-debt 2026-12-10-LE-320-1). Решено без
+  Айки — отменяется так: add `review.mistakesTitle`/`review.mistakesNone` and render a Title and an empty Caption in
+  `MistakesCard` instead of returning null.
 - LE-323: the task says flips ≤ 60, the review note says int64 overflows above 49 flips if bps × count is multiplied
   first — chosen: keep ≤ 60 and divide before multiplying (the four bps digits one at a time, ×10 as ×5 over half the
   power-of-two denominator), exact floor, tested at 49 and 60. Not taken: capping at 49 (narrower than the task).
