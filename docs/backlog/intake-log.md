@@ -300,3 +300,9 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261211-6 ← docs/backlog/proposals/2026-12-11-analyst.md#3 «Game goals: Mara's plan goals have ru/en texts and places that exist (intent 04, invariant 4)»
 - accepted: AUTO-20261211-7 ← docs/backlog/proposals/2026-12-11-analyst.md#4 «Mobile review: the mistakes card has a title and says when there were none»
 - accepted: AUTO-20261211-8 ← docs/backlog/proposals/2026-12-11-analyst.md#5 «Assistant glossary: no abbreviation in brackets names two different terms»
+- accepted: AUTO-20261211-9 ← docs/backlog/proposals/2026-12-11-user.md#1 «Web order form: the price buttons say whose price they are — buyers' (bid) and sellers' (ask)»
+- accepted: AUTO-20261211-10 ← docs/backlog/proposals/2026-12-11-user.md#2 «Game: the exchange-refusal goals put the app's word in the brackets — «активные заявки», «свободные деньги»»
+- accepted: AUTO-20261211-11 ← docs/backlog/proposals/2026-12-11-user.md#3 «Mobile: «Спросить» and «Помощник» each say what they are for and point to the other; «модель» and «ЦБ» spelled out»
+- accepted: AUTO-20261211-12 ← docs/backlog/proposals/2026-12-11-user.md#4 «Web journal: the missing risk points at «Размер позиции» above, not at a «помощник» next to the Assistant panel»
+- accepted: AUTO-20261211-13 ← docs/backlog/proposals/2026-12-11-user.md#5 «Amber Cliff: the bond man says what a coupon is, the bookseller's line is not a tautology, the café's «счёт» is the bill»
+- accepted: AUTO-20261211-14 ← docs/backlog/proposals/2026-12-11-user.md#6 «Mobile home: the brokerage account says «ценные бумаги», not the slang «бумаги»»
