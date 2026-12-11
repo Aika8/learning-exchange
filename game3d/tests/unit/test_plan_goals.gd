@@ -81,5 +81,28 @@ func test_fix_removes_the_refusal_and_keeps_the_original() -> void:
 					continue
 				fixed += 1
 				assert_false(f.check().has(k), "%s still refused after fix of %s (atr %d)" % [k, before, atr])
+				_assert_fix_value(p, f, atr, k)
 	assert_gt(fixed, 50)
 	gut.p("plan goals: %d fixes checked, %d skipped (fixed plan's max_qty < 1)" % [fixed, skipped])
+
+
+## The value of the fix, not only that the refusal is gone: the Anchor goes where Mara puts it, the size is her largest.
+func _assert_fix_value(p: VoyagePlan, f: VoyagePlan, atr: int, k: String) -> void:
+	match k:
+		"MARA_NO_ANCHOR", "MARA_ANCHOR_ABOVE":
+			assert_eq(f.stop, VoyagePlan.suggest_stop(p.entry, atr), "%s: stop for entry %d, atr %d" % [k, p.entry, atr])
+			assert_eq(f.qty, p.qty, k + ": an Anchor fix keeps the size")
+		"MARA_NO_QTY", "MARA_TOO_MUCH_RISK":
+			assert_eq(f.qty, f.max_qty(), k + ": size is Mara's largest")
+			assert_eq(f.stop, p.stop, k + ": a size fix keeps the Anchor")
+
+
+func test_anchor_fix_follows_atr() -> void:
+	var p := VoyagePlan.new()
+	p.entry = 10000
+	p.qty = 1
+	p.capital = 10000000
+	assert_ne(VoyagePlan.suggest_stop(10000, 150), VoyagePlan.suggest_stop(10000, 0), "ATR stop differs from the 2% stop")
+	for k in ["MARA_NO_ANCHOR", "MARA_ANCHOR_ABOVE"]:
+		assert_eq(PlanGoals.fix(p, 150, k).stop, 9700, k + " with atr 150")
+		assert_eq(PlanGoals.fix(p, 0, k).stop, 9800, k + " with atr 0")
