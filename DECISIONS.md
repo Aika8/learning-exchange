@@ -1280,6 +1280,22 @@ Build and CI
   `new Claim(…)` and `Claim.of(…)` both honour it (the cases count is kept); negative cases throw. Glossary ids are
   `evidence-` + the label name in kebab case. Решено без Айки — отменяется так: change `MIN_CASES`, or move the
   downgrade into `Claim.of` only if an undowngraded claim is ever wanted.
+- LE-202: island goals (`game3d/scripts/core/island_goals.gd`) — the chain order per island is the task's draft
+  (harbour: debt → garden → fog → Olva; amber: change → bank → bakery → café → books → lighthouse; …), Aika may
+  reorder it. The island the captain stands on counts as visited even when `ctx.visits` has no landing for it yet, so
+  `to` is never that island and "" means every other island was landed on. Not taken: requiring a landing for the
+  current island too (then "" could never be returned while standing on an unlanded island). The goal ids
+  (`ISLE_<ISLAND>_<SPOT>`, `SAIL_ON`) have no hint texts yet: nothing shows them, the texts come with the screen.
+  «решено без Айки — отменяется так: переставить элементы в `IslandGoals.CHAINS` или поменять `_unvisited_after`.»
+- LE-320 — the mistakes card on the mobile review screen has no title and no "none found" line: the task asks the
+  card to "say there were none", but its paths leave out `ru.json`/`en.json` and no existing key says it (the i18n test
+  forbids a `t()` key the files lack). Chosen: with no mistakes the card is not rendered (`MistakesCard` returns null);
+  with mistakes it lists one row per code worded by `mistakeText` from the latest case, with `×count · instruments ·
+  time` as a caption (no words, so no new keys). Rows: most frequent first, then most recent, then by code; instruments
+  distinct and sorted. Not taken: reusing `review.empty` ("No orders in this period" — wrong meaning), a hard-coded
+  `defaultValue` (one language only). The missing keys are a follow-up (tech-debt 2026-12-10-LE-320-1). Решено без
+  Айки — отменяется так: add `review.mistakesTitle`/`review.mistakesNone` and render a Title and an empty Caption in
+  `MistakesCard` instead of returning null.
 - LE-323: the task says flips ≤ 60, the review note says int64 overflows above 49 flips if bps × count is multiplied
   first — chosen: keep ≤ 60 and divide before multiplying (the four bps digits one at a time, ×10 as ×5 over half the
   power-of-two denominator), exact floor, tested at 49 and 60. Not taken: capping at 49 (narrower than the task).
@@ -1300,12 +1316,37 @@ Build and CI
   `Evidence.MIN_CASES` (20) for the tested labels and "fewer than 20" for a candidate. Not taken: lore names that reuse
   existing glossary words (Якорь, Попутный парус), which `CatalogueGlossary` would shadow. Решено без Айки —
   отменяется так: replace the `lore` line of each `evidence-*` entry in `docs/lore/glossary.yaml`.
+- LE-206: `PlanGoals` (Mara's refusals → goals) — chosen: every goal has `action = Goals.NONE`, because plan fixes
+  are done at Mara's table inside the PLAN state and RECOVER sends the player to the ferry with no state change (the
+  same as `Goals.for_refusal("FLOW_NO_SAME")`); not taken: `GameFlow.State.PLAN` (the player is already there). An
+  unknown key gives `{}` from `for_check` (with `push_error`) and an unchanged copy from `fix`. The grid test skips a
+  key whose fixed plan has `max_qty() < 1` (e.g. a size fix while the Anchor is still missing or above the entry —
+  each refusal is fixed separately, Anchor first) and prints how many it skipped. The `GOAL_<id>` hint texts are not
+  in `game3d/i18n/strings.csv` yet (outside the task's paths; tech-debt `2026-12-11-LE-206-1`). Решено без Айки —
+  отменяется так: change `action` in `PlanGoals.for_check` and the expected dict in `test_plan_goals.gd`.
 - AUTO-20261210-4: the B6 fix the task asks for (judge a buy order against the holding as it stood before it) had
   already landed on main the same day (63af2565, «Averaging down (B6) is a new order» below), so `TradingMistakes.java`
   is not changed again (one rule, one place); the task adds only `TradingMistakesOneOrderTest` — one MARKET order of
   several fills with a fee at equal or rising prices gives no B6 (the equal-price case fails on the code before
   e818a093 with the reported `avgCost=10018`), a second order below cost gives exactly one. Решено без Айки —
   отменяется так: delete the test file.
+- LE-210: report-season goals (`ReportGoals.next`) and their hint texts. Chosen: ids as an enum (`HEAR_OLVA`,
+  `REPORT_NIGHT_ANCHOR`, `REPORT_NIGHT_WAIT`, `READ_REPORT`) like `Goals`, action always `Goals.NONE` (the season is
+  not a GameFlow state); an unknown phase gives `{}` with an error, not a fallback goal. Draft copy (game words, real
+  terms in brackets, no advice): HEAR_OLVA «Кузня скоро отчитается: послушай у Ольвы Перо ожидания рынка (консенсус).»;
+  REPORT_NIGHT_ANCHOR says only what a gap does to a stop-limit (opens past the Anchor's level, stays out of the market,
+  may not fill) and where the cargo and Anchor are shown — nothing about keeping, selling or moving the position;
+  REPORT_NIGHT_WAIT «отчёт выйдет, пока Биржа закрыта — Ольва Перо расскажет, чего ждёт рынок»; READ_REPORT «прочти у
+  Летописца … (сюрприз) … (гэп)». Not taken: a "two days" countdown in the text (ReportSeason has no day count to
+  read it from). Not wired into the HUD here (paths are the pure class, the strings and the test). решено без Айки —
+  отменяется так: edit the four `GOAL_*` rows in `game3d/i18n/strings.csv` and `report_goals.gd`.
+- LE-209: `AfterLoss.goal` (game3d) — a losing day is `SessionFacts.pnl < 0` (closed and marked voyages after fees);
+  a flat day and a day without trades are not losing. A ctx without `island` counts as Spark Harbour (`"harbour"`,
+  the id in `ports.gd`), so the place is the packet boat ("ferry"); on any other island it is the ship. The goal is
+  not wired into `Goals.next` or the HUD yet (the task asks only for the pure function). Copy draft:
+  `GOAL_REST_ON_AMBER` ru/en as in the task; it names the packet boat even when the place is the ship (copy for
+  other islands is left for a later task). Решено без Айки — отменяется так: edit `after_loss.gd` and the
+  `GOAL_REST_ON_AMBER` row of `game3d/i18n/strings.csv`.
 - LE-208: two questions the task left open in `ProblemGoals`. (1) `UNAUTHORIZED` — chosen: not player-fixable,
   because "start again from the main menu" has no spot in `harbour.gd` `HARBOUR_SPOTS` (the main menu is a scene,
   not a place to walk to) and the task says to list it then. (2) `LEVERAGE_NOT_ALLOWED`, `UNKNOWN_POSITION`,
