@@ -1330,6 +1330,13 @@ Build and CI
   Goal ids `SMALLER_ORDER`, `LIMIT_ON_LADDER`, `CHECK_OPEN_ORDERS` and their ru/en texts are drafts. Not taken: a menu
   spot in the harbour (changes how `game3d` looks). Nothing shows these goals yet; the hall still shows `ERR_<CODE>`.
   «решено без Айки — отменяется так: move a code from `NOT_PLAYER_FIXABLE` into `ProblemGoals.for_code`».
+- AUTO-20261211-2 (Mara's Anchor for prices under 50): the task asks for a test in the existing
+  `game3d/tests/unit/test_voyage_plan.gd`, but it has no `edits-tests`, so the merge gate refuses changing that file,
+  and a new test file is outside the task's `paths`. Chosen: ship only the one-line fix in `voyage_plan.gd`
+  (`entry - maxi(1, entry / 50)`, floor 1; checked locally with a 118×4-case GUT test that passed and was not
+  committed) and record the regression test as tech debt `docs/backlog/tech-debt/2026-12-11-AUTO-20261211-2-1.md`
+  (a new file `test_voyage_plan_small_prices.gd`). Not taken: parking the bug fix for a gate mismatch.
+  «решено без Айки — отменяется так: revert the line in `VoyagePlan.suggest_stop`».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
