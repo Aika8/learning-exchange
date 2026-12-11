@@ -392,5 +392,9 @@ GOAL_SAIL_OR_STAY,Реши у штурвала «Попутчика»: выйт�
 GOAL_READ_CHRONICLE,Вечером прочти у Летописца разбор дня (отчёт о сделках).,In the evening read the Chronicler's review of the day (trade report).
 GOAL_NEW_DAY,Закрой книгу дня у Летописца и начни новый день.,Close the book of the day with the Chronicler and start a new day.
 GOAL_EXPLORE,"Сядь на пакетбот у причала и побывай на острове, где ещё не был.",Take the packet boat by the pier and visit an island you have not seen.
+GOAL_HEAR_OLVA,"Кузня скоро отчитается: послушай у Ольвы Перо ожидания рынка (консенсус).","The Forge reports soon: hear the market's expectations (consensus) from Olva Quill."
+GOAL_REPORT_NIGHT_ANCHOR,"Ночь отчёта, торги Кузней стоят, а её акции у тебя в трюме. Утром цена может открыться скачком через уровень Якоря (гэп): стоп-лимит тогда останется вне рынка и может не исполниться. Твой груз и Якорь видны в зале Биржи.","Report night, Forge trading is halted and its shares are in your hold. In the morning the price may open with a jump past the Anchor's level (gap): a stop-limit then stays out of the market and may not fill. Your cargo and Anchor are shown in the Exchange hall."
+GOAL_REPORT_NIGHT_WAIT,"Ночь отчёта, торги Кузней стоят. Отчёт выйдет, пока Биржа закрыта, — Ольва Перо расскажет, чего ждёт рынок (консенсус).","Report night, Forge trading is halted. The report comes out while the Exchange is closed — Olva Quill tells what the market expects (consensus)."
+GOAL_READ_REPORT,"Кузня отчиталась: прочти у Летописца, чем отчёт разошёлся с ожиданиями (сюрприз) и как открылись торги (гэп).","The Forge has reported: read at the Chronicler's how the report differed from expectations (surprise) and how trading opened (gap)."
 GOAL_NEXT,Что дальше? %s,What next? %s
 GOAL_INSTEAD,→ Что сделать: %s,→ What to do: %s
