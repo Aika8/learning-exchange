@@ -1313,6 +1313,12 @@ Build and CI
   Goal ids `SMALLER_ORDER`, `LIMIT_ON_LADDER`, `CHECK_OPEN_ORDERS` and their ru/en texts are drafts. Not taken: a menu
   spot in the harbour (changes how `game3d` looks). Nothing shows these goals yet; the hall still shows `ERR_<CODE>`.
   «решено без Айки — отменяется так: move a code from `NOT_PLAYER_FIXABLE` into `ProblemGoals.for_code`».
+- LE-211: where RISK, ANCHOR and SURPRISE are taught (the task named only the rest) — chosen: RISK at "mara" (met
+  when Mara approves the plan, `game.gd approve`), ANCHOR at "exchange" (dropped from the hall, `hall.gd`), SURPRISE
+  and GAP at "olva" (the Forge report season she explains). FEES, taught both in the hall and at the silk post, points
+  at the harbour "exchange" (the first-day route); LIQUIDITY at the silk "post". Not taken: a list of places per
+  lesson (one goal needs one place). Draft copy of `GOAL_LEARN`. решено без Айки — отменяется так: change the row in
+  `LessonGoals.PLACES` (`game3d/scripts/core/lesson_goals.gd`).
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
