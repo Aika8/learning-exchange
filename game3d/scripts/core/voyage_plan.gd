@@ -65,12 +65,13 @@ func check() -> Array[String]:
 	return out
 
 
-## Mara puts the Anchor two waves (2 × ATR) under the entry (M2c); without ATR, 2% under.
+## Mara puts the Anchor two waves (2 × ATR) under the entry (M2c); without ATR, 2% under, but at least one minor unit
+## under, so for small prices her own suggestion is not refused as MARA_ANCHOR_ABOVE. Never below 1.
 static func suggest_stop(entry_price: int, atr: int) -> int:
 	if atr > 0:
 		return maxi(1, entry_price - 2 * atr)
 	@warning_ignore("integer_division")
-	return maxi(1, entry_price - entry_price / 50)
+	return maxi(1, entry_price - maxi(1, entry_price / 50))
 
 
 ## Limit price of the stop-limit order the Anchor becomes: a quarter of the stop distance lower, so a small slip still
