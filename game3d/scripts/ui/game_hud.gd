@@ -66,14 +66,23 @@ func _process(delta: float) -> void:
 		_goal.add_theme_color_override("font_color", Hud.TEXT.lerp(Hud.BRASS, clampf(_goal_t, 0.0, 1.0)))
 
 
+## A card's own keys come before the GUI: Enter, keypad Enter and Esc close it and reach nothing else — not a button
+## the player clicked while the card was up (it would be pressed again), not the hall's Esc (leave the hall).
+func _input(event: InputEvent) -> void:
+	if not (_card.visible and event is InputEventKey):
+		return
+	var k := (event as InputEventKey).keycode
+	if k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_ESCAPE:
+		if event.pressed and not event.echo:
+			_next_card()
+		get_viewport().set_input_as_handled()  # the release too: a focused button acts on it
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).keycode
 		if k == KEY_G:
 			toggle_book()
-			get_viewport().set_input_as_handled()
-		elif (k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_ESCAPE) and _card.visible:
-			_next_card()
 			get_viewport().set_input_as_handled()
 		elif k == KEY_ESCAPE and _book.visible:
 			toggle_book()
@@ -202,7 +211,8 @@ func _next_card() -> void:
 	_card.visible = true
 	# The card says «Enter» closes it. A button the player clicked a moment ago still has the keyboard focus, and a
 	# focused button takes Enter too: the order ticket's «Отправить заявку» sent the order again (the playtest of
-	# PR #388 bought 17 more SILK). While a card is up, no button of the scene holds the keys.
+	# PR #388 bought 17 more SILK). The card takes the focus when it comes up, and `_input` keeps its keys from the
+	# GUI while it is up.
 	if is_inside_tree():
 		get_viewport().gui_release_focus()
 	modal_changed.emit(true)

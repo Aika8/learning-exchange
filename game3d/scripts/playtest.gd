@@ -294,6 +294,7 @@ func _order(then_anchor_goal: bool) -> void:
 		return
 	var ticket := _label_text(hall, "result")
 	_note("ticket: %s" % ticket)
+	_must((hall.call("hud") as GameHud).is_modal(), "the fees card is up when the ticket answers (the Enter that closes it is the one under test)")
 	await _close_cards(hall)
 	# The ticket's answer is what the player last sent: if closing the cards changed it, something sent again —
 	# whether or not the market had sellers for it (2026-12-11: Enter on a card re-pressed «Отправить заявку»).
