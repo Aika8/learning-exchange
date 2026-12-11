@@ -1354,6 +1354,10 @@ Build and CI
   Goal ids `SMALLER_ORDER`, `LIMIT_ON_LADDER`, `CHECK_OPEN_ORDERS` and their ru/en texts are drafts. Not taken: a menu
   spot in the harbour (changes how `game3d` looks). Nothing shows these goals yet; the hall still shows `ERR_<CODE>`.
   «решено без Айки — отменяется так: move a code from `NOT_PLAYER_FIXABLE` into `ProblemGoals.for_code`».
+- LE-207: hint texts `GOAL_PLACE_ANCHOR`, `GOAL_ANCHOR_BELOW_ENTRY`, `GOAL_CHOOSE_SIZE`, `GOAL_SMALLER_SIZE`,
+  `GOAL_RECOVER` (ids of `PlanGoals`) in `game3d/i18n/strings.csv` are a copy draft, Aika may rewrite. Plan fixes name
+  «Mara's table» (`place` "mara"); `RECOVER` names the packet boat by the pier (`place` "ferry") and promises no pay.
+  «решено без Айки — отменяется так: rewrite the five rows; the test only needs them non-empty, not the key, no `%s`».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
