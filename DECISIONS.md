@@ -1281,6 +1281,14 @@ Build and CI
   `evidence-` + the label name in kebab case. Решено без Айки — отменяется так: change `MIN_CASES`, or move the
   downgrade into `Claim.of` only if an undowngraded claim is ever wanted.
 
+- LE-316: lore names of the six evidence labels are drafts from the world bible's sea vocabulary (as LE-315): Проложенный
+  курс / a Charted course (tested, works), Мёртвый штиль / Dead calm (tested, no edge), Непромеренный фарватер / an
+  Unsounded channel (candidate), Вилка глубин / a Depth bracket (range only), Из лоции / From the pilot book
+  (reference), Морской устав / Ship's articles (discipline rule). Definitions name the case count from
+  `Evidence.MIN_CASES` (20) for the tested labels and "fewer than 20" for a candidate. Not taken: lore names that reuse
+  existing glossary words (Якорь, Попутный парус), which `CatalogueGlossary` would shadow. Решено без Айки —
+  отменяется так: replace the `lore` line of each `evidence-*` entry in `docs/lore/glossary.yaml`.
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
