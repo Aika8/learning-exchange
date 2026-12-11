@@ -8799,3 +8799,98 @@ Why: `game3d/scripts/core/plan_goals.gd` — `PlanGoals.for_check` returns `hint
 
 Add one ru and one en line per key in `game3d/i18n/strings.csv`, in Mara's voice, short (what to change in the plan;
 RECOVER: take the packet boat to Amber Cliff to rebuild capital). Game copy is a draft: mark it in `DECISIONS.md`.
+
+### AUTO-20261211-4 — Lesson maths: `longest_run` counts a fractional loss and skips a non-number instead of crashing
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/lessons.gd`, `game3d/tests/unit/test_lessons_longest_run_values.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; the new test shows `Lessons.longest_run([-0.5, -0.5])` is 2 (it is 0 on `main`), `longest_run([-1, null, -1])` is 1 with no script error, `longest_run([-1, 0, -2, -3])` is 2, `longest_run([])` is 0
+- source: docs/backlog/proposals/2026-12-11-analyst.md#1
+- added: 2026-12-11
+- priority: bug
+- needs: godot
+
+Why: `game3d/scripts/core/lessons.gd:211` tests `int(r) < 0`: `int(-0.5)` is 0, so a fractional loss breaks a losing run instead of extending it, and `int(null)` raises a script error. Found in the deep review of #414 (LE-323) and filed as issue #422, which the intake refused only because the issue had no description.
+
+Read `Lessons.longest_run` (`game3d/scripts/core/lessons.gd`, near line 207) and `game3d/tests/unit/test_lessons_streaks.gd`
+(do not edit it: existing tests are append-only). Write the new test file first (extends `GutTest`, like the streaks
+test) with the four cases in `expect`, plus `[-1.0, -2.5, 3]` → 2 and `["x", -1]` → 1; see the fractional case fail.
+Then change the comparison so that an `int` or `float` below zero counts, and anything else (null, string, a zero or a
+positive number) ends the run: e.g. `var n := typeof(r) == TYPE_INT or typeof(r) == TYPE_FLOAT` and `if n and r < 0`.
+Update the function's doc comment to say a non-number breaks the run. Change nothing else in `lessons.gd`.
+
+### AUTO-20261211-5 — Session review: pin that every mistake except B6/B7 carries the placing time of one of the review's orders
+- status: todo
+- size: S
+- paths: `backend/application/src/test/java/application/review/MistakeStampsOrderTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.review.MistakeStampsOrderTest'`
+- expect: green on `main` (it pins a promise other code relies on); for one built journal, every `Mistake` of `TradingMistakes.find` plus `TradingMistakes.missingPlan` whose code is not `B6_AVERAGING_DOWN` / `B7_NO_EXIT_PLAN` has an `Entry` of `SessionReviewProjection.review(...)` on the same instrument with `placedAt == at`; the test fails if a code is stamped differently
+- source: docs/backlog/proposals/2026-12-11-analyst.md#2
+- added: 2026-12-11
+
+Why: the evening debrief merged today (#388, `game3d/scripts/core/debrief.gd:3-6` and `_owner` at `:38-55`) puts a mistake under the order whose `placedAt` equals the mistake's `at`, exactly; only B6 and B7 (`Debrief.CARGO`) are matched another way. That holds today because `TradingMistakes` stamps B1–B4, B8–B10 with `o.ts()` of `OrderAccepted` (`backend/application/src/main/java/application/review/TradingMistakes.java:195-233`, B3 at `:364`) and `SessionReviewProjection` takes `placedAt` from the same `o.ts()` (`backend/application/src/main/java/application/SessionReviewProjection.java:55`, `:118`). Nothing on the server side says so: a new code, or B3 moved to its fill time, would silently drop out of the debrief into the orphan margin, and the game's GUT tests cannot see it.
+
+New test only. Read `TradingMistakesTest.java`, `TradingMistakesSecondBatchTest.java` and `TradingMistakesThirdBatchTest.java`
+in the same folder for how journals are built (instruments, `OrderAccepted`, `TradeExecuted`, regime and consensus
+events, `dayMillis`), and `SessionReviewProjection` for how to feed it (`onEvents`, then `review(owner, from, to,
+markPrice)`). Build one journal for one account in which as many codes as the batch tests already trigger occur
+(at least B1, B3, B4, B6, B7, B9 — reuse their event shapes), run both `find` (with the quotes the B4 test uses) and
+`missingPlan`, then assert the rule in `expect` for each non-cargo mistake, naming the code in the message. Also
+assert the set of codes found has at least five members, so the test cannot pass on an empty list. Its Javadoc says
+why: `game3d/scripts/core/debrief.gd` matches by this time. Do not change main code.
+
+### AUTO-20261211-6 — Game goals: Mara's plan goals have ru/en texts and places that exist (intent 04, invariant 4)
+- status: todo
+- size: S
+- paths: `game3d/tests/unit/test_plan_goal_texts.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; for every value of `PlanGoals.Id`, `GOAL_<id>` has ru and en text that is not empty and not the key itself, and the goal's `place` from `PlanGoals.for_check` is a key of `HARBOUR_SPOTS`
+- source: docs/backlog/proposals/2026-12-11-analyst.md#3
+- added: 2026-12-11
+- depends: AUTO-20261211-3
+- needs: godot
+
+Why: `intent/04-guide-the-player.md:39` — «Every goal has a hint text in ru and en, and a place id that exists in the world» — is tested for `Goals` (`game3d/tests/unit/test_goal_texts.gd:4-14`) and `ProblemGoals` (`test_problem_goals.gd:50`), not for `PlanGoals` (#419): `test_plan_goals.gd:53` only compares a literal dict with `place: "ferry"`. AUTO-20261211-3 adds the five texts but its `expect` is checked by eye, so nothing keeps them or the places true later.
+
+New test only, after AUTO-20261211-3 has merged. Copy the approach of `test_goal_texts.gd` (load the catalogue with
+`Locale.load_catalogue(Locale.CATALOGUE)`) and of `test_problem_goals.gd` (how it preloads the harbour script and reads
+`HARBOUR_SPOTS`). Loop over `PlanGoals.BY_CHECK` keys, take `PlanGoals.for_check(key)`, check text and place for each,
+and assert that every `PlanGoals.Id` value was seen at least once (so a new id without a refusal key fails too).
+
+### AUTO-20261211-7 — Mobile review: the mistakes card has a title and says when there were none
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/src/components/MistakesCard.tsx`, `clients/mobile/test/mistakes-card-keys.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test finds `review.mistakesTitle` and `review.mistakesNone` non-empty in both `ru.json` and `en.json`, and finds both keys used in `MistakesCard.tsx`; `MistakesCard` no longer returns `null` for an empty list
+- source: docs/backlog/proposals/2026-12-11-analyst.md#4
+- added: 2026-12-11
+
+Why: LE-320 (#415) was asked for a card that "says there were none", but its paths left out the i18n files, so `clients/mobile/src/components/MistakesCard.tsx` returns null for an empty list and has no heading (DECISIONS.md, LE-320). The follow-up `docs/backlog/tech-debt/2026-12-10-LE-320-1.md` was refused by the intake only for its `kind: feature` (intake-log 2026-12-11). Решено без Айки: show the card when the review has no mistakes?; options a) hide it (today) b) show it with a «none found» line; chosen b because it is what LE-320 asked and a newcomer learns that the field guide looked; undo by returning null again for an empty list in `MistakesCard`.
+
+Read `MistakesCard.tsx`, `src/app/review.tsx` (how the card is placed) and the `review` block of both i18n files.
+Add `review.mistakesTitle` («Ошибки из полевого справочника» / «Field guide mistakes») and `review.mistakesNone`
+(«За этот период ошибок не найдено» / «No mistakes found in this period») — describe, never advise. Render a `Title`
+from the existing `ui` components above the rows, and for an empty list the card with only the title and the
+caption. Only `ui` components and `spacing` tokens, as the card does now. The existing i18n tests must stay green
+(ru/en key parity, placeholders). The new test reads the two JSON files and the component source as text. Note the
+copy as a draft in `DECISIONS.md`.
+
+### AUTO-20261211-8 — Assistant glossary: no abbreviation in brackets names two different terms
+- status: todo
+- size: S
+- paths: `backend/app/src/test/java/app/assistant/GlossaryBracketKeysUniqueTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.assistant.GlossaryBracketKeysUniqueTest'`
+- expect: green on `main` (12 bracket texts today, none shared); the test names the bracket key and both term ids when two terms of `docs/lore/glossary.yaml` share one
+- source: docs/backlog/proposals/2026-12-11-analyst.md#5
+- added: 2026-12-11
+
+Why: since AUTO-20261210-11 (#409) `CatalogueGlossary` keys each term also by the text in its brackets and by a capital abbreviation without numbers (`backend/app/src/main/java/app/assistant/CatalogueGlossary.java`, `bracketKeys`), with `putIfAbsent`: if a later glossary entry puts the same abbreviation in its brackets (e.g. a second «(ETF)» or «(ИПН …)»), the assistant silently answers with whichever term was loaded first. Nothing checks it.
+
+New test only. Read `CatalogueGlossaryTest.java` (same folder) for how it loads the real `docs/lore/glossary.yaml` into a
+`Catalogue`. For every term, every real and lore name in ru and en, take each bracket's text and compute its keys with
+the package-private `CatalogueGlossary.bracketKeys(...)`; collect key → set of term ids and fail, listing every key
+with more than one id. Also fail if a bracket key equals a plain name key of a different term (the name wins there, so
+the bracket would never reach its own term) — compute the plain name keys the way `CatalogueGlossary` does, or through
+`find(key, lang)` and compare the returned id. Do not change main code or the glossary.

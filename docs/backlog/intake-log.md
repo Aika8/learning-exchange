@@ -295,3 +295,8 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - not taken (not a small checkable task): docs/backlog/tech-debt/2026-12-10-LE-320-1.md#1 «Mobile review: a title and a "no mistakes" line for the mistakes card»: kind 'feature' is not bug, debt or proposal
 - accepted: AUTO-20261211-2 ← issue#431#1 «Mara's suggested Anchor equals the entry for prices under 50 minor units»
 - accepted: AUTO-20261211-3 ← docs/backlog/tech-debt/2026-12-11-LE-206-1.md#1 «Add the ru/en hint texts for Mara's plan goals»
+- accepted: AUTO-20261211-4 ← docs/backlog/proposals/2026-12-11-analyst.md#1 «Lesson maths: `longest_run` counts a fractional loss and skips a non-number instead of crashing»
+- accepted: AUTO-20261211-5 ← docs/backlog/proposals/2026-12-11-analyst.md#2 «Session review: pin that every mistake except B6/B7 carries the placing time of one of the review's orders»
+- accepted: AUTO-20261211-6 ← docs/backlog/proposals/2026-12-11-analyst.md#3 «Game goals: Mara's plan goals have ru/en texts and places that exist (intent 04, invariant 4)»
+- accepted: AUTO-20261211-7 ← docs/backlog/proposals/2026-12-11-analyst.md#4 «Mobile review: the mistakes card has a title and says when there were none»
+- accepted: AUTO-20261211-8 ← docs/backlog/proposals/2026-12-11-analyst.md#5 «Assistant glossary: no abbreviation in brackets names two different terms»
