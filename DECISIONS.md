@@ -1287,6 +1287,39 @@ Build and CI
   current island too (then "" could never be returned while standing on an unlanded island). The goal ids
   (`ISLE_<ISLAND>_<SPOT>`, `SAIL_ON`) have no hint texts yet: nothing shows them, the texts come with the screen.
   «решено без Айки — отменяется так: переставить элементы в `IslandGoals.CHAINS` или поменять `_unvisited_after`.»
+- LE-323: the task says flips ≤ 60, the review note says int64 overflows above 49 flips if bps × count is multiplied
+  first — chosen: keep ≤ 60 and divide before multiplying (the four bps digits one at a time, ×10 as ×5 over half the
+  power-of-two denominator), exact floor, tested at 49 and 60. Not taken: capping at 49 (narrower than the task).
+  Edges: `run` ≤ 0 → 10000 (always met), `run` > `flips` → 0. `longest_run` counts results below zero; a zero breaks
+  the run. «решено без Айки — отменяется так: lower `Lessons.STREAK_MAX_FLIPS` to 49 and drop the 60-flip asserts in
+  `test_lessons_streaks.gd`.»
+- AUTO-20261210-11: what of a name's bracket the assistant's glossary keys (`CatalogueGlossary`) — the bracket's
+  whole text («FOMO», «ex-dividend», «ИПН 10%» → «ипн 10»), and when that text is a capital-letter abbreviation with
+  numbers, the abbreviation alone («ИПН»). Skipped: a bracket of only numbers and percentages («10%»), and a plain word
+  left after dropping a number («правило 1%» is keyed «правило 1», never «правило» — too general). Bracket keys go in
+  after every name, with `putIfAbsent`, so no name loses its key. «решено без Айки — отменяется так: drop the second
+  loop in the `CatalogueGlossary` constructor and `bracketKeys`.»
+
+- LE-316: lore names of the six evidence labels are drafts from the world bible's sea vocabulary (as LE-315): Проложенный
+  курс / a Charted course (tested, works), Мёртвый штиль / Dead calm (tested, no edge), Непромеренный фарватер / an
+  Unsounded channel (candidate), Вилка глубин / a Depth bracket (range only), Из лоции / From the pilot book
+  (reference), Морской устав / Ship's articles (discipline rule). Definitions name the case count from
+  `Evidence.MIN_CASES` (20) for the tested labels and "fewer than 20" for a candidate. Not taken: lore names that reuse
+  existing glossary words (Якорь, Попутный парус), which `CatalogueGlossary` would shadow. Решено без Айки —
+  отменяется так: replace the `lore` line of each `evidence-*` entry in `docs/lore/glossary.yaml`.
+- AUTO-20261210-4: the B6 fix the task asks for (judge a buy order against the holding as it stood before it) had
+  already landed on main the same day (63af2565, «Averaging down (B6) is a new order» below), so `TradingMistakes.java`
+  is not changed again (one rule, one place); the task adds only `TradingMistakesOneOrderTest` — one MARKET order of
+  several fills with a fee at equal or rising prices gives no B6 (the equal-price case fails on the code before
+  e818a093 with the reported `avgCost=10018`), a second order below cost gives exactly one. Решено без Айки —
+  отменяется так: delete the test file.
+- LE-208: two questions the task left open in `ProblemGoals`. (1) `UNAUTHORIZED` — chosen: not player-fixable,
+  because "start again from the main menu" has no spot in `harbour.gd` `HARBOUR_SPOTS` (the main menu is a scene,
+  not a place to walk to) and the task says to list it then. (2) `LEVERAGE_NOT_ALLOWED`, `UNKNOWN_POSITION`,
+  `UNKNOWN_DEPOSIT` are in the contract but not named in the task — chosen: "everything else", so not fixable.
+  Goal ids `SMALLER_ORDER`, `LIMIT_ON_LADDER`, `CHECK_OPEN_ORDERS` and their ru/en texts are drafts. Not taken: a menu
+  spot in the harbour (changes how `game3d` looks). Nothing shows these goals yet; the hall still shows `ERR_<CODE>`.
+  «решено без Айки — отменяется так: move a code from `NOT_PLAYER_FIXABLE` into `ProblemGoals.for_code`».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
@@ -1444,3 +1477,38 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   order id at `OrderAccepted`; at the first fill for an order a rule generated): its own later pieces never count, nor
   does another order placed at the same time and filled first. A new order added while the
   position is at a loss is still found once, with the holding before it in the detail. No contract change.
+
+## 2026-12-10 — G3D the evening chronicle as a debrief of the captain's own decisions
+- Feedback on the player's own choices is what teaches, so the review is now told decision by decision: each order of
+  the session review's `entries` is a line "you bought/sold N X at P → by evening the price is M, result ±D (R)"
+  (`Debrief`), and the field guide's mistakes stand under the order that earned them instead of in a flat margin.
+- Which order a mistake belongs to: the server stamps most mistakes with their order's placing time, so they go under
+  the order placed at exactly that time; averaging down (stamped with the fill) and no exit plan (the end of the period)
+  are about the cargo and go under the latest filled buy on the instrument before that time. Without an order id in
+  `ReviewMistake` a resting limit buy that fills after a later buy can still land under that later buy. A mistake no
+  order claims stays in the old margin; «All facts» cuts only clean decisions, so every mistake keeps its line. Numbers stay the server's; the words describe, never advise.
+- The comic page keeps ≤ 4 frames: the result, up to two decisions (those with mistakes first, else the largest
+  results), each with one short mistake balloon («×N» for repeats, the rest counted), the basket.
+- At the risky moment the hall says what is so — a buy filled with cargo and no Anchor: "if the price goes down,
+  nothing will sell it for you". The fact is `GameFlow.exposed`, the same one the sailing guard and the Anchor goal
+  read. "All in one asset" has no client rule yet, so it has no prompt.
+- You against the basket is compared once, in `SessionFacts.versus_basket()`, at the precision the reader sees: both
+  returns in whole basis points (shown as % with two decimals). Equal there is «вровень» / "level", never "ahead"
+  (Aika, 2026-12-10: «−0,05% … −0,05% — сегодня она впереди»). The Chronicler's text and the comic page read it.
+- Every frame of the chronicle page is the Chronicler alone in a wide shot: at its 445×379 frames a close shot or a
+  two-shot with the captain left the long lines no room off the faces (`test_balloons_apart` checks the page in
+  ru/en). One speaker's next balloon goes under the last one and grows wider, within the room beside the face,
+  rather than being pushed up over it (`ComicFrame`, all talks checked: none touched before or after). A question and
+  its answer on opposite sides still interlock at their inner edges, as designed ("the answer hangs lower").
+
+## 2026-12-11 — G3D a lesson card takes the keys: Enter closed it and sent the order again
+- The CI playtest of PR #388 failed once (11 SILK filled, the exchange held 28 more) and passed on a rerun. Not a
+  flaky check: the lesson card says «Enter» closes it, and «Отправить заявку», clicked a moment before, still had the
+  keyboard focus, so the same Enter sent the order again. On a fresh local market the second order found no sellers
+  and was refused quietly; in CI the bots had refilled the book and it bought 17 more.
+- `GameHud` handles a card's Enter, keypad Enter and Esc in `_input`, before the GUI, and uses them up (press and
+  release): a button clicked while the card is up (the card does not cover the ticket) is not pressed by them, and
+  the hall does not hear Esc as «leave». It also releases the focus when a card comes up. Without a card a focused
+  button still answers Enter as before. Tests: `test_lesson_card_enter.gd`.
+- The playtest checks it without depending on the market: after the cards close, the order ticket still shows the
+  first order's answer, and the exchange's `/orders` has exactly one new order whose fills equal the SILK gained.
