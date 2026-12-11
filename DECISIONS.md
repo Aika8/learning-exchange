@@ -1289,6 +1289,12 @@ Build and CI
   `defaultValue` (one language only). The missing keys are a follow-up (tech-debt 2026-12-10-LE-320-1). Решено без
   Айки — отменяется так: add `review.mistakesTitle`/`review.mistakesNone` and render a Title and an empty Caption in
   `MistakesCard` instead of returning null.
+- LE-323: the task says flips ≤ 60, the review note says int64 overflows above 49 flips if bps × count is multiplied
+  first — chosen: keep ≤ 60 and divide before multiplying (the four bps digits one at a time, ×10 as ×5 over half the
+  power-of-two denominator), exact floor, tested at 49 and 60. Not taken: capping at 49 (narrower than the task).
+  Edges: `run` ≤ 0 → 10000 (always met), `run` > `flips` → 0. `longest_run` counts results below zero; a zero breaks
+  the run. «решено без Айки — отменяется так: lower `Lessons.STREAK_MAX_FLIPS` to 49 and drop the 60-flip asserts in
+  `test_lessons_streaks.gd`.»
 - AUTO-20261210-11: what of a name's bracket the assistant's glossary keys (`CatalogueGlossary`) — the bracket's
   whole text («FOMO», «ex-dividend», «ИПН 10%» → «ипн 10»), and when that text is a capital-letter abbreviation with
   numbers, the abbreviation alone («ИПН»). Skipped: a bracket of only numbers and percentages («10%»), and a plain word
@@ -1309,6 +1315,13 @@ Build and CI
   several fills with a fee at equal or rising prices gives no B6 (the equal-price case fails on the code before
   e818a093 with the reported `avgCost=10018`), a second order below cost gives exactly one. Решено без Айки —
   отменяется так: delete the test file.
+- LE-208: two questions the task left open in `ProblemGoals`. (1) `UNAUTHORIZED` — chosen: not player-fixable,
+  because "start again from the main menu" has no spot in `harbour.gd` `HARBOUR_SPOTS` (the main menu is a scene,
+  not a place to walk to) and the task says to list it then. (2) `LEVERAGE_NOT_ALLOWED`, `UNKNOWN_POSITION`,
+  `UNKNOWN_DEPOSIT` are in the contract but not named in the task — chosen: "everything else", so not fixable.
+  Goal ids `SMALLER_ORDER`, `LIMIT_ON_LADDER`, `CHECK_OPEN_ORDERS` and their ru/en texts are drafts. Not taken: a menu
+  spot in the harbour (changes how `game3d` looks). Nothing shows these goals yet; the hall still shows `ERR_<CODE>`.
+  «решено без Айки — отменяется так: move a code from `NOT_PLAYER_FIXABLE` into `ProblemGoals.for_code`».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
@@ -1489,3 +1502,15 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   ru/en). One speaker's next balloon goes under the last one and grows wider, within the room beside the face,
   rather than being pushed up over it (`ComicFrame`, all talks checked: none touched before or after). A question and
   its answer on opposite sides still interlock at their inner edges, as designed ("the answer hangs lower").
+
+## 2026-12-11 — G3D a lesson card takes the keys: Enter closed it and sent the order again
+- The CI playtest of PR #388 failed once (11 SILK filled, the exchange held 28 more) and passed on a rerun. Not a
+  flaky check: the lesson card says «Enter» closes it, and «Отправить заявку», clicked a moment before, still had the
+  keyboard focus, so the same Enter sent the order again. On a fresh local market the second order found no sellers
+  and was refused quietly; in CI the bots had refilled the book and it bought 17 more.
+- `GameHud` handles a card's Enter, keypad Enter and Esc in `_input`, before the GUI, and uses them up (press and
+  release): a button clicked while the card is up (the card does not cover the ticket) is not pressed by them, and
+  the hall does not hear Esc as «leave». It also releases the focus when a card comes up. Without a card a focused
+  button still answers Enter as before. Tests: `test_lesson_card_enter.gd`.
+- The playtest checks it without depending on the market: after the cards close, the order ticket still shows the
+  first order's answer, and the exchange's `/orders` has exactly one new order whose fills equal the SILK gained.
