@@ -1280,6 +1280,13 @@ Build and CI
   `new Claim(…)` and `Claim.of(…)` both honour it (the cases count is kept); negative cases throw. Glossary ids are
   `evidence-` + the label name in kebab case. Решено без Айки — отменяется так: change `MIN_CASES`, or move the
   downgrade into `Claim.of` only if an undowngraded claim is ever wanted.
+- LE-202: island goals (`game3d/scripts/core/island_goals.gd`) — the chain order per island is the task's draft
+  (harbour: debt → garden → fog → Olva; amber: change → bank → bakery → café → books → lighthouse; …), Aika may
+  reorder it. The island the captain stands on counts as visited even when `ctx.visits` has no landing for it yet, so
+  `to` is never that island and "" means every other island was landed on. Not taken: requiring a landing for the
+  current island too (then "" could never be returned while standing on an unlanded island). The goal ids
+  (`ISLE_<ISLAND>_<SPOT>`, `SAIL_ON`) have no hint texts yet: nothing shows them, the texts come with the screen.
+  «решено без Айки — отменяется так: переставить элементы в `IslandGoals.CHAINS` или поменять `_unvisited_after`.»
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
