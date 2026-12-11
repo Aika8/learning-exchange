@@ -291,3 +291,7 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 
 ## 2026-12-11
 - not taken (not a small checkable task): issue#422#1 «`Lessons.longest_run` truncates float results with `int()`»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261211-1 ← issue#428#1 «Name the "cargo without an Anchor" rule once in game3d»
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-12-10-LE-320-1.md#1 «Mobile review: a title and a "no mistakes" line for the mistakes card»: kind 'feature' is not bug, debt or proposal
+- accepted: AUTO-20261211-2 ← issue#431#1 «Mara's suggested Anchor equals the entry for prices under 50 minor units»
+- accepted: AUTO-20261211-3 ← docs/backlog/tech-debt/2026-12-11-LE-206-1.md#1 «Add the ru/en hint texts for Mara's plan goals»

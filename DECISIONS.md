@@ -1287,6 +1287,15 @@ Build and CI
   current island too (then "" could never be returned while standing on an unlanded island). The goal ids
   (`ISLE_<ISLAND>_<SPOT>`, `SAIL_ON`) have no hint texts yet: nothing shows them, the texts come with the screen.
   «решено без Айки — отменяется так: переставить элементы в `IslandGoals.CHAINS` или поменять `_unvisited_after`.»
+- LE-320 — the mistakes card on the mobile review screen has no title and no "none found" line: the task asks the
+  card to "say there were none", but its paths leave out `ru.json`/`en.json` and no existing key says it (the i18n test
+  forbids a `t()` key the files lack). Chosen: with no mistakes the card is not rendered (`MistakesCard` returns null);
+  with mistakes it lists one row per code worded by `mistakeText` from the latest case, with `×count · instruments ·
+  time` as a caption (no words, so no new keys). Rows: most frequent first, then most recent, then by code; instruments
+  distinct and sorted. Not taken: reusing `review.empty` ("No orders in this period" — wrong meaning), a hard-coded
+  `defaultValue` (one language only). The missing keys are a follow-up (tech-debt 2026-12-10-LE-320-1). Решено без
+  Айки — отменяется так: add `review.mistakesTitle`/`review.mistakesNone` and render a Title and an empty Caption in
+  `MistakesCard` instead of returning null.
 - LE-323: the task says flips ≤ 60, the review note says int64 overflows above 49 flips if bps × count is multiplied
   first — chosen: keep ≤ 60 and divide before multiplying (the four bps digits one at a time, ×10 as ×5 over half the
   power-of-two denominator), exact floor, tested at 49 and 60. Not taken: capping at 49 (narrower than the task).
@@ -1307,6 +1316,14 @@ Build and CI
   `Evidence.MIN_CASES` (20) for the tested labels and "fewer than 20" for a candidate. Not taken: lore names that reuse
   existing glossary words (Якорь, Попутный парус), which `CatalogueGlossary` would shadow. Решено без Айки —
   отменяется так: replace the `lore` line of each `evidence-*` entry in `docs/lore/glossary.yaml`.
+- LE-206: `PlanGoals` (Mara's refusals → goals) — chosen: every goal has `action = Goals.NONE`, because plan fixes
+  are done at Mara's table inside the PLAN state and RECOVER sends the player to the ferry with no state change (the
+  same as `Goals.for_refusal("FLOW_NO_SAME")`); not taken: `GameFlow.State.PLAN` (the player is already there). An
+  unknown key gives `{}` from `for_check` (with `push_error`) and an unchanged copy from `fix`. The grid test skips a
+  key whose fixed plan has `max_qty() < 1` (e.g. a size fix while the Anchor is still missing or above the entry —
+  each refusal is fixed separately, Anchor first) and prints how many it skipped. The `GOAL_<id>` hint texts are not
+  in `game3d/i18n/strings.csv` yet (outside the task's paths; tech-debt `2026-12-11-LE-206-1`). Решено без Айки —
+  отменяется так: change `action` in `PlanGoals.for_check` and the expected dict in `test_plan_goals.gd`.
 - AUTO-20261210-4: the B6 fix the task asks for (judge a buy order against the holding as it stood before it) had
   already landed on main the same day (63af2565, «Averaging down (B6) is a new order» below), so `TradingMistakes.java`
   is not changed again (one rule, one place); the task adds only `TradingMistakesOneOrderTest` — one MARKET order of
