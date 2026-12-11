@@ -1463,3 +1463,38 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   order id at `OrderAccepted`; at the first fill for an order a rule generated): its own later pieces never count, nor
   does another order placed at the same time and filled first. A new order added while the
   position is at a loss is still found once, with the holding before it in the detail. No contract change.
+
+## 2026-12-10 — G3D the evening chronicle as a debrief of the captain's own decisions
+- Feedback on the player's own choices is what teaches, so the review is now told decision by decision: each order of
+  the session review's `entries` is a line "you bought/sold N X at P → by evening the price is M, result ±D (R)"
+  (`Debrief`), and the field guide's mistakes stand under the order that earned them instead of in a flat margin.
+- Which order a mistake belongs to: the server stamps most mistakes with their order's placing time, so they go under
+  the order placed at exactly that time; averaging down (stamped with the fill) and no exit plan (the end of the period)
+  are about the cargo and go under the latest filled buy on the instrument before that time. Without an order id in
+  `ReviewMistake` a resting limit buy that fills after a later buy can still land under that later buy. A mistake no
+  order claims stays in the old margin; «All facts» cuts only clean decisions, so every mistake keeps its line. Numbers stay the server's; the words describe, never advise.
+- The comic page keeps ≤ 4 frames: the result, up to two decisions (those with mistakes first, else the largest
+  results), each with one short mistake balloon («×N» for repeats, the rest counted), the basket.
+- At the risky moment the hall says what is so — a buy filled with cargo and no Anchor: "if the price goes down,
+  nothing will sell it for you". The fact is `GameFlow.exposed`, the same one the sailing guard and the Anchor goal
+  read. "All in one asset" has no client rule yet, so it has no prompt.
+- You against the basket is compared once, in `SessionFacts.versus_basket()`, at the precision the reader sees: both
+  returns in whole basis points (shown as % with two decimals). Equal there is «вровень» / "level", never "ahead"
+  (Aika, 2026-12-10: «−0,05% … −0,05% — сегодня она впереди»). The Chronicler's text and the comic page read it.
+- Every frame of the chronicle page is the Chronicler alone in a wide shot: at its 445×379 frames a close shot or a
+  two-shot with the captain left the long lines no room off the faces (`test_balloons_apart` checks the page in
+  ru/en). One speaker's next balloon goes under the last one and grows wider, within the room beside the face,
+  rather than being pushed up over it (`ComicFrame`, all talks checked: none touched before or after). A question and
+  its answer on opposite sides still interlock at their inner edges, as designed ("the answer hangs lower").
+
+## 2026-12-11 — G3D a lesson card takes the keys: Enter closed it and sent the order again
+- The CI playtest of PR #388 failed once (11 SILK filled, the exchange held 28 more) and passed on a rerun. Not a
+  flaky check: the lesson card says «Enter» closes it, and «Отправить заявку», clicked a moment before, still had the
+  keyboard focus, so the same Enter sent the order again. On a fresh local market the second order found no sellers
+  and was refused quietly; in CI the bots had refilled the book and it bought 17 more.
+- `GameHud` handles a card's Enter, keypad Enter and Esc in `_input`, before the GUI, and uses them up (press and
+  release): a button clicked while the card is up (the card does not cover the ticket) is not pressed by them, and
+  the hall does not hear Esc as «leave». It also releases the focus when a card comes up. Without a card a focused
+  button still answers Enter as before. Tests: `test_lesson_card_enter.gd`.
+- The playtest checks it without depending on the market: after the cards close, the order ticket still shows the
+  first order's answer, and the exchange's `/orders` has exactly one new order whose fills equal the SILK gained.

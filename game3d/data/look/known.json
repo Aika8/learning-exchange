@@ -5,15 +5,11 @@
   "mara_first/2-1 mara",
   "mara_first/2-3 mara",
   "olva_consensus/1-3 olva",
-  "olva_last/1-2 olva",
   "chronicler_day/1-3 chronicler",
-  "stroll_sailor/1-2 sailor",
   "stroll_sailor3/1-2 sailor3",
-  "stroll_townsman/1-1 townsman",
   "stroll_trader/1-2 trader",
   "amber_cafe/1-2 amb_captain",
   "amber_lighthouse/1-3 gardienne",
-  "amber_lighthouse/2-1 amb_captain",
   "amber_lighthouse/2-2 gardienne",
   "shorts_exchange/1-2 noir_broker",
   "bot_trader/1-2 bot_trader",
@@ -26,9 +22,7 @@
   "race_crew/1-2 deco_crew",
   "race_lady/1-2 deco_lady",
   "pyramid_stairs/1-3 pyr_host",
-  "pyramid_booth/1-1 pyr_barker",
-  "pyramid_worried/1-1 pyr_worried",
-  "pyramid_sweeper/1-1 pyr_sweeper"
+  "pyramid_booth/1-1 pyr_barker"
  ],
  "palette": {
   "captain": [

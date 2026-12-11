@@ -145,6 +145,13 @@ func basket_pnl() -> int:
 	return capital * basket_bps() / 10000
 
 
+## The captain against the basket over the day, compared as the reader sees them — both returns in whole basis
+## points (shown as % with two decimals): 1 ahead, 0 level, −1 behind. The one place the two are compared: the
+## Chronicler, the comic page and anything else that says who is ahead read it here.
+func versus_basket() -> int:
+	return signi(return_bps() - basket_bps())
+
+
 ## Fees and spread together, minor units — what trading cost before any price move.
 func costs() -> int:
 	return fees + spread
