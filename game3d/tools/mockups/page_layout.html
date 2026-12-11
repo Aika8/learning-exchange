@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<!-- Mock-up of comic direction 3 (docs/demo/G3D-look-directions.md): the page of `mara_first` laid out with panels of
+     several shapes, slanted gutters, tails to the mouths, lettering in capitals, a narrator caption, linked balloons.
+     Not the game: a picture to choose from. Panel art: `--mockup=<dir> --part=comic --only=layout` (look_mockup.gd).
+     Open as page_layout.html?art=<dir>/comic/layout&page=1&lang=ru and screenshot at 1280×820. -->
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Letter; src: url("../../fonts/comic.ttf"); }
+html, body { margin: 0; background: #2b2420; }
+#page { position: relative; width: 1280px; height: 820px; background: #f3ead6; }
+svg { position: absolute; left: 0; top: 0; }
+.txt { position: absolute; font-family: Letter; text-transform: uppercase; color: #1d1714; text-align: center;
+  font-size: 16.5px; line-height: 1.18; letter-spacing: 0.02em; display: flex; align-items: center; justify-content: center; }
+.txt b { font-weight: normal; -webkit-text-stroke: 0.6px #1d1714; color: #8f2a2e; }
+.cap { text-align: left; justify-content: flex-start; font-size: 15px; text-transform: none; font-style: italic; }
+</style></head>
+<body><div id="page"><svg id="art" width="1280" height="820"></svg><svg id="ink" width="1280" height="820"></svg></div>
+<script>
+const Q = new URLSearchParams(location.search);
+const ART = Q.get("art") || "art";
+const PAGE = Q.get("page") || "1";
+const RU = (Q.get("lang") || "ru") === "ru";
+const M = 20;  // page margin
+const INK = "#1d1714";
+const left = y => 484 - 40 * y / 780;  // page 2: the slanted edge of the tall panel
+// panels: polygon in page pixels, the art's box, mirror (first speaker stands left), mouths of the art (share of the frame)
+const PAGES = {
+  "1": {
+    panels: [
+      {key: "1-1", poly: [[0,0],[1240,0],[1240,330],[0,330]], box: [0,0,1240,330]},
+      {key: "1-2", poly: [[0,344],[560,344],[522,780],[0,780]], box: [0,344,560,436]},
+      {key: "1-3", poly: [[574,344],[1240,344],[1240,780],[536,780]], box: [536,344,704,436], mirror: true},
+    ],
+    caption: {panel: 0, x: 18, y: 16, w: 430,
+      ru: "Причал Гавани Искр. Орден Якоря не пускает в небо без плана.",
+      en: "The wharf of Spark Harbour. The Anchor Order lets nobody sail without a plan."},
+    balloons: [
+      {panel: 1, who: "mara", x: 300, y: 372, w: 245, h: 112,
+       ru: "Стой, капитан! Куда плывёшь, что везёшь и где бросишь <b>Якорь</b>?",
+       en: "Hold on, captain! Where to, what cargo, and where do you drop the <b>Anchor</b>?"},
+      {panel: 2, who: "captain", x: 600, y: 366, w: 150, h: 56, ru: "Якорь?", en: "The Anchor?"},
+      {panel: 2, who: "mara", x: 860, y: 370, w: 330, h: 96,
+       ru: "<b>Стоп-лосс</b>. Цена, на которой ты выходишь из рейса, если ветер против тебя.",
+       en: "A <b>stop-loss</b>. The price at which you leave the trade if the wind turns against you."},
+    ],
+  },
+  "2": {
+    panels: [
+      {key: "2-1", poly: [[0,0],[470,0],[430,780],[0,780]], box: [0,0,470,780]},
+      {key: "2-2", poly: [[left(0),0],[1240,0],[1240,282],[left(306),306]], box: [470,0,770,306]},
+      {key: "2-3", poly: [[left(320),320],[1240,296],[1240,780],[left(780),780]], box: [444,296,796,484]},
+    ],
+    balloons: [
+      {panel: 0, who: "mara", x: 30, y: 30, w: 330, h: 120, short: 175,
+       ru: "<b>Правило одного процента</b>: за один рейс ты рискуешь не больше 1% казны.",
+       en: "<b>The one-per-cent rule</b>: on one voyage you risk no more than 1% of your capital."},
+      {panel: 1, who: "captain", x: 860, y: 40, w: 330, h: 100, thought: false,
+       ru: "Значит, размер груза считают от Якоря, а не наоборот…",
+       en: "So the size of the cargo is worked out from the Anchor, not the other way round…"},
+      {panel: 2, who: "mara", x: 490, y: 350, w: 330, h: 92,
+       ru: "Верно. <b>Размер позиции</b> = риск ÷ расстояние до стопа.",
+       en: "Right. <b>Position size</b> = risk ÷ stop distance."},
+      {panel: 2, who: "mara", link: true, x: 850, y: 436, w: 300, h: 118,
+       ru: "Но сначала — провизия на шесть лун (<b>луна</b> — месяц расходов): ящики рядом со мной. Потом — план.",
+       en: "But first — provisions for six moons (a <b>moon</b> is a month of expenses): crates next to me. Then the plan."},
+    ],
+  },
+};
+const page = PAGES[PAGE];
+const art = document.getElementById("art"), ink = document.getElementById("ink"), root = document.getElementById("page");
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); parent.appendChild(e); return e; };
+const pts = p => p.map(([x, y]) => `${x + M},${y + M}`).join(" ");
+
+async function load(src) { const i = new Image(); i.src = src; await i.decode(); return i; }
+
+(async () => {
+  await document.fonts.load("16px Letter");
+  const tails = await (await fetch(`${ART}/tails.json`)).json();
+  const mouths = [];
+  for (const [n, p] of page.panels.entries()) {
+    const img = await load(`${ART}/${p.key}.jpg`);
+    const [bx, by, bw, bh] = p.box;
+    const k = Math.max(bw / img.naturalWidth, bh / img.naturalHeight);  // cover
+    const w = img.naturalWidth * k, h = img.naturalHeight * k;
+    const ox = bx + (bw - w) / 2, oy = by + (bh - h) / 2;
+    el("clipPath", {id: "c" + n}, art).appendChild(Object.assign(document.createElementNS(NS, "polygon"), {})).setAttribute("points", pts(p.poly));
+    const g = el("g", {"clip-path": `url(#c${n})`}, art);
+    const im = el("image", {href: img.src, x: ox + M, y: oy + M, width: w, height: h, preserveAspectRatio: "none"}, g);
+    if (p.mirror) im.setAttribute("transform", `translate(${2 * (ox + M) + w},0) scale(-1,1)`);
+    el("polygon", {points: pts(p.poly), fill: "none", stroke: INK, "stroke-width": 4.5, "stroke-linejoin": "round"}, ink);
+    const t = tails[p.key] || {};
+    mouths[n] = {};
+    for (const who in t) {
+      let [sx, sy] = t[who];
+      if (p.mirror) sx = 1 - sx;
+      mouths[n][who] = [ox + sx * w, oy + sy * h];
+    }
+  }
+  if (page.caption) {
+    const c = page.caption;
+    const box = el("rect", {x: c.x + M, y: c.y + M, width: c.w, height: 52, fill: "#f2d98a", stroke: INK, "stroke-width": 2.5}, ink);
+    const d = document.createElement("div");
+    d.className = "txt cap";
+    Object.assign(d.style, {left: c.x + M + 12 + "px", top: c.y + M + "px", width: c.w - 24 + "px", height: "52px"});
+    d.innerHTML = `<span>${RU ? c.ru : c.en}</span>`;
+    root.appendChild(d);
+  }
+  let prev = null;
+  const links = el("g", {}, ink);  // under every balloon
+  for (const b of page.balloons) {
+    const cx = b.x + b.w / 2 + M, cy = b.y + b.h / 2 + M, rx = b.w / 2 + 14, ry = b.h / 2 + 12;
+    const [mx, my] = mouths[b.panel][b.who];
+    // the tail: a thin wedge from the balloon's edge pointing at the mouth, stopping short of the head
+    const ang = Math.atan2(my + M - cy, mx + M - cx);
+    const ex = cx + Math.cos(ang) * rx * 0.85, ey = cy + Math.sin(ang) * ry * 0.85;
+    const far = Math.hypot(mx + M - ex, my + M - ey);
+    const reach = Math.max(26, far - (b.short || 120));
+    const tx = ex + Math.cos(ang) * reach, ty = ey + Math.sin(ang) * reach;
+    const nx = -Math.sin(ang) * 11, ny = Math.cos(ang) * 11;
+    if (b.link && prev) {  // linked balloons: one speaker, two breaths
+      el("path", {d: `M${prev[0]},${prev[1]} L${cx},${cy}`, stroke: INK, "stroke-width": 18, fill: "none"}, links);
+      el("path", {d: `M${prev[0]},${prev[1]} L${cx},${cy}`, stroke: "#fffdf6", "stroke-width": 12, fill: "none"}, links);
+    } else {
+      el("path", {d: `M${ex + nx},${ey + ny} Q${(ex + tx) / 2},${(ey + ty) / 2} ${tx},${ty} Q${(ex + tx) / 2 + nx * 0.3},${(ey + ty) / 2 + ny * 0.3} ${ex - nx},${ey - ny} Z`,
+        fill: "#fffdf6", stroke: INK, "stroke-width": 2.5, "stroke-linejoin": "round"}, ink);
+    }
+    el("ellipse", {cx, cy, rx, ry, fill: "#fffdf6", stroke: INK, "stroke-width": 2.5}, ink);
+    if (!b.link) el("path", {d: `M${ex + nx * 0.8},${ey + ny * 0.8} L${ex - nx * 0.8},${ey - ny * 0.8}`, stroke: "#fffdf6", "stroke-width": 5}, ink);
+    const d = document.createElement("div");
+    d.className = "txt";
+    Object.assign(d.style, {left: b.x + M + "px", top: b.y + M + "px", width: b.w + "px", height: b.h + "px"});
+    d.innerHTML = `<span>${RU ? b.ru : b.en}</span>`;
+    root.appendChild(d);
+    prev = [cx, cy];
+  }
+  document.title = "ready";
+})();
+</script></body></html>
