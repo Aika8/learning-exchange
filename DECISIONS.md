@@ -1287,6 +1287,13 @@ Build and CI
   current island too (then "" could never be returned while standing on an unlanded island). The goal ids
   (`ISLE_<ISLAND>_<SPOT>`, `SAIL_ON`) have no hint texts yet: nothing shows them, the texts come with the screen.
   «решено без Айки — отменяется так: переставить элементы в `IslandGoals.CHAINS` или поменять `_unvisited_after`.»
+- LE-203: hint texts for the island goals (`GOAL_ISLE_<ISLAND>_<SPOT>`, `GOAL_SAIL_ON`, `GOAL_SAIL_FREE` in
+  `game3d/i18n/strings.csv`) are a copy draft, Aika may rewrite them. Each names the spot, the island and the idea
+  from that spot's talk with the real term in brackets; the pyramid rows say "only look". `GOAL_SAIL_ON` takes the
+  island's title as `%s` after "next course:", so it reads right for titles with and without «Остров» in them.
+  `GOAL_SAIL_FREE` is for `to` == ""; `IslandGoals` still gives `GOAL_SAIL_ON` there — the screen picks the key.
+  Not taken: crypto `bot_info`/`bot_trader` terms beyond the talk ("price uncertainty", "24/7 market" are drafts).
+  «решено без Айки — отменяется так: переписать строки `GOAL_ISLE_*`/`GOAL_SAIL_*` в `strings.csv`.»
 - LE-320 — the mistakes card on the mobile review screen has no title and no "none found" line: the task asks the
   card to "say there were none", but its paths leave out `ru.json`/`en.json` and no existing key says it (the i18n test
   forbids a `t()` key the files lack). Chosen: with no mistakes the card is not rendered (`MistakesCard` returns null);

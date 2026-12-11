@@ -397,3 +397,26 @@ GOAL_INSTEAD,→ Что сделать: %s,→ What to do: %s
 GOAL_SMALLER_ORDER,Средств не хватило: поставь заявку поменьше (доступный остаток) в зале Биржи.,Not enough funds: place a smaller order (available balance) in the Exchange hall.
 GOAL_LIMIT_ON_LADDER,"Встречных заявок нет: поставь заявку с ценой, которая ждёт на Лестнице (лимитная заявка), а не по рынку (рыночная заявка).","Nothing on the other side: place an order with a price that waits on the Ladder (limit order), not at the market (market order)."
 GOAL_CHECK_OPEN_ORDERS,Этой заявки уже нет: посмотри ещё раз свои открытые заявки (активные ордера) в зале Биржи.,That order is gone: look at your open orders (active orders) in the Exchange hall again.
+GOAL_ISLE_HARBOUR_DEBT,Открой сундук деда на палубе и прочти его письмо о долге (процент по займу).,Open grandfather's chest on the deck and read his letter about the debt (loan interest).
+GOAL_ISLE_HARBOUR_GARDEN,"Загляни в сад Гавани: монеты там растут, как вклад (депозит).",Visit the Harbour garden: coins grow there like savings (deposit).
+GOAL_ISLE_HARBOUR_FOG,"Прочти доску Совета Казначеев: туман съедает то, что можно купить на монету (инфляция).",Read the Treasurers' board: the fog eats what a coin buys (inflation).
+GOAL_ISLE_HARBOUR_OLVA,"Спроси Ольву Перо, чего Гильдия ждёт от Кузни (консенсус-прогноз).",Ask Olva Quill what the Guild expects from the Forge (consensus forecast).
+GOAL_ISLE_SILK_POST,"На шёлковом рынке Шёлкового Плёса узнай, почему мало покупателей — беда (низкая ликвидность).",At the silk market of Silk Reach learn why few buyers is trouble (low liquidity).
+GOAL_ISLE_AMBER_CHANGE,В обменном пункте Янтарного Утёса узнай цену янтаря в искрах (обменный курс).,At the bureau de change on Amber Cliff learn the price of amber in sparks (exchange rate).
+GOAL_ISLE_AMBER_BANK,"В банке Янтарного Утёса спроси, как проценты растут на проценты (сложный процент).",At the bank on Amber Cliff ask how interest earns interest (compound interest).
+GOAL_ISLE_AMBER_BAKERY,"В пекарне Янтарного Утёса узнай, почему багет подорожал (инфляция).",At the bakery on Amber Cliff learn why the baguette costs more (inflation).
+GOAL_ISLE_AMBER_CAFE,В кафе «Маяк» на Янтарном Утёсе поговори о запасе на полгода (финансовая подушка).,At the Lighthouse Café on Amber Cliff talk about six months put aside (emergency fund).
+GOAL_ISLE_AMBER_BOOKS,В книжной лавке Янтарного Утёса поговори о вахтенном журнале рейсов (журнал сделок).,At the bookshop on Amber Cliff talk about a logbook of voyages (trade journal).
+GOAL_ISLE_AMBER_LIGHTHOUSE,"Поднимись к маяку Янтарного Утёса: барометр падает, волны растут (волатильность).","Climb to the lighthouse on Amber Cliff: the barometer falls, the waves grow (volatility)."
+GOAL_ISLE_SHORTS_EXCHANGE,"У Биржи падающих цен на Острове шортистов узнай, как зарабатывают на падении (короткая продажа).",At the Exchange of Falling Prices on Short Sellers' Island learn how people earn on a fall (short sale).
+GOAL_ISLE_CRYPTO_BOT_INFO,"Спроси бота-вестника на Острове крипты, куда цена пойдёт завтра (непредсказуемость цены).",Ask the bulletin bot on Crypto Island where the price goes tomorrow (price uncertainty).
+GOAL_ISLE_CRYPTO_BOT_TRADER,"У Биржи, что никогда не закрывается, на Острове крипты узнай про торговлю без выходных (круглосуточный рынок).",At the Exchange That Never Closes on Crypto Island learn about trading with no days off (24/7 market).
+GOAL_ISLE_CRYPTO_BOT_MINER,"Спроси бота-майнера на Острове крипты, кому платят за запись сделок (комиссия сети).",Ask the miner bot on Crypto Island who is paid for writing trades down (network fee).
+GOAL_ISLE_INDEX_EXCHANGE,"У Биржи Острова индексов узнай, зачем покупать понемногу всего рынка сразу (индексный фонд, диверсификация).","At the Exchange of Index Island learn why one buys a little of the whole market at once (index fund, diversification)."
+GOAL_ISLE_INDEX_STALL,"У лавки на Острове индексов узнай, зачем класть одну монету каждую неделю (регулярные взносы).",At the stall on Index Island learn why one puts in the same coin every week (regular contributions).
+GOAL_ISLE_RACE_TOWER,"На башне хронометража Острова гонок узнай, почему остановку решают до старта (стоп-ордер).",At the timing tower on Race Island learn why the stop is decided before the start (stop order).
+GOAL_ISLE_RACE_PIT,"На пит-лейне Острова гонок узнай про расход, известный заранее (комиссия).",At the pit lane on Race Island learn about a cost known in advance (fee).
+GOAL_ISLE_PYRAMID_BOOTH,Только посмотри на будку золотых билетов Острова пирамиды: доход «без риска» и неизвестно откуда (признак пирамиды).,Only look at the golden-ticket booth on Pyramid Island: a return «with no risk» from nowhere (a sign of a pyramid).
+GOAL_ISLE_PYRAMID_STAIRS,Только посмотри на лестницу Острова пирамиды: старым платят билетами новых (финансовая пирамида).,Only look at the stairs on Pyramid Island: old ticket holders are paid with new tickets (financial pyramid).
+GOAL_SAIL_ON,Здесь всё обойдено: поднимай паруса — следующий курс: %s.,All done here: raise the sails — next course: %s.
+GOAL_SAIL_FREE,"Все острова уже повидал: выбирай курс сам — любой остров, любая цель.","You have seen every island: choose your own course — any island, any aim."
