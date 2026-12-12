@@ -81,3 +81,22 @@ static func _with_island(g: Dictionary, island: String) -> Dictionary:
 	out["island"] = island if g["place"] == "ship" else "harbour"
 	out["to"] = ""
 	return out
+
+
+## The goal that removes a refusal of GameFlow.refusal on `island` (LE-205): Goals.for_refusal points at Spark Harbour
+## spots, which do not exist elsewhere. In the harbour it is Goals.for_refusal with island "harbour". Away:
+## provisions and the plan are bought and made in Spark Harbour, so the goal is to sail home; FLOW_NO_SAME has nothing
+## to remove, so the goal is the island's own next one (next(), with `ctx` as there); FLOW_NEED_ANCHOR keeps
+## SET_ANCHOR in the harbour's Exchange hall (the known gap of LE-204); the rest keep their Goals.for_refusal goal with
+## the island of its place, like anywhere(). An unknown key gets Goals.for_refusal's error and EXPLORE.
+static func for_refusal(key: String, island: String, ctx: Dictionary = {}) -> Dictionary:
+	if island == "harbour":
+		var g := Goals.for_refusal(key)
+		g["island"] = "harbour"
+		return g
+	match key:
+		"FLOW_NEED_PROVISIONS", "FLOW_NEED_PLAN":
+			return _goal(SAIL_HOME, island, "ship", GameFlow.State.SAILING, "harbour")
+		"FLOW_NO_SAME":
+			return next(island, ctx)
+	return _with_island(Goals.for_refusal(key), island)
