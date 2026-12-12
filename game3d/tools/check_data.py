@@ -104,6 +104,50 @@ def complete(key, table, langs, where):
     return [f"{key}: no {lang} text in {where}" for lang in langs if not row.get(lang, "").strip()]
 
 
+PLACEHOLDER = re.compile(r"%[sd]|%%|\{([A-Za-z_][A-Za-z0-9_]*)\}")  # tr(key) % [...] and ComicPage's text.format(_vars)
+
+
+def placeholders(text):
+    """(count of %s, count of %d, set of {name}) in one text; `%%` is a literal percent sign, not a slot."""
+    s = d = 0
+    names = set()
+    for m in PLACEHOLDER.finditer(text):
+        if m.group(0) == "%s":
+            s += 1
+        elif m.group(0) == "%d":
+            d += 1
+        elif m.group(1):
+            names.add(m.group(1))
+    return s, d, names
+
+
+def placeholder_problems(name, rows):
+    """LE-228: one problem per row whose texts do not take the same slots in every language: as many `%s` and `%d`,
+    and the same `{name}`s (filled by `String.format`, as ComicPage.say does with a talk's vars). The first row is the
+    `keys,<lang>,…` header; empty rows and rows without texts are skipped."""
+    rows = [(line, cells) for line, cells in rows if cells]
+    if not rows:
+        return []
+    langs = rows[0][1][1:]
+    out = []
+    for line, cells in rows[1:]:
+        texts = [(lang, text) for lang, text in zip(langs, cells[1:]) if text.strip()]
+        if len(texts) < 2:
+            continue
+        first_lang, first = texts[0][0], placeholders(texts[0][1])
+        for lang, text in texts[1:]:
+            got = placeholders(text)
+            if got != first:
+                out.append(f"{name}:{line}: {cells[0]}: {lang} has {describe(got)}, {first_lang} has {describe(first)}")
+    return out
+
+
+def describe(slots):
+    s, d, names = slots
+    parts = [f"{s} %s", f"{d} %d"] + ["{" + n + "}" for n in sorted(names)]
+    return " ".join(parts)
+
+
 def talk_problems(data, talk_table, amber_table):
     """LE-040: every talk line is whole. A talk in the game's language takes its words from i18n/talk.csv with ru and
     en; a talk marked `"speak": "fr"` (Amber Cliff, ADR-0028) from i18n/amber.csv with the French and its gloss in ru
@@ -216,6 +260,9 @@ def main():
                 portraits.append(cut)
                 if not (GAME / cut).is_file():
                     problems.append(f"{cut}: the portrait is not cut out (godot --headless --path game3d -s tools/cut_portraits.gd)")
+    for csv_name in ("strings.csv", "talk.csv", "amber.csv"):  # LE-228: the same slots in every language
+        with open(GAME / "i18n" / csv_name, encoding="utf-8", newline="") as f:
+            problems.extend(placeholder_problems(f"i18n/{csv_name}", numbered_rows(f)))
     for rel in ignored(files + portraits):
         problems.append(f"{rel}: ignored by git (.gitignore) — it will not reach anybody else")
 
