@@ -307,3 +307,7 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261211-13 ← docs/backlog/proposals/2026-12-11-user.md#5 «Amber Cliff: the bond man says what a coupon is, the bookseller's line is not a tautology, the café's «счёт» is the bill»
 - accepted: AUTO-20261211-14 ← docs/backlog/proposals/2026-12-11-user.md#6 «Mobile home: the brokerage account says «ценные бумаги», not the slang «бумаги»»
 - not taken (not a small checkable task): issue#437#1 «Commit the Godot .uid sidecars for scripts added by the backlog run»: description empty or longer than ~1500 tokens
+
+## 2026-12-12
+- accepted: AUTO-20261212-1 ← docs/backlog/tech-debt/2026-12-11-LE-216-1.md#1 «Commit the missing .uid files of lesson_goals»
+- accepted: AUTO-20261212-2 ← issue#452#1 «GoalLine: fill a lesson goal's %s with the lesson, not an island»
