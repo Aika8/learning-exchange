@@ -325,3 +325,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261212-12 ← docs/backlog/proposals/2026-12-12-user.md#4 «Mobile calendar: «Реальная ставка» says it is the rate minus inflation, in the app and on the web»
 - accepted: AUTO-20261212-13 ← docs/backlog/proposals/2026-12-12-user.md#5 «Mobile «Мой план»: the rebalancing button does not speak in the masculine»
 - accepted: AUTO-20261212-14 ← docs/backlog/proposals/2026-12-12-user.md#6 «Game: the last free-course goal does not speak in the masculine — «Все острова уже повидал»»
+- accepted: AUTO-20261212-15 ← docs/backlog/tech-debt/2026-12-12-LE-225-1.md#1 «Keep a voyage that closed exactly level among the traded voyages»
