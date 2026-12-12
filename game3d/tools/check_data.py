@@ -3,7 +3,8 @@
 
 Checks that every file the scripts name with a literal `res://…` path exists and is not ignored by git, that the
 comic talks (data/talks.json) parse, that every word they use has text in every language of its catalogue, and that
-every hero with an expression sheet has a portrait for every emotion; a talk in the game's language has ru and en
+every hero with an expression sheet has a portrait for every emotion, that no catalogue text sits in the wrong
+language's column (LE-227); a talk in the game's language has ru and en
 for every word, an Amber Cliff talk has its French and a gloss (LE-040). Written after talks.json was silently left out
 of git by a `data/` rule in .gitignore.
 """
@@ -18,6 +19,13 @@ GAME = Path(__file__).resolve().parent.parent
 OPTIONAL: set = set()  # files a script names but may live without
 EMOTIONS = ["neutral", "happy", "surprised", "sly", "worried", "angry"]  # the portraits of a hero, left to right on sheets 06–23 (docs/design/README.md)
 problems = []
+CYRILLIC = re.compile(r"[\u0400-\u04FF]")
+LETTER = re.compile(r"[^\W\d_]")
+PLACEHOLDER = re.compile(r"%[a-z]")  # Godot format codes like %s, %d: not words of any language
+LATIN_RU_OK = {  # keys whose text is the same in every language on purpose; exempt from both the ru and the en rule
+    "LANG_RU",  # the language picker names each language in itself: «Русский» stays Cyrillic in English too
+    "LANG_EN",  # …and «English» stays Latin in Russian
+}
 
 
 def named_files():
@@ -67,6 +75,21 @@ def column_problems(name, rows):
         return []
     width = len(rows[0][1])
     return [f"{name}:{line}: {len(cells)} cells, header has {width}" for line, cells in rows[1:] if len(cells) != width]
+
+
+def language_problems(name, langs, texts):
+    """LE-227: a text sits in the column of its language. `en` and `fr` have no Cyrillic letter; `ru` has at least one
+    unless the text has no letters at all (numbers, symbols, %s). Keys in LATIN_RU_OK are exempt."""
+    out = []
+    for key, cells in texts.items():
+        if key in LATIN_RU_OK:
+            continue
+        for lang, text in zip(langs, cells):
+            if lang in ("en", "fr") and CYRILLIC.search(text):
+                out.append(f"{name}: {key}: Cyrillic in the {lang} text")
+            if lang == "ru" and not CYRILLIC.search(text) and LETTER.search(PLACEHOLDER.sub("", text)):
+                out.append(f"{name}: {key}: the ru text has no Cyrillic — left untranslated?")
+    return out
 
 
 def said(talk):
@@ -134,6 +157,8 @@ def main():
     for path in sorted((GAME / "i18n").glob("*.csv")):
         with open(path, encoding="utf-8", newline="") as f:
             problems.extend(column_problems(f"i18n/{path.name}", numbered_rows(f)))
+    for name in ("strings.csv", "talk.csv", "amber.csv"):
+        problems.extend(language_problems(f"i18n/{name}", *catalogue(name)))
     files = named_files()
     for rel in files:
         if not (GAME / rel).is_file():
