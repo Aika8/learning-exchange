@@ -1381,6 +1381,13 @@ Build and CI
   at the harbour "exchange" (the first-day route); LIQUIDITY at the silk "post". Not taken: a list of places per
   lesson (one goal needs one place). Draft copy of `GOAL_LEARN`. решено без Айки — отменяется так: change the row in
   `LessonGoals.PLACES` (`game3d/scripts/core/lesson_goals.gd`).
+- LE-205: `IslandGoals.for_refusal(key, island, ctx = {})` (`game3d/scripts/core/island_goals.gd`). (1) The task
+  names four keys; `FLOW_NO_EDGE` and `FLOW_PLAN_EXCHANGE_FIRST` away — chosen: their `Goals.for_refusal` goal with
+  the island of its place, as `anywhere` does (the ship is the current island, the Exchange hall stays "harbour").
+  Not taken: SAIL_HOME for them too. (2) `FLOW_NO_SAME` away needs the island's chain progress for `next()` — chosen:
+  an optional `ctx` (default `{}`, the chain's first spot). (3) In the harbour the result is exactly
+  `Goals.for_refusal` plus `island` (no `to`), as the task says; away results carry `to` like `anywhere`.
+  Nothing calls it yet. «решено без Айки — отменяется так: edit `IslandGoals.for_refusal`».
 
 - LE-212: `GoalLine.text` (game3d/scripts/core/goal_line.gd) gives `GOAL_SAIL_FREE` when a hint has `%s` and `to` is
   empty, and also, with a push_error, when `to` is not an island of `Ports.all()` (rather than a line with no island
