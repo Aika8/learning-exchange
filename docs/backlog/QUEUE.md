@@ -9042,3 +9042,116 @@ Run the Godot import in `game3d/` and commit the two generated `.uid` files, lik
 Why: `game3d/scripts/core/goal_line.gd:16-19` treats every `%s` hint as the island to sail to. `GOAL_LEARN` (`game3d/i18n/strings.csv:428`, LessonGoals) has a `%s` for a lesson name and the goal has no `to`, so the "What next?" line for a lesson goal would read "sail freely" (GOAL_SAIL_FREE). Found by LE-212, reviewer, 2026-12-12.
 
 When the goal has a `lesson` field, fill the `%s` with the translated lesson title, using the key the Lessons/lesson UI already uses for it (look it up, don't add a new one). Keep the island path for `to`. Add the lesson goals to `test_goal_line.gd`.
+
+### AUTO-20261212-3 — Commit the missing .uid files of lesson_goals.gd and test_lesson_goals.gd
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/lesson_goals.gd.uid`, `game3d/tests/unit/test_lesson_goals.gd.uid`
+- verify: `make test-game3d && git status --short game3d`
+- expect: all GUT tests pass and `git status` shows no untracked `.uid` files under `game3d/`
+- source: issue#460#1
+- added: 2026-12-12
+
+Why: `game3d/scripts/core/lesson_goals.gd` and `game3d/tests/unit/test_lesson_goals.gd` are the only tracked `.gd` files (2 of 147) with no committed `.uid`. Every Godot import creates them as untracked files, which dirties each run's tree and lets other PRs pick them up by accident. Found by LE-219, reviewer, 2026-12-12
+
+Run the Godot import (for example `make test-game3d`) on main, then commit the two generated `.uid` files and nothing else.
+
+### AUTO-20261212-4 — Keep suggest_stop strictly below the entry for tiny prices
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/voyage_plan.gd`, `game3d/tests/unit/test_voyage_plan_suggest_stop_below.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; the new test (suggest_stop(e, 0) < e for every 2 ≤ e ≤ 100) failed before the fix
+- source: docs/backlog/tech-debt/2026-12-12-LE-220-1.md#1
+- added: 2026-12-12
+
+Why: `game3d/scripts/core/voyage_plan.gd:69` — without ATR the stop is entry − entry/50, so for entry < 50 the
+
+  integer division is 0 and the suggested Anchor equals the entry; Mara then refuses her own suggestion with
+  MARA_ANCHOR_ABOVE. Found by LE-220, executor, 2026-12-12.
+
+In `suggest_stop`, step at least one minor unit below the entry (e.g. `entry_price - maxi(1, entry_price / 50)`),
+still clamped to ≥ 1 (entry 1 has no valid stop; keep 1). Add the test in a new file; existing tests stay as they are.
+
+### AUTO-20261212-5 — Game: the refusal after Mara's check no longer says the plan is «approved», and the game3d tools' unit tests run with the data check
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tools/check_data.py`
+- verify: `python3 game3d/tools/check_data.py && python3 -m unittest discover -s game3d/tools -p 'test_*.py'`
+- expect: green; `python3 -m unittest game3d/tools/test_no_approved.py` passes (on `main` it fails twice, both on `FLOW_PLAN_EXCHANGE_FIRST`); the output of `check_data.py` shows the tools' unit tests ran (`Ran 28 tests` or more, `OK`), and `check_data.py` exits non-zero when one of them fails
+- source: docs/backlog/proposals/2026-12-12-analyst.md#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `game3d/i18n/strings.csv:228` (`FLOW_PLAN_EXCHANGE_FIRST`, added with #375) says «План у Мары одобрен» / "Mara approved the plan", which LE-390 removed everywhere (lesson A7: there is no "approved", `MARA_OK` at `:252` now reads «План записан: вход, Якорь, размер.»). The guard for it, `game3d/tools/test_no_approved.py`, never ran: `Makefile:13` discovers only `scripts/backlog`, `Makefile:38` runs only `check_data.py`, and `.github/workflows/ci.yml` runs `make test`, so all five `game3d/tools/test_*.py` files are outside CI. Issue #222 (wire them in) was refused by the intake because it needed the `Makefile`. Решено без Айки: how to run the tools' tests without touching the protected Makefile?; options a) wait for Aika to edit the Makefile b) let `check_data.py` (which `make check-game3d-data` and CI already run) run them c) leave them local-only; chosen b because it needs no protected path and fails CI the same way; undo by deleting the discover block in `check_data.py` once `make check-game3d-data` runs `unittest discover -s game3d/tools` itself.
+
+1. In `game3d/i18n/strings.csv` rewrite only the ru and en cells of `FLOW_PLAN_EXCHANGE_FIRST`, keeping the meaning and
+   the key: e.g. ru «План у Мары записан — дальше путь лежит через Биржу: зайди в зал, после него можно отчаливать.»,
+   en «Mara wrote the plan down — the way on goes through the Exchange: step into the hall, and after it you may cast
+   off.» No cell of `strings.csv` may contain «одобр» (ru) or «approv» (en); the key column is not checked.
+2. In `game3d/tools/check_data.py`, inside `main()` (never at module level: `test_check_data.py` imports this file),
+   after the data problems are reported, run
+   `unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.discover(str(GAME / "tools"), pattern="test_*.py"))`
+   and `sys.exit(1)` when the result is not successful. Keep the existing success line.
+3. Log the copy in `DECISIONS.md` (`## Backlog run (December 2026)`) as a copy draft, and the wiring with the undo
+   above. Open PR #463 (LE-226) also edits `check_data.py`: rebase on it if it merged first; do not touch its checks.
+
+### AUTO-20261212-6 — Game3d: every tracked `.gd` has its tracked `.uid`, checked by a test
+- status: todo
+- size: S
+- paths: `game3d/tools/test_uid_sidecars.py`, `game3d/scripts/core/goal_line.gd.uid`, `game3d/tests/unit/test_goal_line.gd.uid`, `game3d/tests/unit/test_first_week.gd.uid`, `game3d/tests/unit/test_report_season_edges.gd.uid`
+- verify: `python3 -m unittest game3d/tools/test_uid_sidecars.py`
+- expect: green; the test lists every `git ls-files 'game3d/**/*.gd'` path whose `<path>.uid` is not tracked and fails naming them; on `main` today it names six (`goal_line.gd`, `lesson_goals.gd`, `test_first_week.gd`, `test_goal_line.gd`, `test_lesson_goals.gd`, `test_report_season_edges.gd`)
+- source: docs/backlog/proposals/2026-12-12-analyst.md#2
+- added: 2026-12-12
+- depends: AUTO-20261212-1
+- needs: godot
+
+Why: issue #437, AUTO-20261212-1 and AUTO-20261212-3 each fix the `.uid` files of one task by hand, and the same slip repeated in the last day for LE-212 (#446), LE-213 (#448) and LE-218 (#449): each Godot import then leaves untracked files and the UIDs differ between machines. `scripts/backlog/backlog.py:456` already lets a task add the `.uid` next to an allowed script, so only a check is missing (CLAUDE.md: what a test can check is checked there).
+
+Read `game3d/tools/test_no_approved.py` for the style (stdlib only). New `test_uid_sidecars.py`: run
+`git ls-files -- '*.gd'` with `cwd` = `game3d/` and the set of tracked `*.gd.uid`; assert the list of `.gd` without a
+`.uid` is empty and print it. Skip (`self.skipTest`) when `git` is missing or the folder is not a checkout. Create the
+four `.uid` files in `paths` by running `cd game3d && godot --headless --path . --import` and committing only those
+four (the two of `lesson_goals` come from AUTO-20261212-1; if that task has not merged, wait for it — do not add them
+here, two branches adding different UIDs for one file conflict). The test runs in CI once the first proposal of this
+file (tools tests from `check_data.py`) has merged.
+
+### AUTO-20261212-7 — Game: a pure helper finds the Anchor that still rests on the exchange, so a new day can keep it
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/anchors.gd`, `game3d/scripts/core/anchors.gd.uid`, `game3d/tests/unit/test_anchors.gd`, `game3d/tests/unit/test_anchors.gd.uid`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; `Anchors.resting(list, "FORGE")` returns `{id, trigger, limit, qty}` of the one `STOP_LIMIT` `SELL` on FORGE in state `WAITING`, the newest by `createdAt` when there are several, and `{}` for an empty list, another instrument, a `BUY`, or states `TRIGGERED`, `SUBMITTED`, `PARTIALLY_FILLED`, `FILLED`, `UNFILLED`, `REJECTED`, `CANCELLED`; a malformed entry (missing keys, `null`) is skipped with no script error
+- source: docs/backlog/proposals/2026-12-12-analyst.md#3
+- added: 2026-12-12
+- priority: bug
+- needs: godot
+
+Why: `game3d/scripts/game.gd:149` (`start_day`, called by `chronicle.gd:408` `next_day`) sets `anchor_id = -1` without `DELETE /conditional-orders/<id>`, while the position stays (`game.gd:64-67` reads `holding` from the server). On day 2 the Anchor still rests on the exchange (ADR-0008: the exchange keeps it), but `ctx()` says `anchored: false`, `GameFlow.exposed` is true, the goal becomes SET_ANCHOR (`goals.gd`), the hall enables the Anchor button again (`hall.gd:439`: `_held > 0 and anchor_id <= 0`) and a second stop for the same shares can be placed; if both fire, twice the holding is offered for sale. `approve()` → `lift_anchor()` (`game.gd:199`, `:224`) cannot remove the old one either, since `anchor_id` is already -1. `GOAL_REPORT_NIGHT_ANCHOR` (`strings.csv:396`) tells the captain «Твой груз и Якорь видны в зале Биржи», which a report night on day 2+ contradicts. Решено без Айки: does a held position keep its Anchor overnight?; options a) keep it (re-read the resting stop at the start of the day) b) cancel all stops at night c) leave as is; chosen a because the stop really is still on the exchange and the lesson is that it protects the cargo while the captain sleeps; undo by not calling the helper.
+
+`game.gd` is a visual path for agents, so this task builds and pins only the pure part; the wiring is listed under
+«After the holiday». New `game3d/scripts/core/anchors.gd`, `class_name Anchors`, `extends RefCounted`, one
+`static func resting(conditionals: Array, instrument: String) -> Dictionary`, reading the `ConditionalOrder` shape of
+`api/openapi.yaml` (`conditionalId`, `instrument`, `kind`, `side`, `qty`, `triggerPrice`, `limitPrice`, `state`,
+`createdAt`; states at `api/openapi.yaml:943-948`). The returned keys match what `game.gd drop_anchor` stores in
+`anchor` plus `id`. Doc comment: what it is for and that `start_day` should use it (one line). Tests in
+`test_anchors.gd` with inline dictionaries, every case of `expect`. Log the decision in `DECISIONS.md`.
+
+### AUTO-20261212-8 — Game goals: the «What next?» line of every refusal goal on every island is ready to show (harbour shape kept)
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/island_goals.gd`, `game3d/tests/unit/test_island_refusal_lines.gd`, `game3d/tests/unit/test_island_refusal_lines.gd.uid`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; for every refusal key that `game_flow.gd` returns × every island of `Ports.ORDER` × ru and en, `GoalLine.text(IslandGoals.for_refusal(key, island, ctx))` is non-empty, not a key, has no `%s` left, and a goal with a non-empty `to` names that island's title; `island_goals.gd` code is unchanged apart from comments
+- source: docs/backlog/proposals/2026-12-12-analyst.md#4
+- added: 2026-12-12
+- needs: godot
+
+Why: issue #456 (refused by the intake for an empty description): in Spark Harbour `IslandGoals.for_refusal` returns `Goals.for_refusal` plus `island` only, with no `to` (`game3d/scripts/core/island_goals.gd:102-105`), while every other result and `anywhere` carry `to` (`:66`, `:93`). `test_island_refusals.gd:78-84` pins that harbour shape exactly (equal to `Goals.for_refusal` apart from `island`), and existing tests may not change. Решено без Айки: add `to` in the harbour or keep the shape?; options a) add `to: ""` (needs the LE-205 test changed — not allowed) b) keep the shape and document that callers read `g.get("to", "")`, as `GoalLine.text` already does (`goal_line.gd:15`) c) a helper to normalise goals; chosen b because it changes no behaviour and no test; undo by adding `to` in `for_refusal` and superseding the LE-205 test with a new one.
+
+Read `game3d/tests/unit/test_goal_line.gd` (how it builds a `translate` from `strings.csv` and `amber.csv`) and
+`test_island_refusals.gd` (`_refusal_keys()` reads the keys from the source). The new test reuses those two ideas
+(copy the small helpers; do not preload another test's private functions unless `test_goal_line.gd` already does so).
+Use `ctx = {"done": {}, "visits": {island: 1}}` for `FLOW_NO_SAME`. In `island_goals.gd` only extend the doc comment
+of `for_refusal`: the harbour result has no `to`, read it with `get("to", "")`.

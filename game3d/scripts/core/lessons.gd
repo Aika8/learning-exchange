@@ -72,10 +72,14 @@ static func years_to_double_x10(rate_bps: int) -> int:
 	return 7200 * 10 / rate_bps if rate_bps > 0 else 0
 
 
-## The fog: what `amount` buys after `years` of `inflation_bps` (in today's coins).
+## The fog: what `amount` buys after `years` of `inflation_bps` (in today's coins). Negative inflation (deflation)
+## makes the coins buy more. Inflation of −100% or worse means prices fall to nothing: no finite answer, returns -1
+## (as `needed_to_recover_bps` does) once at least one year passes.
 static func after_fog(amount: int, inflation_bps: int, years: int) -> int:
 	var v := amount
 	for i in years:
+		if 10000 + inflation_bps <= 0:
+			return -1
 		@warning_ignore("integer_division")
 		v = v * 10000 / (10000 + inflation_bps)
 	return v
