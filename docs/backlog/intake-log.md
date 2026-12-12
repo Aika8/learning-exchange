@@ -315,3 +315,7 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - not taken (not a small checkable task): issue#456#1 «IslandGoals.for_refusal returns no `to` key in Spark Harbour»: description empty or longer than ~1500 tokens
 - accepted: AUTO-20261212-3 ← issue#460#1 «Commit the missing .uid files of lesson_goals.gd and test_lesson_goals.gd»
 - accepted: AUTO-20261212-4 ← docs/backlog/tech-debt/2026-12-12-LE-220-1.md#1 «Keep suggest_stop strictly below the entry for tiny prices»
+- accepted: AUTO-20261212-5 ← docs/backlog/proposals/2026-12-12-analyst.md#1 «Game: the refusal after Mara's check no longer says the plan is «approved», and the game3d tools' unit tests run with the data check»
+- accepted: AUTO-20261212-6 ← docs/backlog/proposals/2026-12-12-analyst.md#2 «Game3d: every tracked `.gd` has its tracked `.uid`, checked by a test»
+- accepted: AUTO-20261212-7 ← docs/backlog/proposals/2026-12-12-analyst.md#3 «Game: a pure helper finds the Anchor that still rests on the exchange, so a new day can keep it»
+- accepted: AUTO-20261212-8 ← docs/backlog/proposals/2026-12-12-analyst.md#4 «Game goals: the «What next?» line of every refusal goal on every island is ready to show (harbour shape kept)»
