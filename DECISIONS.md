@@ -1337,6 +1337,23 @@ Build and CI
   several fills with a fee at equal or rising prices gives no B6 (the equal-price case fails on the code before
   e818a093 with the reported `avgCost=10018`), a second order below cost gives exactly one. Решено без Айки —
   отменяется так: delete the test file.
+- LE-210: report-season goals (`ReportGoals.next`) and their hint texts. Chosen: ids as an enum (`HEAR_OLVA`,
+  `REPORT_NIGHT_ANCHOR`, `REPORT_NIGHT_WAIT`, `READ_REPORT`) like `Goals`, action always `Goals.NONE` (the season is
+  not a GameFlow state); an unknown phase gives `{}` with an error, not a fallback goal. Draft copy (game words, real
+  terms in brackets, no advice): HEAR_OLVA «Кузня скоро отчитается: послушай у Ольвы Перо ожидания рынка (консенсус).»;
+  REPORT_NIGHT_ANCHOR says only what a gap does to a stop-limit (opens past the Anchor's level, stays out of the market,
+  may not fill) and where the cargo and Anchor are shown — nothing about keeping, selling or moving the position;
+  REPORT_NIGHT_WAIT «отчёт выйдет, пока Биржа закрыта — Ольва Перо расскажет, чего ждёт рынок»; READ_REPORT «прочти у
+  Летописца … (сюрприз) … (гэп)». Not taken: a "two days" countdown in the text (ReportSeason has no day count to
+  read it from). Not wired into the HUD here (paths are the pure class, the strings and the test). решено без Айки —
+  отменяется так: edit the four `GOAL_*` rows in `game3d/i18n/strings.csv` and `report_goals.gd`.
+- LE-209: `AfterLoss.goal` (game3d) — a losing day is `SessionFacts.pnl < 0` (closed and marked voyages after fees);
+  a flat day and a day without trades are not losing. A ctx without `island` counts as Spark Harbour (`"harbour"`,
+  the id in `ports.gd`), so the place is the packet boat ("ferry"); on any other island it is the ship. The goal is
+  not wired into `Goals.next` or the HUD yet (the task asks only for the pure function). Copy draft:
+  `GOAL_REST_ON_AMBER` ru/en as in the task; it names the packet boat even when the place is the ship (copy for
+  other islands is left for a later task). Решено без Айки — отменяется так: edit `after_loss.gd` and the
+  `GOAL_REST_ON_AMBER` row of `game3d/i18n/strings.csv`.
 - LE-208: two questions the task left open in `ProblemGoals`. (1) `UNAUTHORIZED` — chosen: not player-fixable,
   because "start again from the main menu" has no spot in `harbour.gd` `HARBOUR_SPOTS` (the main menu is a scene,
   not a place to walk to) and the task says to list it then. (2) `LEVERAGE_NOT_ALLOWED`, `UNKNOWN_POSITION`,
@@ -1344,6 +1361,12 @@ Build and CI
   Goal ids `SMALLER_ORDER`, `LIMIT_ON_LADDER`, `CHECK_OPEN_ORDERS` and their ru/en texts are drafts. Not taken: a menu
   spot in the harbour (changes how `game3d` looks). Nothing shows these goals yet; the hall still shows `ERR_<CODE>`.
   «решено без Айки — отменяется так: move a code from `NOT_PLAYER_FIXABLE` into `ProblemGoals.for_code`».
+- LE-211: where RISK, ANCHOR and SURPRISE are taught (the task named only the rest) — chosen: RISK at "mara" (met
+  when Mara approves the plan, `game.gd approve`), ANCHOR at "exchange" (dropped from the hall, `hall.gd`), SURPRISE
+  and GAP at "olva" (the Forge report season she explains). FEES, taught both in the hall and at the silk post, points
+  at the harbour "exchange" (the first-day route); LIQUIDITY at the silk "post". Not taken: a list of places per
+  lesson (one goal needs one place). Draft copy of `GOAL_LEARN`. решено без Айки — отменяется так: change the row in
+  `LessonGoals.PLACES` (`game3d/scripts/core/lesson_goals.gd`).
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
