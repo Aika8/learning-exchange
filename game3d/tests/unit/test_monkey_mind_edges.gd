@@ -77,7 +77,7 @@ func test_zero_delta_moves_nothing() -> void:
 	var sitting := MonkeyMind.new(2)
 	sitting.position = perches[2]
 	sitting.perch = 2
-	for i in 100:
+	for i in 1000:  # far past her 2 s wait, had a zero step counted as some time
 		sitting.aboard(0.0, perches)
 	assert_eq(sitting.position, perches[2])
 	assert_eq(sitting.perch, 2, "time does not pass, so she does not move on")
@@ -104,11 +104,11 @@ func test_a_huge_step_ends_on_a_perch_not_past_it() -> void:
 func test_perch_out_of_range_is_clamped() -> void:
 	var perches := _rig()
 	var high := MonkeyMind.new()
-	high.perch = 99
+	high.perch = perches.size() * 20 - 2  # a wrap-around would land on size - 2, the clamp on size - 1
 	high.aboard(STEP, perches)
 	assert_eq(high.perch, perches.size() - 1)
 	var low := MonkeyMind.new()
-	low.perch = -5
+	low.perch = -3  # a wrap-around would land on size - 3, the clamp on 0
 	low.aboard(STEP, perches)
 	assert_eq(low.perch, 0)
 	var one: Array[Vector3] = [Vector3(0, 4, 0)]
