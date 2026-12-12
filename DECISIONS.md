@@ -1287,6 +1287,13 @@ Build and CI
   current island too (then "" could never be returned while standing on an unlanded island). The goal ids
   (`ISLE_<ISLAND>_<SPOT>`, `SAIL_ON`) have no hint texts yet: nothing shows them, the texts come with the screen.
   «решено без Айки — отменяется так: переставить элементы в `IslandGoals.CHAINS` или поменять `_unvisited_after`.»
+- LE-203: hint texts for the island goals (`GOAL_ISLE_<ISLAND>_<SPOT>`, `GOAL_SAIL_ON`, `GOAL_SAIL_FREE` in
+  `game3d/i18n/strings.csv`) are a copy draft, Aika may rewrite them. Each names the spot, the island and the idea
+  from that spot's talk with the real term in brackets; the pyramid rows say "only look". `GOAL_SAIL_ON` takes the
+  island's title as `%s` after "next course:", so it reads right for titles with and without «Остров» in them.
+  `GOAL_SAIL_FREE` is for `to` == ""; `IslandGoals` still gives `GOAL_SAIL_ON` there — the screen picks the key.
+  Not taken: crypto `bot_info`/`bot_trader` terms beyond the talk ("price uncertainty", "24/7 market" are drafts).
+  «решено без Айки — отменяется так: переписать строки `GOAL_ISLE_*`/`GOAL_SAIL_*` в `strings.csv`.»
 - LE-320 — the mistakes card on the mobile review screen has no title and no "none found" line: the task asks the
   card to "say there were none", but its paths leave out `ru.json`/`en.json` and no existing key says it (the i18n test
   forbids a `t()` key the files lack). Chosen: with no mistakes the card is not rendered (`MistakesCard` returns null);
@@ -1354,6 +1361,20 @@ Build and CI
   Goal ids `SMALLER_ORDER`, `LIMIT_ON_LADDER`, `CHECK_OPEN_ORDERS` and their ru/en texts are drafts. Not taken: a menu
   spot in the harbour (changes how `game3d` looks). Nothing shows these goals yet; the hall still shows `ERR_<CODE>`.
   «решено без Айки — отменяется так: move a code from `NOT_PLAYER_FIXABLE` into `ProblemGoals.for_code`».
+- LE-207: hint texts `GOAL_PLACE_ANCHOR`, `GOAL_ANCHOR_BELOW_ENTRY`, `GOAL_CHOOSE_SIZE`, `GOAL_SMALLER_SIZE`,
+  `GOAL_RECOVER` (ids of `PlanGoals`) in `game3d/i18n/strings.csv` are a copy draft, Aika may rewrite. Plan fixes name
+  «Mara's table» (`place` "mara"); `RECOVER` names the packet boat by the pier (`place` "ferry") and promises no pay.
+  «решено без Айки — отменяется так: rewrite the five rows; the test only needs them non-empty, not the key, no `%s`».
+- LE-204: `IslandGoals.anywhere` (`game3d/scripts/core/island_goals.gd`) joins `Goals.next` and the island chains.
+  (1) The known gap, a question for Aika: cargo without an Anchor away from Spark Harbour — sailing is refused and
+  the island has no Exchange hall of the slice, yet the goal is SET_ANCHOR on "harbour" (only when cushion and plan
+  are done; otherwise `Goals.next` names provisions or the plan first). Options for Aika: let the Anchor be set from
+  the ship anywhere, or allow sailing home with exposed cargo. (2) Which island a `Goals.next` goal carries — chosen:
+  "harbour" (its places are Spark Harbour spots), except the "ship", which every island has, so the current island;
+  with exposed cargo always "harbour", as the task says. Not taken: the current island for every goal (its place
+  would not exist there). (3) Every result carries `to` ("" unless it sails). Copy draft: `GOAL_SAIL_HOME` ru/en.
+  Nothing calls `anywhere` yet (the HUD still uses `Goals.next`). «решено без Айки — отменяется так: edit
+  `IslandGoals.anywhere` / `_with_island` and the `GOAL_SAIL_HOME` row of `game3d/i18n/strings.csv`».
 - LE-211: where RISK, ANCHOR and SURPRISE are taught (the task named only the rest) — chosen: RISK at "mara" (met
   when Mara approves the plan, `game.gd approve`), ANCHOR at "exchange" (dropped from the hall, `hall.gd`), SURPRISE
   and GAP at "olva" (the Forge report season she explains). FEES, taught both in the hall and at the silk post, points
