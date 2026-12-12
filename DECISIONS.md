@@ -1368,6 +1368,12 @@ Build and CI
   lesson (one goal needs one place). Draft copy of `GOAL_LEARN`. решено без Айки — отменяется так: change the row in
   `LessonGoals.PLACES` (`game3d/scripts/core/lesson_goals.gd`).
 
+- LE-212: `GoalLine.text` (game3d/scripts/core/goal_line.gd) gives `GOAL_SAIL_FREE` when a hint has `%s` and `to` is
+  empty, and also, with a push_error, when `to` is not an island of `Ports.all()` (rather than a line with no island
+  in it). The island title goes through the same `translate` as the hint: the game already adds `AMB_TITLE` (amber.csv
+  ru/en) to TranslationServer in session.gd, so GoalLine has no special case for Amber Cliff. «решено без Айки —
+  отменяется так: change the two early returns in goal_line.gd.»
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
