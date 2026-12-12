@@ -9155,3 +9155,119 @@ Read `game3d/tests/unit/test_goal_line.gd` (how it builds a `translate` from `st
 (copy the small helpers; do not preload another test's private functions unless `test_goal_line.gd` already does so).
 Use `ctx = {"done": {}, "visits": {island: 1}}` for `FLOW_NO_SAME`. In `island_goals.gd` only extend the doc comment
 of `for_refusal`: the harbour result has no `to`, read it with `get("to", "")`.
+
+### AUTO-20261212-9 — Glossary: the trailing stop and the trailing take-profit say how they differ
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryTrailingWordsTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryTrailingWordsTest' --tests 'app.GlossaryFieldGuideTermsTest' --tests 'app.GlossaryHasToolTermsTest' --tests 'app.CatalogueTest' --tests 'app.AssistantGlossaryContractTest'`
+- expect: green; the new test fails before the change: ru definition of `trailing-take-profit` contains «активац» and «прибыл», en contains "activation" and "profit"; ru definition of `trailing-stop` contains «сразу» and «убыт», en contains "from the start" and "loss"; the two definitions differ in at least their first five words in both languages; the real and lore names of both terms are unchanged
+- source: docs/backlog/proposals/2026-12-12-user.md#1
+- added: 2026-12-12
+
+Why: `docs/lore/glossary.yaml` line ~161 `trailing-take-profit`: «Уровень выхода, который идёт за ценой на заданном расстоянии и закрывает позицию, когда цена разворачивается.»; line ~219 `trailing-stop`: «Стоп, который идёт за ценой на заданном расстоянии от пика и закрывает позицию, когда цена откатилась на это расстояние.» Read one after the other, they say the same thing, and the mobile stops screen offers the take-profit while the field guide (A9) teaches the stop. On 8091 «Чем трейлинг-стоп отличается от трейлинг тейк-профита?» answered «В этом периоде у вас ещё нет заявок. За период вы заплатили 0.00 SPARK комиссий…». The real difference is in the engine: `backend/engine/src/main/java/engine/Conditional.java` `TRAILING_TP` waits for `activationPrice` (the profit level) before it starts to follow the price (`trail`, phase WAITING → ARMED), while a trailing stop (field guide A9, «trailing stop from the peak») follows from the entry and is there to cut a loss.
+
+Change only the two `definition` lines (ru and en), keeping their ids, `real` and `lore`:
+- `trailing-take-profit` ru: «Выход с прибылью: ждёт, пока цена дойдёт до заданного уровня (цена активации), и только
+  потом идёт за ней на заданном расстоянии; закрывает позицию, когда цена развернулась.» en: "An exit with a profit:
+  it waits until the price reaches a set level (the activation price), and only then follows it at a set distance;
+  it closes the position when the price turns back."
+- `trailing-stop` ru: «Стоп, который сразу после входа идёт за ценой на заданном расстоянии от её лучшего значения и
+  закрывает позицию, когда цена откатилась на это расстояние; ограничивает убыток с первой минуты.» en: "A stop that
+  follows the price from the start at a set distance from its best value and closes the position when the price falls
+  back that far; it limits the loss from the first minute."
+New test built like `GlossaryFieldGuideTermsTest` (a `Catalogue` from the two yaml files), with a class doc comment
+naming this task, asserting what `expect` says. Do not touch `Conditional.java` or any client.
+
+### AUTO-20261212-10 — Glossary: four new definitions stop leaning on words defined nowhere — breadth, t-statistic, expectancy, edge
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryPlainDefinitionsTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryPlainDefinitionsTest' --tests 'app.GlossaryFieldGuideTermsTest' --tests 'app.CatalogueTest' --tests 'app.AssistantGlossaryContractTest'`
+- expect: green; the new test fails before the change: ru `breadth` definition does not contain «длинной средней» and contains «средн» and «долг»; en does not contain "long average"; ru `t-statistic` does not contain «стандартн», en does not contain "standard error", and ru contains «случа» and en contains "chance"; ru `expectancy` contains «единицах риска», en contains "units of risk"; ru `edge` does not start with «Положительное матожидание» and contains «в среднем» and «(положительное матожидание)», en contains "on average" and "(positive expectancy)"
+- source: docs/backlog/proposals/2026-12-12-user.md#2
+- added: 2026-12-12
+
+Why: on 8091 «Что такое ширина рынка?» → «Доля бумаг рынка, чья цена выше своей длинной средней…», and the next question «Что такое длинная средняя?» → «Этого слова я пока не знаю — вот ваши цифры.»; «What is a t-statistic?» → «The average result divided by its standard error…», and «Что такое стандартная ошибка?» → «Этого слова я пока не знаю». «Что такое матожидание?» → «Средний результат сделки в R…» — «в R» is not said there (R is only inside the `r-multiple` entry). «Что такое edge?» → «Положительное матожидание метода…» — a chain of three unknown words. Lines in `docs/lore/glossary.yaml`: `expectancy` ~153, `breadth` ~203, `edge` ~227, `t-statistic` ~231.
+
+Change only these `definition` lines (ru and en), keeping ids, `real` and `lore`:
+- `breadth` ru: «Доля бумаг рынка, чья цена выше своей средней цены за долгий срок; говорит, где рынок сейчас, а не куда он
+  пойдёт.» en: "The share of a market's securities priced above their own average over a long period; it tells where
+  the market is, not where it goes."
+- `t-statistic` ru: «Число, которое показывает, насколько средний результат отличается от нуля с учётом разброса и
+  числа случаев; чем оно больше, тем меньше результат похож на случайность.» en: "A number that shows how far the
+  average result stands from zero given the spread of results and the number of cases; the larger it is, the less the
+  result looks like chance."
+- `expectancy` ru: «Средний результат сделки в R (в единицах риска, принятого до входа) по многим сделкам; одна сделка о
+  нём ничего не говорит.» en: "The average result per trade in R (units of risk taken before the entry) over many
+  trades; one trade says nothing about it."
+- `edge` ru: «Метод, который на многих сделках в среднем приносит больше, чем теряет (положительное матожидание).» en:
+  "A method that on average makes more than it loses over many trades (positive expectancy)."
+New test built like `GlossaryFieldGuideTermsTest`, class doc comment naming this task, asserting `expect`. If another
+task has already changed one of these lines, keep its meaning and only make the assertions of `expect` hold.
+
+### AUTO-20261212-11 — Mobile session review: the chasing and storm mistakes say what happened in plain words
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/mistakes-plain-words.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/mistakes-plain-words.test.mjs test/mistakes-texts.test.mjs test/mistakes.test.mjs test/i18n.test.mjs test/i18n-placeholders.test.mjs`
+- expect: green; the new test fails before the change: ru `mistakes.B1_CHASING_A_MOVE` does not contain «чужим» and contains «+{{rise}}%» and «страх упустить», en does not contain "someone else's" and contains "+{{rise}}%" and "fear of missing out"; ru `mistakes.B9_IN_STORM` does not contain «не входить» and contains «Шторм», en does not contain "stay out" and contains "Storm"; both keep exactly the placeholders they have today
+- source: docs/backlog/proposals/2026-12-12-user.md#3
+- added: 2026-12-12
+
+Why: the review lines merged by LE-319 (`clients/mobile/src/i18n/ru.json:632` and `:640`): «Покупка после роста на +{{rise}}% за сессию: это движение было чужим.» — a newcomer reads «чужим» as «someone else's money?»; en "the move was someone else's" is just as puzzling. «Вход, когда рынок говорил «не входить».» (en "Opened while the market said stay out.") — nothing in the app ever says «не входить»: what the person can see is the market regime «Шторм» on the calendar screen (`calendar.regime`, `regime.STORM`) and the glossary's «Волатильность … в шторм — в разы сильнее». The server's detail for B9 is the storm regime (QUEUE.md near line 1250), so the line can name it.
+
+Change only these two keys in ru and en:
+- `B1_CHASING_A_MOVE` ru: «Покупка после роста на +{{rise}}% за сессию: вы вошли, когда рост уже случился (страх
+  упустить).» en: "Bought after a rise of +{{rise}}% this session: you came in after the rise had already happened
+  (fear of missing out)."
+- `B9_IN_STORM` ru: «Вход, когда режим рынка был «Шторм»: цена в это время колеблется в разы сильнее.» en: "Opened
+  while the market regime was «Storm»: prices swing several times more then."
+New `node:test` file reading both json files, with a top comment naming this task. Do not touch `src/mistakes.ts` or
+other keys; `mistakes-texts.test.mjs` already checks «+14%» for B1 and must stay green.
+
+### AUTO-20261212-12 — Mobile calendar: «Реальная ставка» says it is the rate minus inflation, in the app and on the web
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/mobile/test/real-rate-words.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/real-rate-words.test.mjs test/calendar.test.mjs test/i18n.test.mjs test/i18n-placeholders.test.mjs && cd ../web && npm ci && npm test`
+- expect: green; the new test fails before the change: mobile ru `calendar.realRate` and web ru `macro.realRate` both contain «Реальная ставка» and «инфляц»; mobile en `calendar.realRate` and web en `macro.realRate` both contain "Real rate" and "inflation"; the mobile and web strings are equal per language
+- source: docs/backlog/proposals/2026-12-12-user.md#4
+- added: 2026-12-12
+
+Why: the calendar screen (`clients/mobile/src/app/calendar.tsx:37-40`) shows four lines in a row: «Базовая ставка», «Инфляция», «Реальная ставка», «Ставка по вкладам». A newcomer knows three of the four words; «Реальная ставка» is in neither the screen nor the glossary, and its number is coloured red when negative (`realRateTone`) with no word on why. The server computes it as policy rate − inflation (`macro.realRateBps`, LE-352 in QUEUE.md). The web calendar (`clients/web/src/components/Calendar.tsx:38`) shows the same label.
+
+Change only these four values: mobile `calendar.realRate` and web `macro.realRate`, ru «Реальная ставка (ставка −
+инфляция)», en "Real rate (rate − inflation)". The new test reads the mobile files and, through
+`new URL('../../web/src/i18n/<l>.json', import.meta.url)`, the web ones; top comment naming this task. Do not change
+the screens or the colour logic.
+
+### AUTO-20261212-13 — Mobile «Мой план»: the rebalancing button does not speak in the masculine
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/test/ru-no-masculine-first-person.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/ru-no-masculine-first-person.test.mjs test/i18n.test.mjs test/i18n-placeholders.test.mjs`
+- expect: green; the new test fails before the change: no value anywhere in `clients/mobile/src/i18n/ru.json` matches `/(^|[\s«])Я\s+\S+л([\s.,!»]|$)/u` (a first-person past verb in the masculine); `plan.checked` is «Проверено»
+- source: docs/backlog/proposals/2026-12-12-user.md#5
+- added: 2026-12-12
+
+Why: the rebalancing reminder on «Мой план» ends with the button «Я проверил» (`clients/mobile/src/i18n/ru.json:581`, `plan.tsx:98`). It is the only first-person past verb in the app's Russian copy, and it is masculine; a woman pressing it says something written for someone else. Everywhere else the app uses «вы» or neutral forms. The English "I checked" has no gender and stays.
+
+Change ru `plan.checked` to «Проверено». New `node:test` file walking every string value of ru.json (nested objects)
+and asserting the regex of `expect` finds nothing, with a top comment naming this task. Do not touch en.json or the
+screen.
+
+### AUTO-20261212-14 — Game: the last free-course goal does not speak in the masculine — «Все острова уже повидал»
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tools/test_sail_free_words.py`
+- verify: `python3 game3d/tools/test_sail_free_words.py && python3 game3d/tools/check_data.py`
+- expect: both green; the new test fails before the change: ru `GOAL_SAIL_FREE` does not contain «повидал» and contains «выбирай курс сам»; en `GOAL_SAIL_FREE` is unchanged and non-empty; the row has no `%s` in ru or en
+- source: docs/backlog/proposals/2026-12-12-user.md#6
+- added: 2026-12-12
+
+Why: walking a new game to the end of the island goals, the last line is `GOAL_SAIL_FREE` (`game3d/i18n/strings.csv:433`) «Все острова уже повидал: выбирай курс сам — любой остров, любая цель.» — masculine «повидал», the same trouble as «не был» in `GOAL_EXPLORE` (queued, QUEUE.md near line 7244) but in a different row that that task does not name. Every other goal is an imperative with no gender. Words only, not the look.
+
+Change only ru `GOAL_SAIL_FREE` to «Все острова уже позади: выбирай курс сам — любой остров, любая цель.» New
+`unittest` file built like `game3d/tools/test_moon_word.py` (reads `strings.csv` with `csv.DictReader`, key column
+`keys`), with a module docstring naming this task. Do not touch other rows (`GOAL_EXPLORE` belongs to its own task).
