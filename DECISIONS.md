@@ -1381,6 +1381,15 @@ Build and CI
   at the harbour "exchange" (the first-day route); LIQUIDITY at the silk "post". Not taken: a list of places per
   lesson (one goal needs one place). Draft copy of `GOAL_LEARN`. решено без Айки — отменяется так: change the row in
   `LessonGoals.PLACES` (`game3d/scripts/core/lesson_goals.gd`).
+- LE-219: what `Lessons.after_fog` answers for inflation of −100% or worse (it divided by zero) — chosen: -1, "no
+  finite answer" (prices fall to nothing), the same sentinel `needed_to_recover_bps` uses; with 0 years it still
+  returns the amount. Not taken: clamping to −99.99% (overflows within a few years) or returning the amount unchanged
+  (says the fog did nothing). The server's inflation never gets there. решено без Айки — отменяется так: change the
+  guard in `after_fog` and the two -1 asserts in `test_lessons_edges.gd`.
+- LE-219: a crossed book in `Lessons.spread` (bid > ask) — chosen: report the negative spread as it is (abs −2, bps of
+  the mid, toward zero); the code already did this, no change. Bid = ask is 0; a missing side (≤ 0) is {0, 0}. Not
+  taken: clamping to 0 (hides that the book is crossed). The hall only shows the SPREAD lesson with both sides > 0.
+  решено без Айки — отменяется так: add a `bid > ask` branch in `spread` and change `test_crossed_book_spread_is_negative`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
