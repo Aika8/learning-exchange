@@ -1375,12 +1375,31 @@ Build and CI
   would not exist there). (3) Every result carries `to` ("" unless it sails). Copy draft: `GOAL_SAIL_HOME` ru/en.
   Nothing calls `anywhere` yet (the HUD still uses `Goals.next`). «решено без Айки — отменяется так: edit
   `IslandGoals.anywhere` / `_with_island` and the `GOAL_SAIL_HOME` row of `game3d/i18n/strings.csv`».
+- LE-213: `game3d/tests/unit/test_first_week.gd` walks `IslandGoals.anywhere` from day 1. Two readings of the task:
+  (1) the night after the chronicle clears `anchored` as well as `holding` (a closed position has no stop) — not taken:
+  keeping `anchored` (no goal reads it without cargo, so both pass); (2) the walk stops as soon as every chain is done
+  and every island visited (the island underfoot counts, as in `IslandGoals.next`), within 150 steps; a SAILING goal
+  with an empty `to` stays on the island and returns to PORT through the SAIL_OR_STAY goal of the flow.
+  «решено без Айки — отменяется так: edit `_walk` in the test».
 - LE-211: where RISK, ANCHOR and SURPRISE are taught (the task named only the rest) — chosen: RISK at "mara" (met
   when Mara approves the plan, `game.gd approve`), ANCHOR at "exchange" (dropped from the hall, `hall.gd`), SURPRISE
   and GAP at "olva" (the Forge report season she explains). FEES, taught both in the hall and at the silk post, points
   at the harbour "exchange" (the first-day route); LIQUIDITY at the silk "post". Not taken: a list of places per
   lesson (one goal needs one place). Draft copy of `GOAL_LEARN`. решено без Айки — отменяется так: change the row in
   `LessonGoals.PLACES` (`game3d/scripts/core/lesson_goals.gd`).
+- LE-205: `IslandGoals.for_refusal(key, island, ctx = {})` (`game3d/scripts/core/island_goals.gd`). (1) The task
+  names four keys; `FLOW_NO_EDGE` and `FLOW_PLAN_EXCHANGE_FIRST` away — chosen: their `Goals.for_refusal` goal with
+  the island of its place, as `anywhere` does (the ship is the current island, the Exchange hall stays "harbour").
+  Not taken: SAIL_HOME for them too. (2) `FLOW_NO_SAME` away needs the island's chain progress for `next()` — chosen:
+  an optional `ctx` (default `{}`, the chain's first spot). (3) In the harbour the result is exactly
+  `Goals.for_refusal` plus `island` (no `to`), as the task says; away results carry `to` like `anywhere`.
+  Nothing calls it yet. «решено без Айки — отменяется так: edit `IslandGoals.for_refusal`».
+
+- LE-212: `GoalLine.text` (game3d/scripts/core/goal_line.gd) gives `GOAL_SAIL_FREE` when a hint has `%s` and `to` is
+  empty, and also, with a push_error, when `to` is not an island of `Ports.all()` (rather than a line with no island
+  in it). The island title goes through the same `translate` as the hint: the game already adds `AMB_TITLE` (amber.csv
+  ru/en) to TranslationServer in session.gd, so GoalLine has no special case for Amber Cliff. «решено без Айки —
+  отменяется так: change the two early returns in goal_line.gd.»
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 

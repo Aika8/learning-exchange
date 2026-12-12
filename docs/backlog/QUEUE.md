@@ -9028,3 +9028,30 @@ change the layout. New `clients/mobile/test/home-broker-word.test.mjs` (node:tes
 Why: `game3d/scripts/core/lesson_goals.gd` — LE-211 merged the script and its test without their `.uid` files, so every Godot import leaves two untracked files in a fresh clone; found by LE-216, executor, 2026-12-11
 
 Run the Godot import in `game3d/` and commit the two generated `.uid` files, like the other scripts have.
+
+### AUTO-20261212-2 — GoalLine: fill a lesson goal's %s with the lesson, not an island
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/goal_line.gd`, `game3d/tests/unit/test_goal_line.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass. A new test (every `LessonGoals.next` goal in ru and en, with the lesson's name in the line and not GOAL_SAIL_FREE) failed before the fix.
+- source: issue#452#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `game3d/scripts/core/goal_line.gd:16-19` treats every `%s` hint as the island to sail to. `GOAL_LEARN` (`game3d/i18n/strings.csv:428`, LessonGoals) has a `%s` for a lesson name and the goal has no `to`, so the "What next?" line for a lesson goal would read "sail freely" (GOAL_SAIL_FREE). Found by LE-212, reviewer, 2026-12-12.
+
+When the goal has a `lesson` field, fill the `%s` with the translated lesson title, using the key the Lessons/lesson UI already uses for it (look it up, don't add a new one). Keep the island path for `to`. Add the lesson goals to `test_goal_line.gd`.
+
+### AUTO-20261212-3 — Commit the missing .uid files of lesson_goals.gd and test_lesson_goals.gd
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/lesson_goals.gd.uid`, `game3d/tests/unit/test_lesson_goals.gd.uid`
+- verify: `make test-game3d && git status --short game3d`
+- expect: all GUT tests pass and `git status` shows no untracked `.uid` files under `game3d/`
+- source: issue#460#1
+- added: 2026-12-12
+
+Why: `game3d/scripts/core/lesson_goals.gd` and `game3d/tests/unit/test_lesson_goals.gd` are the only tracked `.gd` files (2 of 147) with no committed `.uid`. Every Godot import creates them as untracked files, which dirties each run's tree and lets other PRs pick them up by accident. Found by LE-219, reviewer, 2026-12-12
+
+Run the Godot import (for example `make test-game3d`) on main, then commit the two generated `.uid` files and nothing else.
