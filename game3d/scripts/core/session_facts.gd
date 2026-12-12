@@ -10,7 +10,7 @@ var fees := 0
 var spread := 0
 var pnl := 0
 var expectancy_x100 := 0  ## mean R × 100 over voyages with a risk
-var wins := 0
+var wins := 0  ## closed voyages with pnl > 0 (an open one is not a win yet)
 var gaps: Array[Dictionary] = []  ## {instrument, trigger, limit, trade, qty, filled, slip}
 var stops_fired := 0
 var basket_start := 0  ## Бабушка Ветла's basket (IDX-SPARK) price at day start
@@ -117,7 +117,7 @@ func _finish() -> void:
 			v["r_x100"] = int(v["pnl"]) * 100 / int(v["risk"])
 			r_sum += int(v["r_x100"])
 			counted += 1
-		if int(v["pnl"]) > 0:
+		if not v["open"] and int(v["pnl"]) > 0:
 			wins += 1
 	@warning_ignore("integer_division")
 	expectancy_x100 = r_sum / counted if counted > 0 else 0
@@ -143,6 +143,13 @@ func basket_bps() -> int:
 func basket_pnl() -> int:
 	@warning_ignore("integer_division")
 	return capital * basket_bps() / 10000
+
+
+## The captain against the basket over the day, compared as the reader sees them — both returns in whole basis
+## points (shown as % with two decimals): 1 ahead, 0 level, −1 behind. The one place the two are compared: the
+## Chronicler, the comic page and anything else that says who is ahead read it here.
+func versus_basket() -> int:
+	return signi(return_bps() - basket_bps())
 
 
 ## Fees and spread together, minor units — what trading cost before any price move.

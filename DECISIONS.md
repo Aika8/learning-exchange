@@ -1240,6 +1240,15 @@ Build and CI
   rounded toward zero; a trade without a mid adds notional but no spread. The session's figure is spread paid over the
   absolute realised result, null when it is 0. It only measures; whether bots quote wider at dawn is Aika's question.
   Решено без Айки — отменяется так: change `SpreadByTime.quarterOf` (e.g. to the trading hours of a schedule).
+- LE-318: B6 (averaging down) fired for a fill of an order a conditional generated, against `TradingMistakes`'
+  own doc comment ("only the person's own spot orders count … not orders a conditional generated"); B2/B8/B10 already
+  skipped such orders. Fixed: the fill still moves the held position (so the average cost stays right), but is not
+  judged as B6 (`TradingMistakesEdgeTest.anOrderAConditionalGeneratedIsNotAnEntryNoB2B6B8OrB10`). Where the doc
+  comment is silent the behaviour was kept and named in the tests: windows and thresholds are inclusive (B2 at
+  exactly two bank days, B8 at exactly `MIN_EARLIER_ORDERS` and 2× the median, B10 at exactly the window); a
+  self-trade is an entry and a sale, and with fees its sale is a loss of the fees that starts the B10/B8 window; an
+  entry on top of a position held from before the session makes B7 count the whole position.
+  Решено без Айки — отменяется так: drop `!generated.contains(l.refId())` from the B6 condition in `TradingMistakes`.
 - LE-317: "`find` for `me` returns the same list with and without `other`'s events" cannot hold for B1 (chasing a
   move) when `other` trades `me`'s instruments: B1 compares the session's first and last *market* price, which every
   trade moves, whoever made it (that is its meaning, see the `print` helper of `TradingMistakesSecondBatchTest`). So
@@ -1271,6 +1280,150 @@ Build and CI
   `new Claim(…)` and `Claim.of(…)` both honour it (the cases count is kept); negative cases throw. Glossary ids are
   `evidence-` + the label name in kebab case. Решено без Айки — отменяется так: change `MIN_CASES`, or move the
   downgrade into `Claim.of` only if an undowngraded claim is ever wanted.
+- LE-202: island goals (`game3d/scripts/core/island_goals.gd`) — the chain order per island is the task's draft
+  (harbour: debt → garden → fog → Olva; amber: change → bank → bakery → café → books → lighthouse; …), Aika may
+  reorder it. The island the captain stands on counts as visited even when `ctx.visits` has no landing for it yet, so
+  `to` is never that island and "" means every other island was landed on. Not taken: requiring a landing for the
+  current island too (then "" could never be returned while standing on an unlanded island). The goal ids
+  (`ISLE_<ISLAND>_<SPOT>`, `SAIL_ON`) have no hint texts yet: nothing shows them, the texts come with the screen.
+  «решено без Айки — отменяется так: переставить элементы в `IslandGoals.CHAINS` или поменять `_unvisited_after`.»
+- LE-203: hint texts for the island goals (`GOAL_ISLE_<ISLAND>_<SPOT>`, `GOAL_SAIL_ON`, `GOAL_SAIL_FREE` in
+  `game3d/i18n/strings.csv`) are a copy draft, Aika may rewrite them. Each names the spot, the island and the idea
+  from that spot's talk with the real term in brackets; the pyramid rows say "only look". `GOAL_SAIL_ON` takes the
+  island's title as `%s` after "next course:", so it reads right for titles with and without «Остров» in them.
+  `GOAL_SAIL_FREE` is for `to` == ""; `IslandGoals` still gives `GOAL_SAIL_ON` there — the screen picks the key.
+  Not taken: crypto `bot_info`/`bot_trader` terms beyond the talk ("price uncertainty", "24/7 market" are drafts).
+  «решено без Айки — отменяется так: переписать строки `GOAL_ISLE_*`/`GOAL_SAIL_*` в `strings.csv`.»
+- LE-320 — the mistakes card on the mobile review screen has no title and no "none found" line: the task asks the
+  card to "say there were none", but its paths leave out `ru.json`/`en.json` and no existing key says it (the i18n test
+  forbids a `t()` key the files lack). Chosen: with no mistakes the card is not rendered (`MistakesCard` returns null);
+  with mistakes it lists one row per code worded by `mistakeText` from the latest case, with `×count · instruments ·
+  time` as a caption (no words, so no new keys). Rows: most frequent first, then most recent, then by code; instruments
+  distinct and sorted. Not taken: reusing `review.empty` ("No orders in this period" — wrong meaning), a hard-coded
+  `defaultValue` (one language only). The missing keys are a follow-up (tech-debt 2026-12-10-LE-320-1). Решено без
+  Айки — отменяется так: add `review.mistakesTitle`/`review.mistakesNone` and render a Title and an empty Caption in
+  `MistakesCard` instead of returning null.
+- LE-323: the task says flips ≤ 60, the review note says int64 overflows above 49 flips if bps × count is multiplied
+  first — chosen: keep ≤ 60 and divide before multiplying (the four bps digits one at a time, ×10 as ×5 over half the
+  power-of-two denominator), exact floor, tested at 49 and 60. Not taken: capping at 49 (narrower than the task).
+  Edges: `run` ≤ 0 → 10000 (always met), `run` > `flips` → 0. `longest_run` counts results below zero; a zero breaks
+  the run. «решено без Айки — отменяется так: lower `Lessons.STREAK_MAX_FLIPS` to 49 and drop the 60-flip asserts in
+  `test_lessons_streaks.gd`.»
+- AUTO-20261210-11: what of a name's bracket the assistant's glossary keys (`CatalogueGlossary`) — the bracket's
+  whole text («FOMO», «ex-dividend», «ИПН 10%» → «ипн 10»), and when that text is a capital-letter abbreviation with
+  numbers, the abbreviation alone («ИПН»). Skipped: a bracket of only numbers and percentages («10%»), and a plain word
+  left after dropping a number («правило 1%» is keyed «правило 1», never «правило» — too general). Bracket keys go in
+  after every name, with `putIfAbsent`, so no name loses its key. «решено без Айки — отменяется так: drop the second
+  loop in the `CatalogueGlossary` constructor and `bracketKeys`.»
+
+- LE-316: lore names of the six evidence labels are drafts from the world bible's sea vocabulary (as LE-315): Проложенный
+  курс / a Charted course (tested, works), Мёртвый штиль / Dead calm (tested, no edge), Непромеренный фарватер / an
+  Unsounded channel (candidate), Вилка глубин / a Depth bracket (range only), Из лоции / From the pilot book
+  (reference), Морской устав / Ship's articles (discipline rule). Definitions name the case count from
+  `Evidence.MIN_CASES` (20) for the tested labels and "fewer than 20" for a candidate. Not taken: lore names that reuse
+  existing glossary words (Якорь, Попутный парус), which `CatalogueGlossary` would shadow. Решено без Айки —
+  отменяется так: replace the `lore` line of each `evidence-*` entry in `docs/lore/glossary.yaml`.
+- LE-206: `PlanGoals` (Mara's refusals → goals) — chosen: every goal has `action = Goals.NONE`, because plan fixes
+  are done at Mara's table inside the PLAN state and RECOVER sends the player to the ferry with no state change (the
+  same as `Goals.for_refusal("FLOW_NO_SAME")`); not taken: `GameFlow.State.PLAN` (the player is already there). An
+  unknown key gives `{}` from `for_check` (with `push_error`) and an unchanged copy from `fix`. The grid test skips a
+  key whose fixed plan has `max_qty() < 1` (e.g. a size fix while the Anchor is still missing or above the entry —
+  each refusal is fixed separately, Anchor first) and prints how many it skipped. The `GOAL_<id>` hint texts are not
+  in `game3d/i18n/strings.csv` yet (outside the task's paths; tech-debt `2026-12-11-LE-206-1`). Решено без Айки —
+  отменяется так: change `action` in `PlanGoals.for_check` and the expected dict in `test_plan_goals.gd`.
+- AUTO-20261210-4: the B6 fix the task asks for (judge a buy order against the holding as it stood before it) had
+  already landed on main the same day (63af2565, «Averaging down (B6) is a new order» below), so `TradingMistakes.java`
+  is not changed again (one rule, one place); the task adds only `TradingMistakesOneOrderTest` — one MARKET order of
+  several fills with a fee at equal or rising prices gives no B6 (the equal-price case fails on the code before
+  e818a093 with the reported `avgCost=10018`), a second order below cost gives exactly one. Решено без Айки —
+  отменяется так: delete the test file.
+- LE-210: report-season goals (`ReportGoals.next`) and their hint texts. Chosen: ids as an enum (`HEAR_OLVA`,
+  `REPORT_NIGHT_ANCHOR`, `REPORT_NIGHT_WAIT`, `READ_REPORT`) like `Goals`, action always `Goals.NONE` (the season is
+  not a GameFlow state); an unknown phase gives `{}` with an error, not a fallback goal. Draft copy (game words, real
+  terms in brackets, no advice): HEAR_OLVA «Кузня скоро отчитается: послушай у Ольвы Перо ожидания рынка (консенсус).»;
+  REPORT_NIGHT_ANCHOR says only what a gap does to a stop-limit (opens past the Anchor's level, stays out of the market,
+  may not fill) and where the cargo and Anchor are shown — nothing about keeping, selling or moving the position;
+  REPORT_NIGHT_WAIT «отчёт выйдет, пока Биржа закрыта — Ольва Перо расскажет, чего ждёт рынок»; READ_REPORT «прочти у
+  Летописца … (сюрприз) … (гэп)». Not taken: a "two days" countdown in the text (ReportSeason has no day count to
+  read it from). Not wired into the HUD here (paths are the pure class, the strings and the test). решено без Айки —
+  отменяется так: edit the four `GOAL_*` rows in `game3d/i18n/strings.csv` and `report_goals.gd`.
+- LE-209: `AfterLoss.goal` (game3d) — a losing day is `SessionFacts.pnl < 0` (closed and marked voyages after fees);
+  a flat day and a day without trades are not losing. A ctx without `island` counts as Spark Harbour (`"harbour"`,
+  the id in `ports.gd`), so the place is the packet boat ("ferry"); on any other island it is the ship. The goal is
+  not wired into `Goals.next` or the HUD yet (the task asks only for the pure function). Copy draft:
+  `GOAL_REST_ON_AMBER` ru/en as in the task; it names the packet boat even when the place is the ship (copy for
+  other islands is left for a later task). Решено без Айки — отменяется так: edit `after_loss.gd` and the
+  `GOAL_REST_ON_AMBER` row of `game3d/i18n/strings.csv`.
+- LE-208: two questions the task left open in `ProblemGoals`. (1) `UNAUTHORIZED` — chosen: not player-fixable,
+  because "start again from the main menu" has no spot in `harbour.gd` `HARBOUR_SPOTS` (the main menu is a scene,
+  not a place to walk to) and the task says to list it then. (2) `LEVERAGE_NOT_ALLOWED`, `UNKNOWN_POSITION`,
+  `UNKNOWN_DEPOSIT` are in the contract but not named in the task — chosen: "everything else", so not fixable.
+  Goal ids `SMALLER_ORDER`, `LIMIT_ON_LADDER`, `CHECK_OPEN_ORDERS` and their ru/en texts are drafts. Not taken: a menu
+  spot in the harbour (changes how `game3d` looks). Nothing shows these goals yet; the hall still shows `ERR_<CODE>`.
+  «решено без Айки — отменяется так: move a code from `NOT_PLAYER_FIXABLE` into `ProblemGoals.for_code`».
+- LE-207: hint texts `GOAL_PLACE_ANCHOR`, `GOAL_ANCHOR_BELOW_ENTRY`, `GOAL_CHOOSE_SIZE`, `GOAL_SMALLER_SIZE`,
+  `GOAL_RECOVER` (ids of `PlanGoals`) in `game3d/i18n/strings.csv` are a copy draft, Aika may rewrite. Plan fixes name
+  «Mara's table» (`place` "mara"); `RECOVER` names the packet boat by the pier (`place` "ferry") and promises no pay.
+  «решено без Айки — отменяется так: rewrite the five rows; the test only needs them non-empty, not the key, no `%s`».
+- LE-204: `IslandGoals.anywhere` (`game3d/scripts/core/island_goals.gd`) joins `Goals.next` and the island chains.
+  (1) The known gap, a question for Aika: cargo without an Anchor away from Spark Harbour — sailing is refused and
+  the island has no Exchange hall of the slice, yet the goal is SET_ANCHOR on "harbour" (only when cushion and plan
+  are done; otherwise `Goals.next` names provisions or the plan first). Options for Aika: let the Anchor be set from
+  the ship anywhere, or allow sailing home with exposed cargo. (2) Which island a `Goals.next` goal carries — chosen:
+  "harbour" (its places are Spark Harbour spots), except the "ship", which every island has, so the current island;
+  with exposed cargo always "harbour", as the task says. Not taken: the current island for every goal (its place
+  would not exist there). (3) Every result carries `to` ("" unless it sails). Copy draft: `GOAL_SAIL_HOME` ru/en.
+  Nothing calls `anywhere` yet (the HUD still uses `Goals.next`). «решено без Айки — отменяется так: edit
+  `IslandGoals.anywhere` / `_with_island` and the `GOAL_SAIL_HOME` row of `game3d/i18n/strings.csv`».
+- LE-213: `game3d/tests/unit/test_first_week.gd` walks `IslandGoals.anywhere` from day 1. Two readings of the task:
+  (1) the night after the chronicle clears `anchored` as well as `holding` (a closed position has no stop) — not taken:
+  keeping `anchored` (no goal reads it without cargo, so both pass); (2) the walk stops as soon as every chain is done
+  and every island visited (the island underfoot counts, as in `IslandGoals.next`), within 150 steps; a SAILING goal
+  with an empty `to` stays on the island and returns to PORT through the SAIL_OR_STAY goal of the flow.
+  «решено без Айки — отменяется так: edit `_walk` in the test».
+- LE-211: where RISK, ANCHOR and SURPRISE are taught (the task named only the rest) — chosen: RISK at "mara" (met
+  when Mara approves the plan, `game.gd approve`), ANCHOR at "exchange" (dropped from the hall, `hall.gd`), SURPRISE
+  and GAP at "olva" (the Forge report season she explains). FEES, taught both in the hall and at the silk post, points
+  at the harbour "exchange" (the first-day route); LIQUIDITY at the silk "post". Not taken: a list of places per
+  lesson (one goal needs one place). Draft copy of `GOAL_LEARN`. решено без Айки — отменяется так: change the row in
+  `LessonGoals.PLACES` (`game3d/scripts/core/lesson_goals.gd`).
+- LE-219: what `Lessons.after_fog` answers for inflation of −100% or worse (it divided by zero) — chosen: -1, "no
+  finite answer" (prices fall to nothing), the same sentinel `needed_to_recover_bps` uses; with 0 years it still
+  returns the amount. Not taken: clamping to −99.99% (overflows within a few years) or returning the amount unchanged
+  (says the fog did nothing). The server's inflation never gets there. решено без Айки — отменяется так: change the
+  guard in `after_fog` and the two -1 asserts in `test_lessons_edges.gd`.
+- LE-219: a crossed book in `Lessons.spread` (bid > ask) — chosen: report the negative spread as it is (abs −2, bps of
+  the mid, toward zero); the code already did this, no change. Bid = ask is 0; a missing side (≤ 0) is {0, 0}. Not
+  taken: clamping to 0 (hides that the book is crossed). The hall only shows the SPREAD lesson with both sides > 0.
+  решено без Айки — отменяется так: add a `bid > ask` branch in `spread` and change `test_crossed_book_spread_is_negative`.
+- LE-205: `IslandGoals.for_refusal(key, island, ctx = {})` (`game3d/scripts/core/island_goals.gd`). (1) The task
+  names four keys; `FLOW_NO_EDGE` and `FLOW_PLAN_EXCHANGE_FIRST` away — chosen: their `Goals.for_refusal` goal with
+  the island of its place, as `anywhere` does (the ship is the current island, the Exchange hall stays "harbour").
+  Not taken: SAIL_HOME for them too. (2) `FLOW_NO_SAME` away needs the island's chain progress for `next()` — chosen:
+  an optional `ctx` (default `{}`, the chain's first spot). (3) In the harbour the result is exactly
+  `Goals.for_refusal` plus `island` (no `to`), as the task says; away results carry `to` like `anywhere`.
+  Nothing calls it yet. «решено без Айки — отменяется так: edit `IslandGoals.for_refusal`».
+
+- LE-212: `GoalLine.text` (game3d/scripts/core/goal_line.gd) gives `GOAL_SAIL_FREE` when a hint has `%s` and `to` is
+  empty, and also, with a push_error, when `to` is not an island of `Ports.all()` (rather than a line with no island
+  in it). The island title goes through the same `translate` as the hint: the game already adds `AMB_TITLE` (amber.csv
+  ru/en) to TranslationServer in session.gd, so GoalLine has no special case for Amber Cliff. «решено без Айки —
+  отменяется так: change the two early returns in goal_line.gd.»
+
+- LE-218: an earlier report without `netProfit` in `ReportSeason.record_kind` — chosen: it counts as not beaten, so
+  no PROFIT record that season (a report without `netProfit` cannot set one either, as a report without `revenue`
+  cannot set a revenue record). A `lastReport` without `season` in `ReportSeason.phase` is not a new report (the
+  phase falls through to CONSENSUS/WAITING). Not taken: skipping the incomplete earlier report (would let a record
+  be claimed against a season we know nothing about). решено без Айки — отменяется так: change the `r.has("netProfit")`
+  term and the `get("season", seen_season)` default in `game3d/scripts/core/report_season.gd`.
+
+- LE-225: a FILL for an instrument with no PLAN in `SessionFacts` — chosen: it is not a voyage (no plan means no risk
+  and no R, and `traded()` stays "the voyages Mara approved"); its fee and spread still count in `fees`, `spread` and
+  `costs()`, and its price move stays out of `pnl` (the day's result is over voyages, as LE-209 reads it). Not taken:
+  an unplanned voyage with risk 0 (would add rows to the Chronicle's voyage list for trades the captain never planned).
+  `wins` now counts only closed voyages with pnl > 0 (the task's rule; an open voyage marked in profit was counted
+  before). решено без Айки — отменяется так: in `SessionFacts.apply` "FILL", append a voyage with risk 0 when
+  `_voyage_for` is empty; for `wins`, drop `not v["open"]` in `_finish`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
@@ -1428,3 +1581,38 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   order id at `OrderAccepted`; at the first fill for an order a rule generated): its own later pieces never count, nor
   does another order placed at the same time and filled first. A new order added while the
   position is at a loss is still found once, with the holding before it in the detail. No contract change.
+
+## 2026-12-10 — G3D the evening chronicle as a debrief of the captain's own decisions
+- Feedback on the player's own choices is what teaches, so the review is now told decision by decision: each order of
+  the session review's `entries` is a line "you bought/sold N X at P → by evening the price is M, result ±D (R)"
+  (`Debrief`), and the field guide's mistakes stand under the order that earned them instead of in a flat margin.
+- Which order a mistake belongs to: the server stamps most mistakes with their order's placing time, so they go under
+  the order placed at exactly that time; averaging down (stamped with the fill) and no exit plan (the end of the period)
+  are about the cargo and go under the latest filled buy on the instrument before that time. Without an order id in
+  `ReviewMistake` a resting limit buy that fills after a later buy can still land under that later buy. A mistake no
+  order claims stays in the old margin; «All facts» cuts only clean decisions, so every mistake keeps its line. Numbers stay the server's; the words describe, never advise.
+- The comic page keeps ≤ 4 frames: the result, up to two decisions (those with mistakes first, else the largest
+  results), each with one short mistake balloon («×N» for repeats, the rest counted), the basket.
+- At the risky moment the hall says what is so — a buy filled with cargo and no Anchor: "if the price goes down,
+  nothing will sell it for you". The fact is `GameFlow.exposed`, the same one the sailing guard and the Anchor goal
+  read. "All in one asset" has no client rule yet, so it has no prompt.
+- You against the basket is compared once, in `SessionFacts.versus_basket()`, at the precision the reader sees: both
+  returns in whole basis points (shown as % with two decimals). Equal there is «вровень» / "level", never "ahead"
+  (Aika, 2026-12-10: «−0,05% … −0,05% — сегодня она впереди»). The Chronicler's text and the comic page read it.
+- Every frame of the chronicle page is the Chronicler alone in a wide shot: at its 445×379 frames a close shot or a
+  two-shot with the captain left the long lines no room off the faces (`test_balloons_apart` checks the page in
+  ru/en). One speaker's next balloon goes under the last one and grows wider, within the room beside the face,
+  rather than being pushed up over it (`ComicFrame`, all talks checked: none touched before or after). A question and
+  its answer on opposite sides still interlock at their inner edges, as designed ("the answer hangs lower").
+
+## 2026-12-11 — G3D a lesson card takes the keys: Enter closed it and sent the order again
+- The CI playtest of PR #388 failed once (11 SILK filled, the exchange held 28 more) and passed on a rerun. Not a
+  flaky check: the lesson card says «Enter» closes it, and «Отправить заявку», clicked a moment before, still had the
+  keyboard focus, so the same Enter sent the order again. On a fresh local market the second order found no sellers
+  and was refused quietly; in CI the bots had refilled the book and it bought 17 more.
+- `GameHud` handles a card's Enter, keypad Enter and Esc in `_input`, before the GUI, and uses them up (press and
+  release): a button clicked while the card is up (the card does not cover the ticket) is not pressed by them, and
+  the hall does not hear Esc as «leave». It also releases the focus when a card comes up. Without a card a focused
+  button still answers Enter as before. Tests: `test_lesson_card_enter.gd`.
+- The playtest checks it without depending on the market: after the cards close, the order ticket still shows the
+  first order's answer, and the exchange's `/orders` has exactly one new order whose fills equal the SILK gained.

@@ -8758,3 +8758,531 @@ In `CatalogueGlossary`, also key each name by the text inside its brackets, usin
 Why: `backend/application/.jqwik-database` — jqwik rewrites this file after any failing property run (4 → 602 bytes seen), so a red local run leaves a dirty tracked file and stored failing seeds can be committed by accident and replayed on others' runs; found by LE-317, reviewer, 2026-12-10
 
 Add `.jqwik-database` to `.gitignore` and `git rm --cached` both tracked copies. (Alternatively set `database = ` off in a `junit-platform.properties` for jqwik.) No test changes.
+
+### AUTO-20261211-1 — Name the "cargo without an Anchor" rule once in game3d
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/game_flow.gd`, `game3d/scripts/core/goals.gd`, `game3d/scripts/core/after_loss.gd`, `game3d/tests/unit/test_game_flow.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; `holding and not anchored` appears in one function only
+- source: issue#428#1
+- added: 2026-12-11
+
+Why: `game3d/scripts/core/game_flow.gd:47`, `goals.gd:27`, `after_loss.gd:23` — the same exposure check is written three times; changing the rule in one place makes the goals and the SAILING guard disagree. Found by LE-209, reviewer, 2026-12-11.
+
+Add one static helper (e.g. `GameFlow.exposed(ctx) -> bool`) with a test, and make `refusal`, `Goals.next` and `AfterLoss.goal` call it. No behaviour change: existing tests stay as they are.
+
+### AUTO-20261211-2 — Mara's suggested Anchor equals the entry for prices under 50 minor units
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/voyage_plan.gd`, `game3d/tests/unit/test_voyage_plan.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; for every entry ≥ 2 and atr ≥ 0, `VoyagePlan.suggest_stop(entry, atr) < entry`
+- source: issue#431#1
+- added: 2026-12-11
+- priority: bug
+
+Why: `VoyagePlan.suggest_stop(entry, 0)` returns `maxi(1, entry - entry / 50)`. For entry 2…49, `entry / 50` is 0, so the suggested Anchor equals the entry and `check()` refuses it with `MARA_ANCHOR_ABOVE`: Mara refuses her own suggestion (`plan_panel.gd:85`, `PlanGoals.fix`). Found by the LE-206 deep review, 2026-12-11.
+
+Subtract at least 1 (e.g. `entry - maxi(1, entry / 50)`), keeping the floor at 1; add a test over small entries.
+
+### AUTO-20261211-3 — Add the ru/en hint texts for Mara's plan goals
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; `GOAL_PLACE_ANCHOR`, `GOAL_ANCHOR_BELOW_ENTRY`, `GOAL_CHOOSE_SIZE`, `GOAL_SMALLER_SIZE`, `GOAL_RECOVER` have ru and en rows
+- source: docs/backlog/tech-debt/2026-12-11-LE-206-1.md#1
+- added: 2026-12-11
+
+Why: `game3d/scripts/core/plan_goals.gd` — `PlanGoals.for_check` returns `hint_key: "GOAL_" + id` for five new ids that have no translation yet, so a UI showing them would print the raw key; found by LE-206, executor, 2026-12-11
+
+Add one ru and one en line per key in `game3d/i18n/strings.csv`, in Mara's voice, short (what to change in the plan;
+RECOVER: take the packet boat to Amber Cliff to rebuild capital). Game copy is a draft: mark it in `DECISIONS.md`.
+
+### AUTO-20261211-4 — Lesson maths: `longest_run` counts a fractional loss and skips a non-number instead of crashing
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/lessons.gd`, `game3d/tests/unit/test_lessons_longest_run_values.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; the new test shows `Lessons.longest_run([-0.5, -0.5])` is 2 (it is 0 on `main`), `longest_run([-1, null, -1])` is 1 with no script error, `longest_run([-1, 0, -2, -3])` is 2, `longest_run([])` is 0
+- source: docs/backlog/proposals/2026-12-11-analyst.md#1
+- added: 2026-12-11
+- priority: bug
+- needs: godot
+
+Why: `game3d/scripts/core/lessons.gd:211` tests `int(r) < 0`: `int(-0.5)` is 0, so a fractional loss breaks a losing run instead of extending it, and `int(null)` raises a script error. Found in the deep review of #414 (LE-323) and filed as issue #422, which the intake refused only because the issue had no description.
+
+Read `Lessons.longest_run` (`game3d/scripts/core/lessons.gd`, near line 207) and `game3d/tests/unit/test_lessons_streaks.gd`
+(do not edit it: existing tests are append-only). Write the new test file first (extends `GutTest`, like the streaks
+test) with the four cases in `expect`, plus `[-1.0, -2.5, 3]` → 2 and `["x", -1]` → 1; see the fractional case fail.
+Then change the comparison so that an `int` or `float` below zero counts, and anything else (null, string, a zero or a
+positive number) ends the run: e.g. `var n := typeof(r) == TYPE_INT or typeof(r) == TYPE_FLOAT` and `if n and r < 0`.
+Update the function's doc comment to say a non-number breaks the run. Change nothing else in `lessons.gd`.
+
+### AUTO-20261211-5 — Session review: pin that every mistake except B6/B7 carries the placing time of one of the review's orders
+- status: todo
+- size: S
+- paths: `backend/application/src/test/java/application/review/MistakeStampsOrderTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.review.MistakeStampsOrderTest'`
+- expect: green on `main` (it pins a promise other code relies on); for one built journal, every `Mistake` of `TradingMistakes.find` plus `TradingMistakes.missingPlan` whose code is not `B6_AVERAGING_DOWN` / `B7_NO_EXIT_PLAN` has an `Entry` of `SessionReviewProjection.review(...)` on the same instrument with `placedAt == at`; the test fails if a code is stamped differently
+- source: docs/backlog/proposals/2026-12-11-analyst.md#2
+- added: 2026-12-11
+
+Why: the evening debrief merged today (#388, `game3d/scripts/core/debrief.gd:3-6` and `_owner` at `:38-55`) puts a mistake under the order whose `placedAt` equals the mistake's `at`, exactly; only B6 and B7 (`Debrief.CARGO`) are matched another way. That holds today because `TradingMistakes` stamps B1–B4, B8–B10 with `o.ts()` of `OrderAccepted` (`backend/application/src/main/java/application/review/TradingMistakes.java:195-233`, B3 at `:364`) and `SessionReviewProjection` takes `placedAt` from the same `o.ts()` (`backend/application/src/main/java/application/SessionReviewProjection.java:55`, `:118`). Nothing on the server side says so: a new code, or B3 moved to its fill time, would silently drop out of the debrief into the orphan margin, and the game's GUT tests cannot see it.
+
+New test only. Read `TradingMistakesTest.java`, `TradingMistakesSecondBatchTest.java` and `TradingMistakesThirdBatchTest.java`
+in the same folder for how journals are built (instruments, `OrderAccepted`, `TradeExecuted`, regime and consensus
+events, `dayMillis`), and `SessionReviewProjection` for how to feed it (`onEvents`, then `review(owner, from, to,
+markPrice)`). Build one journal for one account in which as many codes as the batch tests already trigger occur
+(at least B1, B3, B4, B6, B7, B9 — reuse their event shapes), run both `find` (with the quotes the B4 test uses) and
+`missingPlan`, then assert the rule in `expect` for each non-cargo mistake, naming the code in the message. Also
+assert the set of codes found has at least five members, so the test cannot pass on an empty list. Its Javadoc says
+why: `game3d/scripts/core/debrief.gd` matches by this time. Do not change main code.
+
+### AUTO-20261211-6 — Game goals: Mara's plan goals have ru/en texts and places that exist (intent 04, invariant 4)
+- status: todo
+- size: S
+- paths: `game3d/tests/unit/test_plan_goal_texts.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; for every value of `PlanGoals.Id`, `GOAL_<id>` has ru and en text that is not empty and not the key itself, and the goal's `place` from `PlanGoals.for_check` is a key of `HARBOUR_SPOTS`
+- source: docs/backlog/proposals/2026-12-11-analyst.md#3
+- added: 2026-12-11
+- depends: AUTO-20261211-3
+- needs: godot
+
+Why: `intent/04-guide-the-player.md:39` — «Every goal has a hint text in ru and en, and a place id that exists in the world» — is tested for `Goals` (`game3d/tests/unit/test_goal_texts.gd:4-14`) and `ProblemGoals` (`test_problem_goals.gd:50`), not for `PlanGoals` (#419): `test_plan_goals.gd:53` only compares a literal dict with `place: "ferry"`. AUTO-20261211-3 adds the five texts but its `expect` is checked by eye, so nothing keeps them or the places true later.
+
+New test only, after AUTO-20261211-3 has merged. Copy the approach of `test_goal_texts.gd` (load the catalogue with
+`Locale.load_catalogue(Locale.CATALOGUE)`) and of `test_problem_goals.gd` (how it preloads the harbour script and reads
+`HARBOUR_SPOTS`). Loop over `PlanGoals.BY_CHECK` keys, take `PlanGoals.for_check(key)`, check text and place for each,
+and assert that every `PlanGoals.Id` value was seen at least once (so a new id without a refusal key fails too).
+
+### AUTO-20261211-7 — Mobile review: the mistakes card has a title and says when there were none
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/src/components/MistakesCard.tsx`, `clients/mobile/test/mistakes-card-keys.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test finds `review.mistakesTitle` and `review.mistakesNone` non-empty in both `ru.json` and `en.json`, and finds both keys used in `MistakesCard.tsx`; `MistakesCard` no longer returns `null` for an empty list
+- source: docs/backlog/proposals/2026-12-11-analyst.md#4
+- added: 2026-12-11
+
+Why: LE-320 (#415) was asked for a card that "says there were none", but its paths left out the i18n files, so `clients/mobile/src/components/MistakesCard.tsx` returns null for an empty list and has no heading (DECISIONS.md, LE-320). The follow-up `docs/backlog/tech-debt/2026-12-10-LE-320-1.md` was refused by the intake only for its `kind: feature` (intake-log 2026-12-11). Решено без Айки: show the card when the review has no mistakes?; options a) hide it (today) b) show it with a «none found» line; chosen b because it is what LE-320 asked and a newcomer learns that the field guide looked; undo by returning null again for an empty list in `MistakesCard`.
+
+Read `MistakesCard.tsx`, `src/app/review.tsx` (how the card is placed) and the `review` block of both i18n files.
+Add `review.mistakesTitle` («Ошибки из полевого справочника» / «Field guide mistakes») and `review.mistakesNone`
+(«За этот период ошибок не найдено» / «No mistakes found in this period») — describe, never advise. Render a `Title`
+from the existing `ui` components above the rows, and for an empty list the card with only the title and the
+caption. Only `ui` components and `spacing` tokens, as the card does now. The existing i18n tests must stay green
+(ru/en key parity, placeholders). The new test reads the two JSON files and the component source as text. Note the
+copy as a draft in `DECISIONS.md`.
+
+### AUTO-20261211-8 — Assistant glossary: no abbreviation in brackets names two different terms
+- status: todo
+- size: S
+- paths: `backend/app/src/test/java/app/assistant/GlossaryBracketKeysUniqueTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.assistant.GlossaryBracketKeysUniqueTest'`
+- expect: green on `main` (12 bracket texts today, none shared); the test names the bracket key and both term ids when two terms of `docs/lore/glossary.yaml` share one
+- source: docs/backlog/proposals/2026-12-11-analyst.md#5
+- added: 2026-12-11
+
+Why: since AUTO-20261210-11 (#409) `CatalogueGlossary` keys each term also by the text in its brackets and by a capital abbreviation without numbers (`backend/app/src/main/java/app/assistant/CatalogueGlossary.java`, `bracketKeys`), with `putIfAbsent`: if a later glossary entry puts the same abbreviation in its brackets (e.g. a second «(ETF)» or «(ИПН …)»), the assistant silently answers with whichever term was loaded first. Nothing checks it.
+
+New test only. Read `CatalogueGlossaryTest.java` (same folder) for how it loads the real `docs/lore/glossary.yaml` into a
+`Catalogue`. For every term, every real and lore name in ru and en, take each bracket's text and compute its keys with
+the package-private `CatalogueGlossary.bracketKeys(...)`; collect key → set of term ids and fail, listing every key
+with more than one id. Also fail if a bracket key equals a plain name key of a different term (the name wins there, so
+the bracket would never reach its own term) — compute the plain name keys the way `CatalogueGlossary` does, or through
+`find(key, lang)` and compare the returned id. Do not change main code or the glossary.
+
+### AUTO-20261211-9 — Web order form: the price buttons say whose price they are — buyers' (bid) and sellers' (ask)
+- status: todo
+- size: S
+- paths: `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/web/src/i18n/best-price-words.test.ts`
+- verify: `cd clients/web && npm ci && npm test`
+- expect: green; the new test: ru `form.bestBid` contains «покупател» and «бид», ru `form.bestAsk` contains «продав» and «аск», neither contains «лучш.»; en `form.bestBid` contains «buyers» and «bid», en `form.bestAsk` contains «sellers» and «ask»
+- source: docs/backlog/proposals/2026-12-11-user.md#1
+- added: 2026-12-11
+
+Why: on the web «Новая заявка» form, under «Цена, SPARK», two buttons say «лучш. покупка» and «лучш. продажа» (`clients/web/src/i18n/ru.json` `form.bestBid` / `form.bestAsk`). `OrderForm.tsx:83` fills `book.bids[0]` for the first — the highest price *buyers* pay. With «Купить» selected I tapped «лучш. покупка» as «the best price for my purchase» and got the bid: my buy order would only wait in the book. The abbreviation «лучш.» is also the only cut word on the form. The glossary's spread says it in full: «Разница между лучшей ценой продажи и лучшей ценой покупки».
+
+Change only the two values. ru: `form.bestBid` «цена покупателей (бид)», `form.bestAsk` «цена продавцов (аск)»;
+en: `form.bestBid` «buyers' price (bid)», `form.bestAsk` «sellers' price (ask)». Do not touch `OrderForm.tsx` or which
+price each button fills. New `clients/web/src/i18n/best-price-words.test.ts` in the style of the other tests in that
+folder (it imports the two json files). Log in `DECISIONS.md` under `## Backlog run (December 2026)` as "copy draft,
+Aika may rewrite".
+
+### AUTO-20261211-10 — Game: the exchange-refusal goals put the app's word in the brackets — «активные заявки», «свободные деньги»
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tools/test_problem_goal_words.py`
+- verify: `python3 game3d/tools/test_problem_goal_words.py && python3 game3d/tools/check_data.py`
+- expect: both green; the new test: ru `GOAL_CHECK_OPEN_ORDERS` contains «активных заявок» and not «ордер», en contains «active orders» once only; ru `GOAL_SMALLER_ORDER` contains «свободн» and not «поменьше (доступный остаток)», en contains «free money»; both keys still have non-empty ru and en
+- source: docs/backlog/proposals/2026-12-11-user.md#2
+- added: 2026-12-11
+
+Why: LE-208 (merged today) added `GOAL_CHECK_OPEN_ORDERS` «посмотри ещё раз свои открытые заявки (активные ордера)» / «your open orders (active orders)» and `GOAL_SMALLER_ORDER` «поставь заявку поменьше (доступный остаток)». The brackets are where a goal gives the real term (intent 04 §6), but «ордера» appears nowhere else — the mobile app says «Мои активные заявки», the web «Только активные» — so a newcomer meets a second word for the same thing; in en the bracket repeats itself. «заявку поменьше (доступный остаток)» reads as if «доступный остаток» were the name of a small order; the newcomer is not told *what* must fit into what.
+
+Change in `game3d/i18n/strings.csv` only these two rows (keep the key, the `%`-free form and every other row):
+- `GOAL_SMALLER_ORDER` ru «Не хватило денег: уменьши количество в заявке, чтобы сумма уместилась в свободные деньги
+  (доступный остаток), — в зале Биржи.»; en «Not enough money: lower the quantity so the sum fits your free money
+  (available balance) — in the Exchange hall.»
+- `GOAL_CHECK_OPEN_ORDERS` ru «Этой заявки уже нет — она исполнена, отменена или такой не было: посмотри список своих
+  активных заявок в зале Биржи.»; en «That order is gone — filled, cancelled or never there: look at the list of your
+  active orders in the Exchange hall.»
+
+Mind the CSV quoting: both ru texts contain commas, so the cell must be in double quotes. New
+`game3d/tools/test_problem_goal_words.py` in the style of `game3d/tools/test_moon_word.py` (csv.DictReader, unittest).
+Mark the texts in `DECISIONS.md` as "copy draft, Aika may rewrite".
+
+### AUTO-20261211-11 — Mobile: «Спросить» and «Помощник» each say what they are for and point to the other; «модель» and «ЦБ» spelled out
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/ask-assistant-words.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test: ru `ask.intro` contains «Помощник» and «ИИ», en `ask.intro` contains «Assistant» and «AI»; ru `assistant.intro` contains «Спросить» and «центральн» and no bare «ЦБ»; en `assistant.intro` contains «Ask»
+- source: docs/backlog/proposals/2026-12-11-user.md#3
+- added: 2026-12-11
+
+Why: the mobile home (`home.ask` «Спросить», `home.assistant` «Помощник») shows two orange buttons next to each other; the «Помощник» screen's own button is also called «Спросить». Opening both, I could not tell the difference: `ask.intro` «Спросите своими словами — приложение соберёт экран из ваших данных. Цифры считает сервер, а не модель…» — «модель» and «сервер» mean nothing to a newcomer; `assistant.intro` «Спросите о своих цифрах: выписка, позиции, журнал, отчёты и ЦБ…» — the same «спросите», and «ЦБ» is not spelled out (en says «the central bank»).
+
+Change only the intros, keep everything else the current text says (a queued task, AUTO-20261201-*, may already have
+added «или что значит слово…» to `assistant.intro`; keep that):
+- `ask.intro` ru «Спросите своими словами — приложение покажет ваши данные готовым экраном (таблица, список). Цифры
+  считает сервер биржи, а не ИИ-модель; это не инвестиционный совет. Объяснить слово или итог — это «Помощник».»; en
+  «Ask in your own words and the app shows your data as a ready screen (a table, a list). The exchange's server
+  computes the numbers, not the AI model; this is not investment advice. To explain a word or a result, use the
+  Assistant.»
+- `assistant.intro`: replace «ЦБ» with «центральный банк» and add at the end ru «Свои данные таблицей — на экране
+  «Спросить».»; en «Your data as a table — on the Ask screen.»
+
+New `clients/mobile/test/ask-assistant-words.test.mjs` in the style of the existing tests in `clients/mobile/test/`
+(node:test, reads both json files). Log as "copy draft" in `DECISIONS.md`.
+
+### AUTO-20261211-12 — Web journal: the missing risk points at «Размер позиции» above, not at a «помощник» next to the Assistant panel
+- status: todo
+- size: S
+- paths: `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/web/src/i18n/journal-risk-words.test.ts`
+- verify: `cd clients/web && npm ci && npm test`
+- expect: green; the new test: ru `journal.noRisk` contains «Размер позиции» and «потерять» and not «помощник»; en `journal.noRisk` contains «Position size» and «lose» and not «helper»
+- source: docs/backlog/proposals/2026-12-11-user.md#4
+- added: 2026-12-11
+
+Why: under the web order form's journal the line says «Плановый риск: заполните 1 R в помощнике размера позиции» / «fill in 1 R in the position-size helper» (`journal.noRisk`). The same page has a panel titled «Помощник» (the assistant), so I went there to «fill in 1 R» and found a chat. The box I needed is titled «Размер позиции (1 R)» (`psize.title`), with the field «Риск 1 R, SPARK»; nothing on the form says what 1 R is (the mobile app does, `review.rHint`).
+
+Change only `journal.noRisk`: ru «Плановый риск: впишите 1 R — сколько вы готовы потерять в этой сделке — в блоке
+«Размер позиции» выше.»; en «Planned risk: enter 1 R — how much you are ready to lose on this trade — in the
+«Position size» box above.» New `clients/web/src/i18n/journal-risk-words.test.ts` like the other tests in that
+folder. Log as "copy draft" in `DECISIONS.md`.
+
+### AUTO-20261211-13 — Amber Cliff: the bond man says what a coupon is, the bookseller's line is not a tautology, the café's «счёт» is the bill
+- status: todo
+- size: S
+- paths: `game3d/i18n/amber.csv`, `game3d/tools/test_amber_words.py`
+- verify: `python3 game3d/tools/test_amber_words.py && python3 game3d/tools/check_data.py`
+- expect: both green; the new test: ru `AMB_MONSIEUR_3` contains «купон —» and «процент», en contains «coupon —» and «interest»; ru `AMB_BOOKS_3` does not contain «дважды», en does not contain «twice less»; ru `AMB_CAFE_4` contains «за кофе»; ru `AMB_LIGHT_4` contains «стоп-лосс»; every `AMB_*` row still has non-empty fr, ru and en
+- source: docs/backlog/proposals/2026-12-11-user.md#5
+- added: 2026-12-11
+
+Why: reading `game3d/i18n/amber.csv` as a newcomer: (1) `AMB_MONSIEUR_3` «Каждый год я получаю купон» / «I receive the coupon» — «купон» is never explained on the island, and to a newcomer a coupon is a discount slip; (2) `AMB_BOOKS_3` «Кто записывает, реже повторяет одну ошибку дважды» — «повторяет… дважды» says the same thing twice, en «make the same mistake twice less often» is hard to parse; (3) `AMB_CAFE_4` «Доходы, расходы, сбережения — это бюджет. А счёт подождёт.» — right after a sentence about savings, ru «счёт» reads as «the account» (fr and en mean the café bill); (4) `AMB_LIGHT_4` the captain calls the Anchor «стоп-заявку», while Mara in the Harbour taught «Якорь — стоп-лосс» (`TALK_MARA_FIRST_3`) and every goal says «Якорь (стоп-лосс)»: a second name for the same idea.
+
+Change only these four rows; keep the keys and all other rows (queued tasks change `AMB_CHANGE_4`, `AMB_MARIN_*`,
+`AMB_CAFE_3`, `AMB_BANK_4`, `AMB_MONSIEUR_2` — do not touch those):
+- `AMB_MONSIEUR_3` fr «Oui. Chaque année, je reçois le coupon — les intérêts du prêt. À la fin, la guilde me
+  rembourse.»; ru «Да. Каждый год я получаю купон — проценты по долгу. В конце гильдия возвращает долг.»; en «Yes.
+  Every year I receive the coupon — the interest on the loan. At the end the guild pays me back.»
+- `AMB_BOOKS_3` fr «Un journal de transactions ! Ceux qui écrivent répètent moins souvent leurs erreurs.»; ru «Журнал
+  сделок! Кто записывает, реже повторяет свои ошибки.»; en «A trade journal! Those who write things down repeat their
+  mistakes less often.»
+- `AMB_CAFE_4` ru «Доходы, расходы, сбережения — это бюджет. А счёт за кофе подождёт.»; fr and en unchanged.
+- `AMB_LIGHT_4` ru «Тогда я бросаю якорь до выхода: стоп-лосс (стоп-заявку), чтобы ограничить убыток.»; en «Then I
+  drop the anchor before sailing: a stop-loss (a stop order), to limit the loss.»; fr unchanged.
+
+CSV quoting: cells with commas go in double quotes, as the file already does. New `game3d/tools/test_amber_words.py`
+in the style of `game3d/tools/test_moon_word.py`. Mark the texts in `DECISIONS.md` as "copy draft, Aika may rewrite".
+
+### AUTO-20261211-14 — Mobile home: the brokerage account says «ценные бумаги», not the slang «бумаги»
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/test/home-broker-word.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test: ru `home.broker` contains «ценные бумаги» (or «акции и облигации»); en `home.broker` unchanged
+- source: docs/backlog/proposals/2026-12-11-user.md#6
+- added: 2026-12-11
+
+Why: the third line of the mobile home's «Счета» card is «Брокерский счёт · бумаги» (`home.broker`), with «SILK · 1000 шт.» next to it. «Бумаги» is market slang; as a newcomer I read «papers» and did not connect it with the shares I own. The en side already says «Brokerage · securities», the full word.
+
+Change ru `home.broker` to «Брокерский счёт · ценные бумаги». If the home card's label column becomes too long on a
+390-px screen, the shorter «Брокерский счёт · акции, облигации» is the fallback — decide by the text length only, do not
+change the layout. New `clients/mobile/test/home-broker-word.test.mjs` (node:test). Log as "copy draft".
+
+### AUTO-20261212-1 — Commit the missing .uid files of lesson_goals
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/lesson_goals.gd.uid`, `game3d/tests/unit/test_lesson_goals.gd.uid`
+- verify: `cd game3d && godot --headless --path . --import && git status --short`
+- expect: the import leaves no untracked `.uid` files
+- source: docs/backlog/tech-debt/2026-12-11-LE-216-1.md#1
+- added: 2026-12-12
+
+Why: `game3d/scripts/core/lesson_goals.gd` — LE-211 merged the script and its test without their `.uid` files, so every Godot import leaves two untracked files in a fresh clone; found by LE-216, executor, 2026-12-11
+
+Run the Godot import in `game3d/` and commit the two generated `.uid` files, like the other scripts have.
+
+### AUTO-20261212-2 — GoalLine: fill a lesson goal's %s with the lesson, not an island
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/goal_line.gd`, `game3d/tests/unit/test_goal_line.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass. A new test (every `LessonGoals.next` goal in ru and en, with the lesson's name in the line and not GOAL_SAIL_FREE) failed before the fix.
+- source: issue#452#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `game3d/scripts/core/goal_line.gd:16-19` treats every `%s` hint as the island to sail to. `GOAL_LEARN` (`game3d/i18n/strings.csv:428`, LessonGoals) has a `%s` for a lesson name and the goal has no `to`, so the "What next?" line for a lesson goal would read "sail freely" (GOAL_SAIL_FREE). Found by LE-212, reviewer, 2026-12-12.
+
+When the goal has a `lesson` field, fill the `%s` with the translated lesson title, using the key the Lessons/lesson UI already uses for it (look it up, don't add a new one). Keep the island path for `to`. Add the lesson goals to `test_goal_line.gd`.
+
+### AUTO-20261212-3 — Commit the missing .uid files of lesson_goals.gd and test_lesson_goals.gd
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/lesson_goals.gd.uid`, `game3d/tests/unit/test_lesson_goals.gd.uid`
+- verify: `make test-game3d && git status --short game3d`
+- expect: all GUT tests pass and `git status` shows no untracked `.uid` files under `game3d/`
+- source: issue#460#1
+- added: 2026-12-12
+
+Why: `game3d/scripts/core/lesson_goals.gd` and `game3d/tests/unit/test_lesson_goals.gd` are the only tracked `.gd` files (2 of 147) with no committed `.uid`. Every Godot import creates them as untracked files, which dirties each run's tree and lets other PRs pick them up by accident. Found by LE-219, reviewer, 2026-12-12
+
+Run the Godot import (for example `make test-game3d`) on main, then commit the two generated `.uid` files and nothing else.
+
+### AUTO-20261212-4 — Keep suggest_stop strictly below the entry for tiny prices
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/voyage_plan.gd`, `game3d/tests/unit/test_voyage_plan_suggest_stop_below.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; the new test (suggest_stop(e, 0) < e for every 2 ≤ e ≤ 100) failed before the fix
+- source: docs/backlog/tech-debt/2026-12-12-LE-220-1.md#1
+- added: 2026-12-12
+
+Why: `game3d/scripts/core/voyage_plan.gd:69` — without ATR the stop is entry − entry/50, so for entry < 50 the
+
+  integer division is 0 and the suggested Anchor equals the entry; Mara then refuses her own suggestion with
+  MARA_ANCHOR_ABOVE. Found by LE-220, executor, 2026-12-12.
+
+In `suggest_stop`, step at least one minor unit below the entry (e.g. `entry_price - maxi(1, entry_price / 50)`),
+still clamped to ≥ 1 (entry 1 has no valid stop; keep 1). Add the test in a new file; existing tests stay as they are.
+
+### AUTO-20261212-5 — Game: the refusal after Mara's check no longer says the plan is «approved», and the game3d tools' unit tests run with the data check
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tools/check_data.py`
+- verify: `python3 game3d/tools/check_data.py && python3 -m unittest discover -s game3d/tools -p 'test_*.py'`
+- expect: green; `python3 -m unittest game3d/tools/test_no_approved.py` passes (on `main` it fails twice, both on `FLOW_PLAN_EXCHANGE_FIRST`); the output of `check_data.py` shows the tools' unit tests ran (`Ran 28 tests` or more, `OK`), and `check_data.py` exits non-zero when one of them fails
+- source: docs/backlog/proposals/2026-12-12-analyst.md#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `game3d/i18n/strings.csv:228` (`FLOW_PLAN_EXCHANGE_FIRST`, added with #375) says «План у Мары одобрен» / "Mara approved the plan", which LE-390 removed everywhere (lesson A7: there is no "approved", `MARA_OK` at `:252` now reads «План записан: вход, Якорь, размер.»). The guard for it, `game3d/tools/test_no_approved.py`, never ran: `Makefile:13` discovers only `scripts/backlog`, `Makefile:38` runs only `check_data.py`, and `.github/workflows/ci.yml` runs `make test`, so all five `game3d/tools/test_*.py` files are outside CI. Issue #222 (wire them in) was refused by the intake because it needed the `Makefile`. Решено без Айки: how to run the tools' tests without touching the protected Makefile?; options a) wait for Aika to edit the Makefile b) let `check_data.py` (which `make check-game3d-data` and CI already run) run them c) leave them local-only; chosen b because it needs no protected path and fails CI the same way; undo by deleting the discover block in `check_data.py` once `make check-game3d-data` runs `unittest discover -s game3d/tools` itself.
+
+1. In `game3d/i18n/strings.csv` rewrite only the ru and en cells of `FLOW_PLAN_EXCHANGE_FIRST`, keeping the meaning and
+   the key: e.g. ru «План у Мары записан — дальше путь лежит через Биржу: зайди в зал, после него можно отчаливать.»,
+   en «Mara wrote the plan down — the way on goes through the Exchange: step into the hall, and after it you may cast
+   off.» No cell of `strings.csv` may contain «одобр» (ru) or «approv» (en); the key column is not checked.
+2. In `game3d/tools/check_data.py`, inside `main()` (never at module level: `test_check_data.py` imports this file),
+   after the data problems are reported, run
+   `unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.discover(str(GAME / "tools"), pattern="test_*.py"))`
+   and `sys.exit(1)` when the result is not successful. Keep the existing success line.
+3. Log the copy in `DECISIONS.md` (`## Backlog run (December 2026)`) as a copy draft, and the wiring with the undo
+   above. Open PR #463 (LE-226) also edits `check_data.py`: rebase on it if it merged first; do not touch its checks.
+
+### AUTO-20261212-6 — Game3d: every tracked `.gd` has its tracked `.uid`, checked by a test
+- status: todo
+- size: S
+- paths: `game3d/tools/test_uid_sidecars.py`, `game3d/scripts/core/goal_line.gd.uid`, `game3d/tests/unit/test_goal_line.gd.uid`, `game3d/tests/unit/test_first_week.gd.uid`, `game3d/tests/unit/test_report_season_edges.gd.uid`
+- verify: `python3 -m unittest game3d/tools/test_uid_sidecars.py`
+- expect: green; the test lists every `git ls-files 'game3d/**/*.gd'` path whose `<path>.uid` is not tracked and fails naming them; on `main` today it names six (`goal_line.gd`, `lesson_goals.gd`, `test_first_week.gd`, `test_goal_line.gd`, `test_lesson_goals.gd`, `test_report_season_edges.gd`)
+- source: docs/backlog/proposals/2026-12-12-analyst.md#2
+- added: 2026-12-12
+- depends: AUTO-20261212-1
+- needs: godot
+
+Why: issue #437, AUTO-20261212-1 and AUTO-20261212-3 each fix the `.uid` files of one task by hand, and the same slip repeated in the last day for LE-212 (#446), LE-213 (#448) and LE-218 (#449): each Godot import then leaves untracked files and the UIDs differ between machines. `scripts/backlog/backlog.py:456` already lets a task add the `.uid` next to an allowed script, so only a check is missing (CLAUDE.md: what a test can check is checked there).
+
+Read `game3d/tools/test_no_approved.py` for the style (stdlib only). New `test_uid_sidecars.py`: run
+`git ls-files -- '*.gd'` with `cwd` = `game3d/` and the set of tracked `*.gd.uid`; assert the list of `.gd` without a
+`.uid` is empty and print it. Skip (`self.skipTest`) when `git` is missing or the folder is not a checkout. Create the
+four `.uid` files in `paths` by running `cd game3d && godot --headless --path . --import` and committing only those
+four (the two of `lesson_goals` come from AUTO-20261212-1; if that task has not merged, wait for it — do not add them
+here, two branches adding different UIDs for one file conflict). The test runs in CI once the first proposal of this
+file (tools tests from `check_data.py`) has merged.
+
+### AUTO-20261212-7 — Game: a pure helper finds the Anchor that still rests on the exchange, so a new day can keep it
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/anchors.gd`, `game3d/scripts/core/anchors.gd.uid`, `game3d/tests/unit/test_anchors.gd`, `game3d/tests/unit/test_anchors.gd.uid`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; `Anchors.resting(list, "FORGE")` returns `{id, trigger, limit, qty}` of the one `STOP_LIMIT` `SELL` on FORGE in state `WAITING`, the newest by `createdAt` when there are several, and `{}` for an empty list, another instrument, a `BUY`, or states `TRIGGERED`, `SUBMITTED`, `PARTIALLY_FILLED`, `FILLED`, `UNFILLED`, `REJECTED`, `CANCELLED`; a malformed entry (missing keys, `null`) is skipped with no script error
+- source: docs/backlog/proposals/2026-12-12-analyst.md#3
+- added: 2026-12-12
+- priority: bug
+- needs: godot
+
+Why: `game3d/scripts/game.gd:149` (`start_day`, called by `chronicle.gd:408` `next_day`) sets `anchor_id = -1` without `DELETE /conditional-orders/<id>`, while the position stays (`game.gd:64-67` reads `holding` from the server). On day 2 the Anchor still rests on the exchange (ADR-0008: the exchange keeps it), but `ctx()` says `anchored: false`, `GameFlow.exposed` is true, the goal becomes SET_ANCHOR (`goals.gd`), the hall enables the Anchor button again (`hall.gd:439`: `_held > 0 and anchor_id <= 0`) and a second stop for the same shares can be placed; if both fire, twice the holding is offered for sale. `approve()` → `lift_anchor()` (`game.gd:199`, `:224`) cannot remove the old one either, since `anchor_id` is already -1. `GOAL_REPORT_NIGHT_ANCHOR` (`strings.csv:396`) tells the captain «Твой груз и Якорь видны в зале Биржи», which a report night on day 2+ contradicts. Решено без Айки: does a held position keep its Anchor overnight?; options a) keep it (re-read the resting stop at the start of the day) b) cancel all stops at night c) leave as is; chosen a because the stop really is still on the exchange and the lesson is that it protects the cargo while the captain sleeps; undo by not calling the helper.
+
+`game.gd` is a visual path for agents, so this task builds and pins only the pure part; the wiring is listed under
+«After the holiday». New `game3d/scripts/core/anchors.gd`, `class_name Anchors`, `extends RefCounted`, one
+`static func resting(conditionals: Array, instrument: String) -> Dictionary`, reading the `ConditionalOrder` shape of
+`api/openapi.yaml` (`conditionalId`, `instrument`, `kind`, `side`, `qty`, `triggerPrice`, `limitPrice`, `state`,
+`createdAt`; states at `api/openapi.yaml:943-948`). The returned keys match what `game.gd drop_anchor` stores in
+`anchor` plus `id`. Doc comment: what it is for and that `start_day` should use it (one line). Tests in
+`test_anchors.gd` with inline dictionaries, every case of `expect`. Log the decision in `DECISIONS.md`.
+
+### AUTO-20261212-8 — Game goals: the «What next?» line of every refusal goal on every island is ready to show (harbour shape kept)
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/island_goals.gd`, `game3d/tests/unit/test_island_refusal_lines.gd`, `game3d/tests/unit/test_island_refusal_lines.gd.uid`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; for every refusal key that `game_flow.gd` returns × every island of `Ports.ORDER` × ru and en, `GoalLine.text(IslandGoals.for_refusal(key, island, ctx))` is non-empty, not a key, has no `%s` left, and a goal with a non-empty `to` names that island's title; `island_goals.gd` code is unchanged apart from comments
+- source: docs/backlog/proposals/2026-12-12-analyst.md#4
+- added: 2026-12-12
+- needs: godot
+
+Why: issue #456 (refused by the intake for an empty description): in Spark Harbour `IslandGoals.for_refusal` returns `Goals.for_refusal` plus `island` only, with no `to` (`game3d/scripts/core/island_goals.gd:102-105`), while every other result and `anywhere` carry `to` (`:66`, `:93`). `test_island_refusals.gd:78-84` pins that harbour shape exactly (equal to `Goals.for_refusal` apart from `island`), and existing tests may not change. Решено без Айки: add `to` in the harbour or keep the shape?; options a) add `to: ""` (needs the LE-205 test changed — not allowed) b) keep the shape and document that callers read `g.get("to", "")`, as `GoalLine.text` already does (`goal_line.gd:15`) c) a helper to normalise goals; chosen b because it changes no behaviour and no test; undo by adding `to` in `for_refusal` and superseding the LE-205 test with a new one.
+
+Read `game3d/tests/unit/test_goal_line.gd` (how it builds a `translate` from `strings.csv` and `amber.csv`) and
+`test_island_refusals.gd` (`_refusal_keys()` reads the keys from the source). The new test reuses those two ideas
+(copy the small helpers; do not preload another test's private functions unless `test_goal_line.gd` already does so).
+Use `ctx = {"done": {}, "visits": {island: 1}}` for `FLOW_NO_SAME`. In `island_goals.gd` only extend the doc comment
+of `for_refusal`: the harbour result has no `to`, read it with `get("to", "")`.
+
+### AUTO-20261212-9 — Glossary: the trailing stop and the trailing take-profit say how they differ
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryTrailingWordsTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryTrailingWordsTest' --tests 'app.GlossaryFieldGuideTermsTest' --tests 'app.GlossaryHasToolTermsTest' --tests 'app.CatalogueTest' --tests 'app.AssistantGlossaryContractTest'`
+- expect: green; the new test fails before the change: ru definition of `trailing-take-profit` contains «активац» and «прибыл», en contains "activation" and "profit"; ru definition of `trailing-stop` contains «сразу» and «убыт», en contains "from the start" and "loss"; the two definitions differ in at least their first five words in both languages; the real and lore names of both terms are unchanged
+- source: docs/backlog/proposals/2026-12-12-user.md#1
+- added: 2026-12-12
+
+Why: `docs/lore/glossary.yaml` line ~161 `trailing-take-profit`: «Уровень выхода, который идёт за ценой на заданном расстоянии и закрывает позицию, когда цена разворачивается.»; line ~219 `trailing-stop`: «Стоп, который идёт за ценой на заданном расстоянии от пика и закрывает позицию, когда цена откатилась на это расстояние.» Read one after the other, they say the same thing, and the mobile stops screen offers the take-profit while the field guide (A9) teaches the stop. On 8091 «Чем трейлинг-стоп отличается от трейлинг тейк-профита?» answered «В этом периоде у вас ещё нет заявок. За период вы заплатили 0.00 SPARK комиссий…». The real difference is in the engine: `backend/engine/src/main/java/engine/Conditional.java` `TRAILING_TP` waits for `activationPrice` (the profit level) before it starts to follow the price (`trail`, phase WAITING → ARMED), while a trailing stop (field guide A9, «trailing stop from the peak») follows from the entry and is there to cut a loss.
+
+Change only the two `definition` lines (ru and en), keeping their ids, `real` and `lore`:
+- `trailing-take-profit` ru: «Выход с прибылью: ждёт, пока цена дойдёт до заданного уровня (цена активации), и только
+  потом идёт за ней на заданном расстоянии; закрывает позицию, когда цена развернулась.» en: "An exit with a profit:
+  it waits until the price reaches a set level (the activation price), and only then follows it at a set distance;
+  it closes the position when the price turns back."
+- `trailing-stop` ru: «Стоп, который сразу после входа идёт за ценой на заданном расстоянии от её лучшего значения и
+  закрывает позицию, когда цена откатилась на это расстояние; ограничивает убыток с первой минуты.» en: "A stop that
+  follows the price from the start at a set distance from its best value and closes the position when the price falls
+  back that far; it limits the loss from the first minute."
+New test built like `GlossaryFieldGuideTermsTest` (a `Catalogue` from the two yaml files), with a class doc comment
+naming this task, asserting what `expect` says. Do not touch `Conditional.java` or any client.
+
+### AUTO-20261212-10 — Glossary: four new definitions stop leaning on words defined nowhere — breadth, t-statistic, expectancy, edge
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryPlainDefinitionsTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryPlainDefinitionsTest' --tests 'app.GlossaryFieldGuideTermsTest' --tests 'app.CatalogueTest' --tests 'app.AssistantGlossaryContractTest'`
+- expect: green; the new test fails before the change: ru `breadth` definition does not contain «длинной средней» and contains «средн» and «долг»; en does not contain "long average"; ru `t-statistic` does not contain «стандартн», en does not contain "standard error", and ru contains «случа» and en contains "chance"; ru `expectancy` contains «единицах риска», en contains "units of risk"; ru `edge` does not start with «Положительное матожидание» and contains «в среднем» and «(положительное матожидание)», en contains "on average" and "(positive expectancy)"
+- source: docs/backlog/proposals/2026-12-12-user.md#2
+- added: 2026-12-12
+
+Why: on 8091 «Что такое ширина рынка?» → «Доля бумаг рынка, чья цена выше своей длинной средней…», and the next question «Что такое длинная средняя?» → «Этого слова я пока не знаю — вот ваши цифры.»; «What is a t-statistic?» → «The average result divided by its standard error…», and «Что такое стандартная ошибка?» → «Этого слова я пока не знаю». «Что такое матожидание?» → «Средний результат сделки в R…» — «в R» is not said there (R is only inside the `r-multiple` entry). «Что такое edge?» → «Положительное матожидание метода…» — a chain of three unknown words. Lines in `docs/lore/glossary.yaml`: `expectancy` ~153, `breadth` ~203, `edge` ~227, `t-statistic` ~231.
+
+Change only these `definition` lines (ru and en), keeping ids, `real` and `lore`:
+- `breadth` ru: «Доля бумаг рынка, чья цена выше своей средней цены за долгий срок; говорит, где рынок сейчас, а не куда он
+  пойдёт.» en: "The share of a market's securities priced above their own average over a long period; it tells where
+  the market is, not where it goes."
+- `t-statistic` ru: «Число, которое показывает, насколько средний результат отличается от нуля с учётом разброса и
+  числа случаев; чем оно больше, тем меньше результат похож на случайность.» en: "A number that shows how far the
+  average result stands from zero given the spread of results and the number of cases; the larger it is, the less the
+  result looks like chance."
+- `expectancy` ru: «Средний результат сделки в R (в единицах риска, принятого до входа) по многим сделкам; одна сделка о
+  нём ничего не говорит.» en: "The average result per trade in R (units of risk taken before the entry) over many
+  trades; one trade says nothing about it."
+- `edge` ru: «Метод, который на многих сделках в среднем приносит больше, чем теряет (положительное матожидание).» en:
+  "A method that on average makes more than it loses over many trades (positive expectancy)."
+New test built like `GlossaryFieldGuideTermsTest`, class doc comment naming this task, asserting `expect`. If another
+task has already changed one of these lines, keep its meaning and only make the assertions of `expect` hold.
+
+### AUTO-20261212-11 — Mobile session review: the chasing and storm mistakes say what happened in plain words
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/mistakes-plain-words.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/mistakes-plain-words.test.mjs test/mistakes-texts.test.mjs test/mistakes.test.mjs test/i18n.test.mjs test/i18n-placeholders.test.mjs`
+- expect: green; the new test fails before the change: ru `mistakes.B1_CHASING_A_MOVE` does not contain «чужим» and contains «+{{rise}}%» and «страх упустить», en does not contain "someone else's" and contains "+{{rise}}%" and "fear of missing out"; ru `mistakes.B9_IN_STORM` does not contain «не входить» and contains «Шторм», en does not contain "stay out" and contains "Storm"; both keep exactly the placeholders they have today
+- source: docs/backlog/proposals/2026-12-12-user.md#3
+- added: 2026-12-12
+
+Why: the review lines merged by LE-319 (`clients/mobile/src/i18n/ru.json:632` and `:640`): «Покупка после роста на +{{rise}}% за сессию: это движение было чужим.» — a newcomer reads «чужим» as «someone else's money?»; en "the move was someone else's" is just as puzzling. «Вход, когда рынок говорил «не входить».» (en "Opened while the market said stay out.") — nothing in the app ever says «не входить»: what the person can see is the market regime «Шторм» on the calendar screen (`calendar.regime`, `regime.STORM`) and the glossary's «Волатильность … в шторм — в разы сильнее». The server's detail for B9 is the storm regime (QUEUE.md near line 1250), so the line can name it.
+
+Change only these two keys in ru and en:
+- `B1_CHASING_A_MOVE` ru: «Покупка после роста на +{{rise}}% за сессию: вы вошли, когда рост уже случился (страх
+  упустить).» en: "Bought after a rise of +{{rise}}% this session: you came in after the rise had already happened
+  (fear of missing out)."
+- `B9_IN_STORM` ru: «Вход, когда режим рынка был «Шторм»: цена в это время колеблется в разы сильнее.» en: "Opened
+  while the market regime was «Storm»: prices swing several times more then."
+New `node:test` file reading both json files, with a top comment naming this task. Do not touch `src/mistakes.ts` or
+other keys; `mistakes-texts.test.mjs` already checks «+14%» for B1 and must stay green.
+
+### AUTO-20261212-12 — Mobile calendar: «Реальная ставка» says it is the rate minus inflation, in the app and on the web
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/mobile/test/real-rate-words.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/real-rate-words.test.mjs test/calendar.test.mjs test/i18n.test.mjs test/i18n-placeholders.test.mjs && cd ../web && npm ci && npm test`
+- expect: green; the new test fails before the change: mobile ru `calendar.realRate` and web ru `macro.realRate` both contain «Реальная ставка» and «инфляц»; mobile en `calendar.realRate` and web en `macro.realRate` both contain "Real rate" and "inflation"; the mobile and web strings are equal per language
+- source: docs/backlog/proposals/2026-12-12-user.md#4
+- added: 2026-12-12
+
+Why: the calendar screen (`clients/mobile/src/app/calendar.tsx:37-40`) shows four lines in a row: «Базовая ставка», «Инфляция», «Реальная ставка», «Ставка по вкладам». A newcomer knows three of the four words; «Реальная ставка» is in neither the screen nor the glossary, and its number is coloured red when negative (`realRateTone`) with no word on why. The server computes it as policy rate − inflation (`macro.realRateBps`, LE-352 in QUEUE.md). The web calendar (`clients/web/src/components/Calendar.tsx:38`) shows the same label.
+
+Change only these four values: mobile `calendar.realRate` and web `macro.realRate`, ru «Реальная ставка (ставка −
+инфляция)», en "Real rate (rate − inflation)". The new test reads the mobile files and, through
+`new URL('../../web/src/i18n/<l>.json', import.meta.url)`, the web ones; top comment naming this task. Do not change
+the screens or the colour logic.
+
+### AUTO-20261212-13 — Mobile «Мой план»: the rebalancing button does not speak in the masculine
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/test/ru-no-masculine-first-person.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/ru-no-masculine-first-person.test.mjs test/i18n.test.mjs test/i18n-placeholders.test.mjs`
+- expect: green; the new test fails before the change: no value anywhere in `clients/mobile/src/i18n/ru.json` matches `/(^|[\s«])Я\s+\S+л([\s.,!»]|$)/u` (a first-person past verb in the masculine); `plan.checked` is «Проверено»
+- source: docs/backlog/proposals/2026-12-12-user.md#5
+- added: 2026-12-12
+
+Why: the rebalancing reminder on «Мой план» ends with the button «Я проверил» (`clients/mobile/src/i18n/ru.json:581`, `plan.tsx:98`). It is the only first-person past verb in the app's Russian copy, and it is masculine; a woman pressing it says something written for someone else. Everywhere else the app uses «вы» or neutral forms. The English "I checked" has no gender and stays.
+
+Change ru `plan.checked` to «Проверено». New `node:test` file walking every string value of ru.json (nested objects)
+and asserting the regex of `expect` finds nothing, with a top comment naming this task. Do not touch en.json or the
+screen.
+
+### AUTO-20261212-14 — Game: the last free-course goal does not speak in the masculine — «Все острова уже повидал»
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tools/test_sail_free_words.py`
+- verify: `python3 game3d/tools/test_sail_free_words.py && python3 game3d/tools/check_data.py`
+- expect: both green; the new test fails before the change: ru `GOAL_SAIL_FREE` does not contain «повидал» and contains «выбирай курс сам»; en `GOAL_SAIL_FREE` is unchanged and non-empty; the row has no `%s` in ru or en
+- source: docs/backlog/proposals/2026-12-12-user.md#6
+- added: 2026-12-12
+
+Why: walking a new game to the end of the island goals, the last line is `GOAL_SAIL_FREE` (`game3d/i18n/strings.csv:433`) «Все острова уже повидал: выбирай курс сам — любой остров, любая цель.» — masculine «повидал», the same trouble as «не был» in `GOAL_EXPLORE` (queued, QUEUE.md near line 7244) but in a different row that that task does not name. Every other goal is an imperative with no gender. Words only, not the look.
+
+Change only ru `GOAL_SAIL_FREE` to «Все острова уже позади: выбирай курс сам — любой остров, любая цель.» New
+`unittest` file built like `game3d/tools/test_moon_word.py` (reads `strings.csv` with `csv.DictReader`, key column
+`keys`), with a module docstring naming this task. Do not touch other rows (`GOAL_EXPLORE` belongs to its own task).
+
+### AUTO-20261212-15 — Keep a voyage that closed exactly level among the traded voyages
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/session_facts.gd`, `game3d/tests/unit/test_session_facts_level_voyage.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; the new test (a voyage bought and sold at the same price with no fee is in `traded()`, counts 0 R in `expectancy_x100`) failed before the fix
+- source: docs/backlog/tech-debt/2026-12-12-LE-225-1.md#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `game3d/scripts/core/session_facts.gd:113` and `traded()` — "planned, never traded" is told by `cash == 0 and qty == 0`, which is also true of a voyage bought and sold at one price with no fees; such a voyage drops out of `traded()`, the voyage count and the expectancy mean (a 0 R voyage should pull the mean toward 0). Found by LE-225, executor, 2026-12-12
+
+Give each voyage a "filled" flag (or a fill count) set on its first FILL, and use it instead of `cash`/`qty` both in
+`_finish` and in `traded()`. Add a new test file with the level voyage next to a −50 R voyage: expectancy −25, two traded.

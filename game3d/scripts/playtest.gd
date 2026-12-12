@@ -286,17 +286,36 @@ func _order(then_anchor_goal: bool) -> void:
 	if not await _click(_named(hall, "FormMarket"), "Market"):
 		return
 	var before := _held(await _me(), "SILK")
+	var known := await _order_ids()
 	if not await _click(_named(hall, "Submit"), "Place the order"):
 		return
 	if not _must(await _until(func() -> bool: return bool(Game.ctx()["traded_today"]) and _label_text(hall, "result") != "FORM_SENDING", WAIT_S),
 			"the order fills (%s)" % _label_text(hall, "result")):
 		return
-	_note("ticket: %s" % _label_text(hall, "result"))
+	var ticket := _label_text(hall, "result")
+	_note("ticket: %s" % ticket)
+	_must((hall.call("hud") as GameHud).is_modal(), "the fees card is up when the ticket answers (the Enter that closes it is the one under test)")
 	await _close_cards(hall)
+	# The ticket's answer is what the player last sent: if closing the cards changed it, something sent again —
+	# whether or not the market had sellers for it (2026-12-11: Enter on a card re-pressed «Отправить заявку»).
+	_must(_label_text(hall, "result") == ticket, "closing the lesson cards sends nothing (the ticket now says «%s», was «%s»)" % [
+		_label_text(hall, "result"), ticket])
+	# One click, one order: the exchange's own list says how many the ticket sent and what each filled.
+	var orders: Variant = await _api("/orders")
+	var placed: Array[Dictionary] = []
+	for o: Variant in (orders if orders is Array else []):
+		if o is Dictionary and not known.has(int(o["orderId"])):
+			placed.append(o)
+	var filled := 0
+	for o: Dictionary in placed:
+		filled += int(o.get("filledQty", 0))
+	_must(placed.size() == 1, "one click on «Place the order» sends one order (the exchange got %d: %s)" % [placed.size(),
+		", ".join(placed.map(func(o: Dictionary) -> String: return "№%d %s %s filled %d" % [int(o["orderId"]), o["side"], o["status"], int(o.get("filledQty", 0))]))])
 	var after := _held(await _me(), "SILK")
 	var bought := 0
 	for v: Dictionary in Game.facts().voyages:
 		bought += int(v["qty"])
+	_must(after - before == filled, "the exchange holds what its orders filled (held %d → %d, filled %d)" % [before, after, filled])
 	_must(after > before, "the exchange holds more SILK after the buy (held %d → %d)" % [before, after])
 	if after - before < Game.plan.qty:
 		_finding("a market order for the plan's %d SILK filled %d: the book was thin" % [Game.plan.qty, after - before])
@@ -788,6 +807,15 @@ func _current(scene: String) -> Node:
 
 func _harbour() -> Node:
 	return await _scene("harbour")
+
+
+func _order_ids() -> Dictionary:
+	var ids: Dictionary = {}
+	var orders: Variant = await _api("/orders?limit=200")
+	for o: Variant in (orders if orders is Array else []):
+		if o is Dictionary:
+			ids[int(o["orderId"])] = true
+	return ids
 
 
 func _me() -> Dictionary:

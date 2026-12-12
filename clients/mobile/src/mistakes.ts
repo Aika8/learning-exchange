@@ -107,3 +107,43 @@ export function mistakeText(m: MistakeLike, t: (key: string, values: Values) => 
   const { key, values } = mistakeMessage(m, f);
   return t(key, values);
 }
+
+/** The part of ReviewMistake the grouping reads. */
+export type MistakeEvent = MistakeLike & { instrument: string; at: number };
+
+/** One review row: a code, how often it happened, where, and the latest occurrence (its `detail` words the row). */
+export type MistakeGroup = {
+  code: string;
+  count: number;
+  /** Distinct instruments, sorted. */
+  instruments: string[];
+  /** Simulation time (ms) of the latest occurrence. */
+  latestAt: number;
+  /** The latest occurrence itself, for `mistakeText`. */
+  latest: MistakeEvent;
+};
+
+/** One row per code with its count, instruments and the latest `at`; most frequent first, then the most recent,
+ *  then by code so equal rows keep one order. An empty list gives an empty array. */
+export function groupMistakes(list: readonly MistakeEvent[]): MistakeGroup[] {
+  const byCode = new Map<string, { count: number; instruments: Set<string>; latest: MistakeEvent }>();
+  for (const m of list) {
+    const g = byCode.get(m.code);
+    if (!g) {
+      byCode.set(m.code, { count: 1, instruments: new Set([m.instrument]), latest: m });
+      continue;
+    }
+    g.count += 1;
+    g.instruments.add(m.instrument);
+    if (m.at >= g.latest.at) g.latest = m;
+  }
+  return [...byCode.entries()]
+    .map(([code, g]) => ({
+      code,
+      count: g.count,
+      instruments: [...g.instruments].sort(),
+      latestAt: g.latest.at,
+      latest: g.latest,
+    }))
+    .sort((a, b) => b.count - a.count || b.latestAt - a.latestAt || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+}

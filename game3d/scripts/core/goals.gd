@@ -24,7 +24,7 @@ const _S := GameFlow.State
 static func next(state: int, ctx: Dictionary) -> Dictionary:
 	var cushion: bool = ctx.get("cushion", false)
 	var approved: bool = ctx.get("approved", false)
-	var exposed: bool = ctx.get("holding", false) and not ctx.get("anchored", false)
+	var exposed: bool = GameFlow.exposed(ctx)
 	var traded: bool = ctx.get("traded_today", false)
 	var first_day: bool = int(ctx.get("day", 1)) <= 1
 	match state:

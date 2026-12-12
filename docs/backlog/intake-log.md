@@ -287,3 +287,42 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261210-10 ← issue#402#1 «Stop the advice guard flagging praise of the player's own "investment plan"»
 - accepted: AUTO-20261210-11 ← issue#406#1 «Let the assistant find a term by the abbreviation in its brackets»
 - accepted: AUTO-20261210-12 ← issue#407#1 «Stop tracking jqwik's failure database in git»
+- not taken (not a small checkable task): issue#416#1 «B6 comment and DECISIONS still describe rule-generated orders as judged»: not size S; description empty or longer than ~1500 tokens
+
+## 2026-12-11
+- not taken (not a small checkable task): issue#422#1 «`Lessons.longest_run` truncates float results with `int()`»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261211-1 ← issue#428#1 «Name the "cargo without an Anchor" rule once in game3d»
+- not taken (not a small checkable task): docs/backlog/tech-debt/2026-12-10-LE-320-1.md#1 «Mobile review: a title and a "no mistakes" line for the mistakes card»: kind 'feature' is not bug, debt or proposal
+- accepted: AUTO-20261211-2 ← issue#431#1 «Mara's suggested Anchor equals the entry for prices under 50 minor units»
+- accepted: AUTO-20261211-3 ← docs/backlog/tech-debt/2026-12-11-LE-206-1.md#1 «Add the ru/en hint texts for Mara's plan goals»
+- accepted: AUTO-20261211-4 ← docs/backlog/proposals/2026-12-11-analyst.md#1 «Lesson maths: `longest_run` counts a fractional loss and skips a non-number instead of crashing»
+- accepted: AUTO-20261211-5 ← docs/backlog/proposals/2026-12-11-analyst.md#2 «Session review: pin that every mistake except B6/B7 carries the placing time of one of the review's orders»
+- accepted: AUTO-20261211-6 ← docs/backlog/proposals/2026-12-11-analyst.md#3 «Game goals: Mara's plan goals have ru/en texts and places that exist (intent 04, invariant 4)»
+- accepted: AUTO-20261211-7 ← docs/backlog/proposals/2026-12-11-analyst.md#4 «Mobile review: the mistakes card has a title and says when there were none»
+- accepted: AUTO-20261211-8 ← docs/backlog/proposals/2026-12-11-analyst.md#5 «Assistant glossary: no abbreviation in brackets names two different terms»
+- accepted: AUTO-20261211-9 ← docs/backlog/proposals/2026-12-11-user.md#1 «Web order form: the price buttons say whose price they are — buyers' (bid) and sellers' (ask)»
+- accepted: AUTO-20261211-10 ← docs/backlog/proposals/2026-12-11-user.md#2 «Game: the exchange-refusal goals put the app's word in the brackets — «активные заявки», «свободные деньги»»
+- accepted: AUTO-20261211-11 ← docs/backlog/proposals/2026-12-11-user.md#3 «Mobile: «Спросить» and «Помощник» each say what they are for and point to the other; «модель» and «ЦБ» spelled out»
+- accepted: AUTO-20261211-12 ← docs/backlog/proposals/2026-12-11-user.md#4 «Web journal: the missing risk points at «Размер позиции» above, not at a «помощник» next to the Assistant panel»
+- accepted: AUTO-20261211-13 ← docs/backlog/proposals/2026-12-11-user.md#5 «Amber Cliff: the bond man says what a coupon is, the bookseller's line is not a tautology, the café's «счёт» is the bill»
+- accepted: AUTO-20261211-14 ← docs/backlog/proposals/2026-12-11-user.md#6 «Mobile home: the brokerage account says «ценные бумаги», not the slang «бумаги»»
+- not taken (not a small checkable task): issue#437#1 «Commit the Godot .uid sidecars for scripts added by the backlog run»: description empty or longer than ~1500 tokens
+
+## 2026-12-12
+- accepted: AUTO-20261212-1 ← docs/backlog/tech-debt/2026-12-11-LE-216-1.md#1 «Commit the missing .uid files of lesson_goals»
+- accepted: AUTO-20261212-2 ← issue#452#1 «GoalLine: fill a lesson goal's %s with the lesson, not an island»
+- not taken (not a small checkable task): issue#455#1 «Make a single-file GUT run exit when a test fails»: path game3d/.gutconfig.json is protected, visual, or build/test/contract configuration; path game3d/README.md is protected, visual, or build/test/contract configuration
+- not taken (not a small checkable task): issue#456#1 «IslandGoals.for_refusal returns no `to` key in Spark Harbour»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261212-3 ← issue#460#1 «Commit the missing .uid files of lesson_goals.gd and test_lesson_goals.gd»
+- accepted: AUTO-20261212-4 ← docs/backlog/tech-debt/2026-12-12-LE-220-1.md#1 «Keep suggest_stop strictly below the entry for tiny prices»
+- accepted: AUTO-20261212-5 ← docs/backlog/proposals/2026-12-12-analyst.md#1 «Game: the refusal after Mara's check no longer says the plan is «approved», and the game3d tools' unit tests run with the data check»
+- accepted: AUTO-20261212-6 ← docs/backlog/proposals/2026-12-12-analyst.md#2 «Game3d: every tracked `.gd` has its tracked `.uid`, checked by a test»
+- accepted: AUTO-20261212-7 ← docs/backlog/proposals/2026-12-12-analyst.md#3 «Game: a pure helper finds the Anchor that still rests on the exchange, so a new day can keep it»
+- accepted: AUTO-20261212-8 ← docs/backlog/proposals/2026-12-12-analyst.md#4 «Game goals: the «What next?» line of every refusal goal on every island is ready to show (harbour shape kept)»
+- accepted: AUTO-20261212-9 ← docs/backlog/proposals/2026-12-12-user.md#1 «Glossary: the trailing stop and the trailing take-profit say how they differ»
+- accepted: AUTO-20261212-10 ← docs/backlog/proposals/2026-12-12-user.md#2 «Glossary: four new definitions stop leaning on words defined nowhere — breadth, t-statistic, expectancy, edge»
+- accepted: AUTO-20261212-11 ← docs/backlog/proposals/2026-12-12-user.md#3 «Mobile session review: the chasing and storm mistakes say what happened in plain words»
+- accepted: AUTO-20261212-12 ← docs/backlog/proposals/2026-12-12-user.md#4 «Mobile calendar: «Реальная ставка» says it is the rate minus inflation, in the app and on the web»
+- accepted: AUTO-20261212-13 ← docs/backlog/proposals/2026-12-12-user.md#5 «Mobile «Мой план»: the rebalancing button does not speak in the masculine»
+- accepted: AUTO-20261212-14 ← docs/backlog/proposals/2026-12-12-user.md#6 «Game: the last free-course goal does not speak in the masculine — «Все острова уже повидал»»
+- accepted: AUTO-20261212-15 ← docs/backlog/tech-debt/2026-12-12-LE-225-1.md#1 «Keep a voyage that closed exactly level among the traded voyages»

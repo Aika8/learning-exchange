@@ -8,6 +8,7 @@ import { useColors } from '../theme/theme';
 import { Body, Caption, Card, Screen, Title } from '../components/ui';
 import { Line } from '../components/Field';
 import { TabBar } from '../components/TabBar';
+import { MistakesCard } from '../components/MistakesCard';
 import { useFmt } from '../components/format';
 
 /** Session review (M2c): my orders grouped by the mood and market state I noted in the journal, with the average R. */
@@ -49,6 +50,7 @@ export default function ReviewScreen() {
             <Line label={t('review.expectancy')} value={R(r.expectancyRx100)} color={rColor(r.expectancyRx100)} testID="review-expectancy" />
             <Caption>{t('review.rHint')}</Caption>
           </Card>
+          <MistakesCard mistakes={r.mistakes} currency={r.currency} />
           <Title>{t('review.byMood')}</Title>
           <Card style={{ gap: 10 }}>
             {r.byMood.length === 0 ? <Caption>{t('review.empty')}</Caption> : r.byMood.map((g) => group(g, 'mood'))}

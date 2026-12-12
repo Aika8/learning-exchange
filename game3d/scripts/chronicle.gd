@@ -299,16 +299,13 @@ func _paint_page(f: SessionFacts) -> void:
 	_frames.clear()
 	var panels := ChronicleComic.panels(f, _review, tr, Locale.current())
 	var n := panels.size()
-	var layout := ChronicleComic.layout(n)
-	var area := Vector2(932, 1080 - 170 - 110)  # the sheet's size on the 1920×1080 canvas (its offsets above)
-	var inner := area - Vector2(ComicPage.GUTTER, ComicPage.GUTTER)
+	var rects := ChronicleComic.frame_rects(n)
 	var backdrop: Dictionary = _voice.script_data.backdrops.get("dusk", {})
 	var met := {}  # a name plate the first time somebody is seen on the page
 	for i in n:
-		var r: Rect2 = layout[i]
 		var fr := ComicFrame.new()
-		fr.position = (Vector2(ComicPage.GUTTER, ComicPage.GUTTER) + r.position * inner).round()
-		fr.size = (r.size * inner - Vector2(ComicPage.GUTTER, ComicPage.GUTTER)).round()
+		fr.position = rects[i].position
+		fr.size = rects[i].size
 		_sheet.add_child(fr)
 		var newcomers := []
 		for who: String in panels[i]["cast"]:

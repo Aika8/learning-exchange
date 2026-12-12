@@ -204,23 +204,35 @@ func setup(page: ComicPage, panel: Dictionary, cast: Dictionary, backdrop: Dicti
 		var mouth: Vector2 = a.get("mouth", size * 0.5)
 		var width := clampf(size.x * (0.5 if lines.size() == 1 else 0.37), 140.0, 340.0)  # Comic Relief is a wide face: wider balloons, not taller ones
 		var face_edge := 0.0  # alone and large in the frame: the balloon keeps to the side of the face, if there is room
+		var widest := clampf(size.x * 0.5, 140.0, 340.0)  # how wide a balloon may grow when it does not fit under another
 		if who_list.size() == 1 and not a.is_empty():
 			var ar: Rect2 = a["rect"]
-			var room := (size.x - (ar.get_center().x + ar.size.x * 0.27) - 14.0 - 2 * PAD.x) / 1.3
-			if room >= 190.0:
-				face_edge = ar.get_center().x + ar.size.x * 0.27
+			var edge := ar.get_center().x + ar.size.x * 0.27
+			var least := 190.0
+			if str(a.get("kind", "")) != "art":  # a drawn portrait: its face is where the look check says it is
+				edge = ComicShot.face_box(ar, ComicFaces.mouth(str(a.get("face", "")))).end.x
+				least = 120.0  # a narrow balloon beside the face, never a wide one over it
+			var room := (size.x - edge - 14.0 - 2 * PAD.x) / 1.3
+			if room >= least:
+				face_edge = edge
 				width = minf(room, width)
-		var body := _text_size(text, width)
-		var oval := Vector2(body.x * 1.3 + 2 * PAD.x, body.y * 1.42 + 2 * PAD.y)  # the text's box fits inside the oval
-		oval.x = minf(oval.x, size.x - 20.0)
+				widest = minf(room, widest)
 		var side := -1 if mouth.x < size.x * 0.5 else 1
 		if who_list.size() == 1:  # alone in the frame: the balloon goes to the emptier side
 			side = 1 if mouth.x < size.x * 0.55 else -1
 		var y: float = taken.get(side, top + (0.0 if n == 0 else float(balloons[0]["rect"].size.y) * 0.55))  # the answer hangs lower, clear of the question
+		var oval := _oval_for(text, width)
+		var floor_y := _floor_under(side, oval.x)
+		# the same speaker's next balloon under the last one on its side: if it does not fit there, it grows wider
+		# (fewer lines) up to the room it has, rather than being pushed up over the one above
+		while taken.has(side) and y + oval.y > floor_y and width < widest:
+			width = minf(width + 12.0, widest)
+			oval = _oval_for(text, width)
+			floor_y = _floor_under(side, oval.x)
 		var rect := Rect2(Vector2(10.0 if side < 0 else size.x - oval.x - 10.0, y), oval)
 		if face_edge > 0.0 and side > 0:
 			rect.position.x = maxf(rect.position.x, minf(face_edge, size.x - oval.x - 6.0))
-		rect.position.y = minf(rect.position.y, maxf(size.y - oval.y - 44.0, 8.0))
+		rect.position.y = minf(rect.position.y, maxf(floor_y - oval.y, 8.0))
 		var reach := mouth - rect.get_center()
 		var base := _on_oval(rect, reach)  # where the tail leaves the balloon: on its edge, towards the mouth
 		# the tail points at the mouth and is short: it says whose words these are without crossing a face
@@ -240,6 +252,22 @@ static func _on_oval(rect: Rect2, way: Vector2) -> Vector2:
 		return rect.get_center() + Vector2(0, half.y)
 	var u := way / half
 	return rect.get_center() + way / u.length()
+
+
+## The oval of a balloon whose text is wrapped at `width`: the text's box fits inside it.
+func _oval_for(text: String, width: float) -> Vector2:
+	var body := _text_size(text, width)
+	return Vector2(minf(body.x * 1.3 + 2 * PAD.x, size.x - 20.0), body.y * 1.42 + 2 * PAD.y)
+
+
+## How low a balloon `w` wide on `side` may reach: clear of a name plate under it, else near the frame's edge.
+func _floor_under(side: int, w: float) -> float:
+	var span := Rect2(10.0 if side < 0 else size.x - w - 10.0, 0.0, w, size.y)
+	for pl: Dictionary in plates:
+		var r: Rect2 = pl["rect"]
+		if r.position.x < span.end.x and r.end.x > span.position.x:
+			return r.position.y - 10.0
+	return size.y - 12.0
 
 
 func _plate(page: ComicPage, who: String, c: Dictionary, cx: float) -> void:

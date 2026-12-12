@@ -29,13 +29,14 @@ static func gap_bps(close: int, open: int) -> int:
 
 ## A record: revenue or net profit above every earlier report (needs at least one). Returns "PROFIT", "REVENUE" or "".
 ## Revenue records with a profit miss are the classic «рекордная выручка, а акция упала» headline.
+## A report without a figure cannot set that record; an earlier report without `netProfit` counts as not beaten.
 static func record_kind(report: Dictionary, earlier: Array) -> String:
 	if earlier.is_empty():
 		return ""
-	var profit := true
-	var revenue := true
+	var profit := report.has("netProfit")
+	var revenue := report.has("revenue")
 	for r: Dictionary in earlier:
-		profit = profit and int(r["netProfit"]) < int(report["netProfit"])
+		profit = profit and r.has("netProfit") and int(r["netProfit"]) < int(report["netProfit"])
 		revenue = revenue and int(r.get("revenue", 0)) < int(report.get("revenue", 0))
 	return "PROFIT" if profit else ("REVENUE" if revenue else "")
 
@@ -66,7 +67,7 @@ static func phase(company: Dictionary, seen_season: int) -> Phase:
 	if not bool(company.get("tradingOpen", true)):
 		return Phase.NIGHT
 	var last: Variant = company.get("lastReport")
-	if last is Dictionary and int(last["season"]) > seen_season:
+	if last is Dictionary and int((last as Dictionary).get("season", seen_season)) > seen_season:
 		return Phase.OPENED
 	if company.get("consensus") is Dictionary:
 		return Phase.CONSENSUS

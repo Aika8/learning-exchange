@@ -44,7 +44,7 @@ func refusal(to: State, ctx: Dictionary) -> String:
 			if not ctx.get("approved", false):
 				return "FLOW_NEED_PLAN"
 		State.SAILING:
-			if ctx.get("holding", false) and not ctx.get("anchored", false):
+			if exposed(ctx):
 				return "FLOW_NEED_ANCHOR"
 	return ""
 
@@ -63,6 +63,12 @@ func go(to: State, ctx: Dictionary) -> String:
 
 func can(to: State, ctx: Dictionary) -> bool:
 	return refusal(to, ctx).is_empty()
+
+
+## Cargo with no Anchor (an open position with no stop-loss): the one fact behind the sailing guard, the goal that
+## sets the Anchor and the hall's word at the moment of the buy.
+static func exposed(ctx: Dictionary) -> bool:
+	return ctx.get("holding", false) and not ctx.get("anchored", false)
 
 
 static func name_of(s: int) -> String:

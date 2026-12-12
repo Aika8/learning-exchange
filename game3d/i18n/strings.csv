@@ -126,6 +126,7 @@ CHR_SLIP,%s: Якорь на %s сработал по сделке %s — про
 CHR_BASKET,Твоя казна: %s (%s). Корзина Бабушки Ветлы (индексный фонд) за то же время: %s (%s).,Your treasury: %s (%s). Grandma Vetla's basket (index fund) over the same time: %s (%s).
 CHR_BASKET_AHEAD,"Сегодня корзина впереди. Так бывает чаще, чем кажется.",Today the basket is ahead. That happens more often than it seems.
 CHR_BASKET_BEHIND,Сегодня ты впереди корзины. Один день — не статистика.,Today you are ahead of the basket. One day is not statistics.
+CHR_BASKET_LEVEL,"Сегодня ты и корзина вровень. Один день — не статистика.","Today you and the basket are level. One day is not statistics."
 CHR_STORM,"Штормов в пути: %s — волатильность растит и прибыль, и убыток.",Storms at sea: %s — volatility grows both profit and loss.
 CHR_REPORT,"Отчёт %s: сюрприз %s, гэп на открытии %s. %s","%s report: surprise %s, gap at the open %s. %s"
 CHR_LESSON,Урок «%s» — по-настоящему это «%s».,Lesson «%s» — in the real world: «%s».
@@ -147,6 +148,17 @@ REV_B8_SIZE_AFTER_STREAK,"%s: размер %s шт. при обычном %s —
 REV_B9_IN_STORM,"%s: вход, когда Барометр (волатильность рынка) показывал шторм (вход в шторм).","%s: an entry while the Barometer (market volatility) showed a storm (entering in a storm)."
 REV_B10_REVENGE,"%s: новый вход вскоре после убытка %s по нему же — попытка отыграться (торговля из мести).","%s: a new entry soon after a loss of %s on it — trying to win it back (revenge trading)."
 REV_OTHER,%s: %s.,%s: %s.
+REV_DECISIONS,"Твои решения за день (%s) — и что из каждого вышло:","Your decisions today (%s) — and what came of each:"
+DEB_BUY,"Твоя покупка: %s %s по %s → к вечеру цена %s, итог %s.","You bought %s %s at %s → by evening the price is %s, result %s."
+DEB_BUY_R,"Твоя покупка: %s %s по %s → к вечеру цена %s, итог %s (%s).","You bought %s %s at %s → by evening the price is %s, result %s (%s)."
+DEB_SELL,"Твоя продажа: %s %s по %s → к вечеру цена %s, итог продажи %s.","You sold %s %s at %s → by evening the price is %s, the sale's result %s."
+DEB_SELL_R,"Твоя продажа: %s %s по %s → к вечеру цена %s, итог продажи %s (%s).","You sold %s %s at %s → by evening the price is %s, the sale's result %s (%s)."
+DEB_UNFILLED_BUY,Твоя заявка на покупку %s %s не исполнилась — сделки не было.,Your order to buy %s %s did not fill — no trade.
+DEB_UNFILLED_SELL,Твоя заявка на продажу %s %s не исполнилась — сделки не было.,Your order to sell %s %s did not fill — no trade.
+DEC_BUY,Покупка: %s %s → к вечеру %s.,Bought %s %s → %s by evening.
+DEC_SELL,Продажа: %s %s → к вечеру %s.,Sold %s %s → %s by evening.
+DEC_UNFILLED_BUY,Заявка на покупку %s %s не исполнилась.,The order to buy %s %s did not fill.
+DEC_UNFILLED_SELL,Заявка на продажу %s %s не исполнилась.,The order to sell %s %s did not fill.
 CHC_RESULT,Рейсов: %s. Итог %s (%s). Пошлины и спред: %s.,Voyages: %s. Result %s (%s). Fees and spread: %s.
 CHC_NO_TRADES,Сегодня без сделок. Это тоже решение — так и запишу.,No trades today. That is a decision too — I'll write it down.
 CHC_CLEAN,Ни одной ошибки из полевого справочника. Так и запишу.,Not one mistake from the field guide. I'll write that down.
@@ -164,6 +176,7 @@ CHC_OTHER,%s: %s.,%s: %s.
 CHC_MORE,…и ещё %s — во «Всех фактах».,…and %s more under «All facts».
 CHC_BASKET_AHEAD,Твоя казна за день: %s. Корзина Бабушки Ветлы: %s — сегодня она впереди.,Your treasury today: %s. Grandma Vetla's basket: %s — ahead today.
 CHC_BASKET_BEHIND,Твоя казна за день: %s. Корзина Бабушки Ветлы: %s. Один день — не статистика.,Your treasury today: %s. Grandma Vetla's basket: %s. One day is not statistics.
+CHC_BASKET_LEVEL,Твоя казна за день: %s. Корзина Бабушки Ветлы: %s — сегодня вровень.,Your treasury today: %s. Grandma Vetla's basket: %s — level today.
 CHC_GOODNIGHT,"Книга дня закрыта. До завтра, капитан.","The book of the day is closed. Until tomorrow, captain."
 CHC_CHART_TITLE,Ты и корзина Ветлы за день,You and Vetla's basket today
 CHC_CHART_YOU,Ты,You
@@ -219,6 +232,7 @@ HALL_ANCHOR_LORE,бросить Якорь,drop the Anchor
 HALL_ANCHOR_DONE,Стоп-лимит поставлен на %s.,Stop-limit placed at %s.
 HALL_ANCHOR_NONE,стоп-лосса нет,no stop-loss
 HALL_ANCHOR_SET,"стоп %s, лимит %s","stop %s, limit %s"
+HALL_NUDGE_NO_ANCHOR,"Груз в трюме, Якоря нет: если цена пойдёт вниз, ничто не продаст его само.","Cargo in the hold, no Anchor: if the price goes down, nothing will sell it for you."
 HALL_NO_PLAN,Плана нет — торговать нельзя. Мара у причала.,No plan — no trading. Mara is by the pier.
 HALL_PLAN,План сделки,Trade plan
 HALL_PLAN_LORE,"план рейса, проверен Марой","voyage plan, checked by Mara"
@@ -378,5 +392,43 @@ GOAL_SAIL_OR_STAY,Реши у штурвала «Попутчика»: выйт�
 GOAL_READ_CHRONICLE,Вечером прочти у Летописца разбор дня (отчёт о сделках).,In the evening read the Chronicler's review of the day (trade report).
 GOAL_NEW_DAY,Закрой книгу дня у Летописца и начни новый день.,Close the book of the day with the Chronicler and start a new day.
 GOAL_EXPLORE,"Сядь на пакетбот у причала и побывай на острове, где ещё не был.",Take the packet boat by the pier and visit an island you have not seen.
+GOAL_HEAR_OLVA,"Кузня скоро отчитается: послушай у Ольвы Перо ожидания рынка (консенсус).","The Forge reports soon: hear the market's expectations (consensus) from Olva Quill."
+GOAL_REPORT_NIGHT_ANCHOR,"Ночь отчёта, торги Кузней стоят, а её акции у тебя в трюме. Утром цена может открыться скачком через уровень Якоря (гэп): стоп-лимит тогда останется вне рынка и может не исполниться. Твой груз и Якорь видны в зале Биржи.","Report night, Forge trading is halted and its shares are in your hold. In the morning the price may open with a jump past the Anchor's level (gap): a stop-limit then stays out of the market and may not fill. Your cargo and Anchor are shown in the Exchange hall."
+GOAL_REPORT_NIGHT_WAIT,"Ночь отчёта, торги Кузней стоят. Отчёт выйдет, пока Биржа закрыта, — Ольва Перо расскажет, чего ждёт рынок (консенсус).","Report night, Forge trading is halted. The report comes out while the Exchange is closed — Olva Quill tells what the market expects (consensus)."
+GOAL_READ_REPORT,"Кузня отчиталась: прочти у Летописца, чем отчёт разошёлся с ожиданиями (сюрприз) и как открылись торги (гэп).","The Forge has reported: read at the Chronicler's how the report differed from expectations (surprise) and how trading opened (gap)."
+GOAL_REST_ON_AMBER,Убыток — не повод сразу отыгрываться (торговля из мести). Сядь на пакетбот на Янтарный Утёс: день без торговли.,A loss is no reason to win it back at once (revenge trading). Take the packet boat to Amber Cliff: a day without trading.
+GOAL_SAIL_HOME,"Провизия, план, первая заявка или разбор дня ждут в Гавани Искр — плыви домой на «Попутчике».","Provisions, the plan, the first order or the day's review are waiting in Spark Harbour — sail home on the «Wayfarer»."
 GOAL_NEXT,Что дальше? %s,What next? %s
 GOAL_INSTEAD,→ Что сделать: %s,→ What to do: %s
+GOAL_SMALLER_ORDER,Средств не хватило: поставь заявку поменьше (доступный остаток) в зале Биржи.,Not enough funds: place a smaller order (available balance) in the Exchange hall.
+GOAL_LIMIT_ON_LADDER,"Встречных заявок нет: поставь заявку с ценой, которая ждёт на Лестнице (лимитная заявка), а не по рынку (рыночная заявка).","Nothing on the other side: place an order with a price that waits on the Ladder (limit order), not at the market (market order)."
+GOAL_CHECK_OPEN_ORDERS,Этой заявки уже нет: посмотри ещё раз свои открытые заявки (активные ордера) в зале Биржи.,That order is gone: look at your open orders (active orders) in the Exchange hall again.
+GOAL_PLACE_ANCHOR,Поставь Якорь (стоп-лосс) в плане у Мары.,Set an Anchor (stop-loss) in the plan at Mara's table.
+GOAL_ANCHOR_BELOW_ENTRY,Опусти Якорь (стоп-лосс) ниже цены входа.,Put the Anchor (stop-loss) below the entry price.
+GOAL_CHOOSE_SIZE,Укажи в плане у Мары объём (размер позиции).,Choose a size (position size) in the plan at Mara's table.
+GOAL_SMALLER_SIZE,"Уменьши объём: правило 1% (риск на сделку) — если сработает Якорь, теряешь не больше 1% капитала.","Cut the size: the 1% rule (risk per trade) — if the Anchor is hit, you lose no more than 1% of capital."
+GOAL_RECOVER,Казна пуста (нет капитала). Путь назад — день на Янтарном Утёсе: сядь на пакетбот у причала.,The treasury is empty (no capital). The way back is a day on Amber Cliff: take the packet boat by the pier.
+GOAL_ISLE_HARBOUR_DEBT,Открой сундук деда на палубе и прочти его письмо о долге (процент по займу).,Open grandfather's chest on the deck and read his letter about the debt (loan interest).
+GOAL_ISLE_HARBOUR_GARDEN,"Загляни в сад Гавани: монеты там растут, как вклад (депозит).",Visit the Harbour garden: coins grow there like savings (deposit).
+GOAL_ISLE_HARBOUR_FOG,"Прочти доску Совета Казначеев: туман съедает то, что можно купить на монету (инфляция).",Read the Treasurers' board: the fog eats what a coin buys (inflation).
+GOAL_ISLE_HARBOUR_OLVA,"Спроси Ольву Перо, чего Гильдия ждёт от Кузни (консенсус-прогноз).",Ask Olva Quill what the Guild expects from the Forge (consensus forecast).
+GOAL_ISLE_SILK_POST,"На шёлковом рынке Шёлкового Плёса узнай, почему мало покупателей — беда (низкая ликвидность).",At the silk market of Silk Reach learn why few buyers is trouble (low liquidity).
+GOAL_ISLE_AMBER_CHANGE,В обменном пункте Янтарного Утёса узнай цену янтаря в искрах (обменный курс).,At the bureau de change on Amber Cliff learn the price of amber in sparks (exchange rate).
+GOAL_ISLE_AMBER_BANK,"В банке Янтарного Утёса спроси, как проценты растут на проценты (сложный процент).",At the bank on Amber Cliff ask how interest earns interest (compound interest).
+GOAL_ISLE_AMBER_BAKERY,"В пекарне Янтарного Утёса узнай, почему багет подорожал (инфляция).",At the bakery on Amber Cliff learn why the baguette costs more (inflation).
+GOAL_ISLE_AMBER_CAFE,В кафе «Маяк» на Янтарном Утёсе поговори о запасе на полгода (финансовая подушка).,At the Lighthouse Café on Amber Cliff talk about six months put aside (emergency fund).
+GOAL_ISLE_AMBER_BOOKS,В книжной лавке Янтарного Утёса поговори о вахтенном журнале рейсов (журнал сделок).,At the bookshop on Amber Cliff talk about a logbook of voyages (trade journal).
+GOAL_ISLE_AMBER_LIGHTHOUSE,"Поднимись к маяку Янтарного Утёса: барометр падает, волны растут (волатильность).","Climb to the lighthouse on Amber Cliff: the barometer falls, the waves grow (volatility)."
+GOAL_ISLE_SHORTS_EXCHANGE,"У Биржи падающих цен на Острове шортистов узнай, как зарабатывают на падении (короткая продажа).",At the Exchange of Falling Prices on Short Sellers' Island learn how people earn on a fall (short sale).
+GOAL_ISLE_CRYPTO_BOT_INFO,"Спроси бота-вестника на Острове крипты, куда цена пойдёт завтра (непредсказуемость цены).",Ask the bulletin bot on Crypto Island where the price goes tomorrow (price uncertainty).
+GOAL_ISLE_CRYPTO_BOT_TRADER,"У Биржи, что никогда не закрывается, на Острове крипты узнай про торговлю без выходных (круглосуточный рынок).",At the Exchange That Never Closes on Crypto Island learn about trading with no days off (24/7 market).
+GOAL_ISLE_CRYPTO_BOT_MINER,"Спроси бота-майнера на Острове крипты, кому платят за запись сделок (комиссия сети).",Ask the miner bot on Crypto Island who is paid for writing trades down (network fee).
+GOAL_ISLE_INDEX_EXCHANGE,"У Биржи Острова индексов узнай, зачем покупать понемногу всего рынка сразу (индексный фонд, диверсификация).","At the Exchange of Index Island learn why one buys a little of the whole market at once (index fund, diversification)."
+GOAL_ISLE_INDEX_STALL,"У лавки на Острове индексов узнай, зачем класть одну монету каждую неделю (регулярные взносы).",At the stall on Index Island learn why one puts in the same coin every week (regular contributions).
+GOAL_ISLE_RACE_TOWER,"На башне хронометража Острова гонок узнай, почему остановку решают до старта (стоп-ордер).",At the timing tower on Race Island learn why the stop is decided before the start (stop order).
+GOAL_ISLE_RACE_PIT,"На пит-лейне Острова гонок узнай про расход, известный заранее (комиссия).",At the pit lane on Race Island learn about a cost known in advance (fee).
+GOAL_ISLE_PYRAMID_BOOTH,Только посмотри на будку золотых билетов Острова пирамиды: доход «без риска» и неизвестно откуда (признак пирамиды).,Only look at the golden-ticket booth on Pyramid Island: a return «with no risk» from nowhere (a sign of a pyramid).
+GOAL_ISLE_PYRAMID_STAIRS,Только посмотри на лестницу Острова пирамиды: старым платят билетами новых (финансовая пирамида).,Only look at the stairs on Pyramid Island: old ticket holders are paid with new tickets (financial pyramid).
+GOAL_SAIL_ON,Здесь всё обойдено: поднимай паруса — следующий курс: %s.,All done here: raise the sails — next course: %s.
+GOAL_SAIL_FREE,"Все острова уже повидал: выбирай курс сам — любой остров, любая цель.","You have seen every island: choose your own course — any island, any aim."
+GOAL_LEARN,"Урок «%s» ещё ждёт тебя — найди место, где его учат.",The lesson «%s» is still waiting for you — find the place where it is taught.
