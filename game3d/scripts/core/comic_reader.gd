@@ -32,6 +32,8 @@ func panels() -> Array:
 
 ## How many balloons of panel `index` of the current page are shown: −1 = the panel is not drawn yet.
 func shown(index: int) -> int:
+	if _beats.is_empty():
+		return -1  ## a talk with no pages draws nothing
 	var b := _beats[_at]
 	if index > b.y:
 		return -1
