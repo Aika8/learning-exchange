@@ -397,6 +397,7 @@ GOAL_REPORT_NIGHT_ANCHOR,"Ночь отчёта, торги Кузней сто�
 GOAL_REPORT_NIGHT_WAIT,"Ночь отчёта, торги Кузней стоят. Отчёт выйдет, пока Биржа закрыта, — Ольва Перо расскажет, чего ждёт рынок (консенсус).","Report night, Forge trading is halted. The report comes out while the Exchange is closed — Olva Quill tells what the market expects (consensus)."
 GOAL_READ_REPORT,"Кузня отчиталась: прочти у Летописца, чем отчёт разошёлся с ожиданиями (сюрприз) и как открылись торги (гэп).","The Forge has reported: read at the Chronicler's how the report differed from expectations (surprise) and how trading opened (gap)."
 GOAL_REST_ON_AMBER,Убыток — не повод сразу отыгрываться (торговля из мести). Сядь на пакетбот на Янтарный Утёс: день без торговли.,A loss is no reason to win it back at once (revenge trading). Take the packet boat to Amber Cliff: a day without trading.
+GOAL_SAIL_HOME,"Провизия, план, первая заявка или разбор дня ждут в Гавани Искр — плыви домой на «Попутчике».","Provisions, the plan, the first order or the day's review are waiting in Spark Harbour — sail home on the «Wayfarer»."
 GOAL_NEXT,Что дальше? %s,What next? %s
 GOAL_INSTEAD,→ Что сделать: %s,→ What to do: %s
 GOAL_SMALLER_ORDER,Средств не хватило: поставь заявку поменьше (доступный остаток) в зале Биржи.,Not enough funds: place a smaller order (available balance) in the Exchange hall.

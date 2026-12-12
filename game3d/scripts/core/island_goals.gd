@@ -20,6 +20,7 @@ const CHAINS := {
 }
 
 const SAIL_ON := "SAIL_ON"
+const SAIL_HOME := "SAIL_HOME"
 
 
 ## ctx.done: "<island>/<spot>" → true for the spots already visited; ctx.visits: island → landings (like Game.visits).
@@ -48,3 +49,35 @@ static func _unvisited_after(island: String, visits: Dictionary) -> String:
 
 static func _goal(id: String, island: String, place: String, action: int, to: String) -> Dictionary:
 	return {"id": id, "hint_key": "GOAL_" + id, "island": island, "place": place, "action": action, "to": to}
+
+
+## The one entry point for the next goal wherever the captain stands (LE-204): Spark Harbour's day goals (Goals.next)
+## and the island chains (next) joined, so no island and no flow state is left without a goal.
+## ctx: the Goals.next context plus island (default "harbour"), done and visits (as in next()).
+## Every result carries `island` (where its place is) and `to` ("" unless the goal sails somewhere).
+static func anywhere(state: int, ctx: Dictionary) -> Dictionary:
+	var island: String = ctx.get("island", "harbour")
+	if GameFlow.exposed(ctx):
+		# Cargo without an Anchor: only the Exchange hall of Spark Harbour sets one (a known gap, DECISIONS.md LE-204).
+		return _with_island(Goals.next(state, ctx), "harbour")
+	if island == "harbour":
+		var g := Goals.next(state, ctx)
+		if g["id"] == Goals.IDS[Goals.Id.EXPLORE]:
+			return next("harbour", ctx)
+		return _with_island(g, "harbour")
+	# Away: arrival moves the flow to PORT (harbour.gd _ready), so other states only finish what they were doing.
+	if state != GameFlow.State.PORT:
+		return _with_island(Goals.next(state, ctx), island)
+	if Goals.next(GameFlow.State.PORT, ctx)["id"] != Goals.IDS[Goals.Id.EXPLORE]:
+		# Provisions, the plan, the first order or the chronicle are still due — all of them in Spark Harbour.
+		return _goal(SAIL_HOME, island, "ship", GameFlow.State.SAILING, "harbour")
+	return next(island, ctx)
+
+
+
+## A Goals.next goal with island and to: its places are Spark Harbour's, except the ship, which every island has.
+static func _with_island(g: Dictionary, island: String) -> Dictionary:
+	var out := g.duplicate()
+	out["island"] = island if g["place"] == "ship" else "harbour"
+	out["to"] = ""
+	return out
