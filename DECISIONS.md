@@ -1375,6 +1375,12 @@ Build and CI
   would not exist there). (3) Every result carries `to` ("" unless it sails). Copy draft: `GOAL_SAIL_HOME` ru/en.
   Nothing calls `anywhere` yet (the HUD still uses `Goals.next`). «решено без Айки — отменяется так: edit
   `IslandGoals.anywhere` / `_with_island` and the `GOAL_SAIL_HOME` row of `game3d/i18n/strings.csv`».
+- LE-213: `game3d/tests/unit/test_first_week.gd` walks `IslandGoals.anywhere` from day 1. Two readings of the task:
+  (1) the night after the chronicle clears `anchored` as well as `holding` (a closed position has no stop) — not taken:
+  keeping `anchored` (no goal reads it without cargo, so both pass); (2) the walk stops as soon as every chain is done
+  and every island visited (the island underfoot counts, as in `IslandGoals.next`), within 150 steps; a SAILING goal
+  with an empty `to` stays on the island and returns to PORT through the SAIL_OR_STAY goal of the flow.
+  «решено без Айки — отменяется так: edit `_walk` in the test».
 - LE-211: where RISK, ANCHOR and SURPRISE are taught (the task named only the rest) — chosen: RISK at "mara" (met
   when Mara approves the plan, `game.gd approve`), ANCHOR at "exchange" (dropped from the hall, `hall.gd`), SURPRISE
   and GAP at "olva" (the Forge report season she explains). FEES, taught both in the hall and at the silk post, points
