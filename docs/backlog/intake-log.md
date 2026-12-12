@@ -311,3 +311,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 ## 2026-12-12
 - accepted: AUTO-20261212-1 ← docs/backlog/tech-debt/2026-12-11-LE-216-1.md#1 «Commit the missing .uid files of lesson_goals»
 - accepted: AUTO-20261212-2 ← issue#452#1 «GoalLine: fill a lesson goal's %s with the lesson, not an island»
+- not taken (not a small checkable task): issue#455#1 «Make a single-file GUT run exit when a test fails»: path game3d/.gutconfig.json is protected, visual, or build/test/contract configuration; path game3d/README.md is protected, visual, or build/test/contract configuration
