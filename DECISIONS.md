@@ -1381,6 +1381,12 @@ Build and CI
   at the harbour "exchange" (the first-day route); LIQUIDITY at the silk "post". Not taken: a list of places per
   lesson (one goal needs one place). Draft copy of `GOAL_LEARN`. решено без Айки — отменяется так: change the row in
   `LessonGoals.PLACES` (`game3d/scripts/core/lesson_goals.gd`).
+- LE-218: an earlier report without `netProfit` in `ReportSeason.record_kind` — chosen: it counts as not beaten, so
+  no PROFIT record that season (a report without `netProfit` cannot set one either, as a report without `revenue`
+  cannot set a revenue record). A `lastReport` without `season` in `ReportSeason.phase` is not a new report (the
+  phase falls through to CONSENSUS/WAITING). Not taken: skipping the incomplete earlier report (would let a record
+  be claimed against a season we know nothing about). решено без Айки — отменяется так: change the `r.has("netProfit")`
+  term and the `get("season", seen_season)` default in `game3d/scripts/core/report_season.gd`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
