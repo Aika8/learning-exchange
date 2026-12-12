@@ -9015,3 +9015,60 @@ Why: the third line of the mobile home's «Счета» card is «Брокерс
 Change ru `home.broker` to «Брокерский счёт · ценные бумаги». If the home card's label column becomes too long on a
 390-px screen, the shorter «Брокерский счёт · акции, облигации» is the fallback — decide by the text length only, do not
 change the layout. New `clients/mobile/test/home-broker-word.test.mjs` (node:test). Log as "copy draft".
+
+### AUTO-20261212-1 — Commit the missing .uid files of lesson_goals
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/lesson_goals.gd.uid`, `game3d/tests/unit/test_lesson_goals.gd.uid`
+- verify: `cd game3d && godot --headless --path . --import && git status --short`
+- expect: the import leaves no untracked `.uid` files
+- source: docs/backlog/tech-debt/2026-12-11-LE-216-1.md#1
+- added: 2026-12-12
+
+Why: `game3d/scripts/core/lesson_goals.gd` — LE-211 merged the script and its test without their `.uid` files, so every Godot import leaves two untracked files in a fresh clone; found by LE-216, executor, 2026-12-11
+
+Run the Godot import in `game3d/` and commit the two generated `.uid` files, like the other scripts have.
+
+### AUTO-20261212-2 — GoalLine: fill a lesson goal's %s with the lesson, not an island
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/goal_line.gd`, `game3d/tests/unit/test_goal_line.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass. A new test (every `LessonGoals.next` goal in ru and en, with the lesson's name in the line and not GOAL_SAIL_FREE) failed before the fix.
+- source: issue#452#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `game3d/scripts/core/goal_line.gd:16-19` treats every `%s` hint as the island to sail to. `GOAL_LEARN` (`game3d/i18n/strings.csv:428`, LessonGoals) has a `%s` for a lesson name and the goal has no `to`, so the "What next?" line for a lesson goal would read "sail freely" (GOAL_SAIL_FREE). Found by LE-212, reviewer, 2026-12-12.
+
+When the goal has a `lesson` field, fill the `%s` with the translated lesson title, using the key the Lessons/lesson UI already uses for it (look it up, don't add a new one). Keep the island path for `to`. Add the lesson goals to `test_goal_line.gd`.
+
+### AUTO-20261212-3 — Commit the missing .uid files of lesson_goals.gd and test_lesson_goals.gd
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/lesson_goals.gd.uid`, `game3d/tests/unit/test_lesson_goals.gd.uid`
+- verify: `make test-game3d && git status --short game3d`
+- expect: all GUT tests pass and `git status` shows no untracked `.uid` files under `game3d/`
+- source: issue#460#1
+- added: 2026-12-12
+
+Why: `game3d/scripts/core/lesson_goals.gd` and `game3d/tests/unit/test_lesson_goals.gd` are the only tracked `.gd` files (2 of 147) with no committed `.uid`. Every Godot import creates them as untracked files, which dirties each run's tree and lets other PRs pick them up by accident. Found by LE-219, reviewer, 2026-12-12
+
+Run the Godot import (for example `make test-game3d`) on main, then commit the two generated `.uid` files and nothing else.
+
+### AUTO-20261212-4 — Keep suggest_stop strictly below the entry for tiny prices
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/voyage_plan.gd`, `game3d/tests/unit/test_voyage_plan_suggest_stop_below.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; the new test (suggest_stop(e, 0) < e for every 2 ≤ e ≤ 100) failed before the fix
+- source: docs/backlog/tech-debt/2026-12-12-LE-220-1.md#1
+- added: 2026-12-12
+
+Why: `game3d/scripts/core/voyage_plan.gd:69` — without ATR the stop is entry − entry/50, so for entry < 50 the
+
+  integer division is 0 and the suggested Anchor equals the entry; Mara then refuses her own suggestion with
+  MARA_ANCHOR_ABOVE. Found by LE-220, executor, 2026-12-12.
+
+In `suggest_stop`, step at least one minor unit below the entry (e.g. `entry_price - maxi(1, entry_price / 50)`),
+still clamped to ≥ 1 (entry 1 has no valid stop; keep 1). Add the test in a new file; existing tests stay as they are.

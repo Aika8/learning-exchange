@@ -42,21 +42,37 @@ func last_of(kind: String) -> Dictionary:
 	return {}
 
 
+## Money and time survive the round trip exactly only up to 2^53 (9 007 199 254 740 992 minor units): JSON numbers
+## are doubles, and from_json turns whole floats back into ints.
 func to_json() -> String:
 	return JSON.stringify({"day": day, "events": events})
 
 
+## Loads a saved log. Never crashes on a bad save: text that is not a JSON object, or whose `events` is not an Array,
+## gives an empty log of day 1; an event without `kind` or `t`, or of a kind this build does not know (an old save),
+## is skipped. Keys are re-registered, so a reloaded log still refuses a key it had before the save.
 static func from_json(text: String) -> DayLog:
 	var out := DayLog.new()
-	var parsed: Variant = JSON.parse_string(text)
-	if not parsed is Dictionary:
+	var json := JSON.new()
+	if json.parse(text) != OK or not json.data is Dictionary:
 		return out
-	out.day = int(parsed.get("day", 1))
-	for e: Variant in parsed.get("events", []):
-		if e is Dictionary:
-			var d: Dictionary = e
-			# JSON numbers come back as floats; money and time are ints again here
-			out.append(str(d["kind"]), int(d["t"]), _ints(d.get("data", {})), str(d.get("key", "")))
+	var parsed: Dictionary = json.data
+	var saved_day: Variant = parsed.get("day", 1)
+	if saved_day is float or saved_day is int:
+		out.day = int(saved_day)
+	var saved_events: Variant = parsed.get("events", [])
+	if not saved_events is Array:
+		return out
+	for e: Variant in saved_events:
+		if not e is Dictionary:
+			continue
+		var d: Dictionary = e
+		var t: Variant = d.get("t")
+		if not d.get("kind") is String or not (t is float or t is int) or not d["kind"] in KINDS:
+			continue
+		var data: Variant = d.get("data", {})
+		# JSON numbers come back as floats; money and time are ints again here
+		out.append(d["kind"], int(t), _ints(data) if data is Dictionary else {}, str(d.get("key", "")))
 	return out
 
 
