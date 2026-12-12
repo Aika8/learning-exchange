@@ -407,3 +407,4 @@ GOAL_ANCHOR_BELOW_ENTRY,Опусти Якорь (стоп-лосс) ниже ц�
 GOAL_CHOOSE_SIZE,Укажи в плане у Мары объём (размер позиции).,Choose a size (position size) in the plan at Mara's table.
 GOAL_SMALLER_SIZE,"Уменьши объём: правило 1% (риск на сделку) — если сработает Якорь, теряешь не больше 1% капитала.","Cut the size: the 1% rule (risk per trade) — if the Anchor is hit, you lose no more than 1% of capital."
 GOAL_RECOVER,Казна пуста (нет капитала). Путь назад — день на Янтарном Утёсе: сядь на пакетбот у причала.,The treasury is empty (no capital). The way back is a day on Amber Cliff: take the packet boat by the pier.
+GOAL_LEARN,"Урок «%s» ещё ждёт тебя — найди место, где его учат.",The lesson «%s» is still waiting for you — find the place where it is taught.

@@ -1358,6 +1358,12 @@ Build and CI
   `GOAL_RECOVER` (ids of `PlanGoals`) in `game3d/i18n/strings.csv` are a copy draft, Aika may rewrite. Plan fixes name
   «Mara's table» (`place` "mara"); `RECOVER` names the packet boat by the pier (`place` "ferry") and promises no pay.
   «решено без Айки — отменяется так: rewrite the five rows; the test only needs them non-empty, not the key, no `%s`».
+- LE-211: where RISK, ANCHOR and SURPRISE are taught (the task named only the rest) — chosen: RISK at "mara" (met
+  when Mara approves the plan, `game.gd approve`), ANCHOR at "exchange" (dropped from the hall, `hall.gd`), SURPRISE
+  and GAP at "olva" (the Forge report season she explains). FEES, taught both in the hall and at the silk post, points
+  at the harbour "exchange" (the first-day route); LIQUIDITY at the silk "post". Not taken: a list of places per
+  lesson (one goal needs one place). Draft copy of `GOAL_LEARN`. решено без Айки — отменяется так: change the row in
+  `LessonGoals.PLACES` (`game3d/scripts/core/lesson_goals.gd`).
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
