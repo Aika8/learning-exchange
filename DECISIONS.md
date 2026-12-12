@@ -1375,12 +1375,27 @@ Build and CI
   would not exist there). (3) Every result carries `to` ("" unless it sails). Copy draft: `GOAL_SAIL_HOME` ru/en.
   Nothing calls `anywhere` yet (the HUD still uses `Goals.next`). «решено без Айки — отменяется так: edit
   `IslandGoals.anywhere` / `_with_island` and the `GOAL_SAIL_HOME` row of `game3d/i18n/strings.csv`».
+- LE-213: `game3d/tests/unit/test_first_week.gd` walks `IslandGoals.anywhere` from day 1. Two readings of the task:
+  (1) the night after the chronicle clears `anchored` as well as `holding` (a closed position has no stop) — not taken:
+  keeping `anchored` (no goal reads it without cargo, so both pass); (2) the walk stops as soon as every chain is done
+  and every island visited (the island underfoot counts, as in `IslandGoals.next`), within 150 steps; a SAILING goal
+  with an empty `to` stays on the island and returns to PORT through the SAIL_OR_STAY goal of the flow.
+  «решено без Айки — отменяется так: edit `_walk` in the test».
 - LE-211: where RISK, ANCHOR and SURPRISE are taught (the task named only the rest) — chosen: RISK at "mara" (met
   when Mara approves the plan, `game.gd approve`), ANCHOR at "exchange" (dropped from the hall, `hall.gd`), SURPRISE
   and GAP at "olva" (the Forge report season she explains). FEES, taught both in the hall and at the silk post, points
   at the harbour "exchange" (the first-day route); LIQUIDITY at the silk "post". Not taken: a list of places per
   lesson (one goal needs one place). Draft copy of `GOAL_LEARN`. решено без Айки — отменяется так: change the row in
   `LessonGoals.PLACES` (`game3d/scripts/core/lesson_goals.gd`).
+- LE-219: what `Lessons.after_fog` answers for inflation of −100% or worse (it divided by zero) — chosen: -1, "no
+  finite answer" (prices fall to nothing), the same sentinel `needed_to_recover_bps` uses; with 0 years it still
+  returns the amount. Not taken: clamping to −99.99% (overflows within a few years) or returning the amount unchanged
+  (says the fog did nothing). The server's inflation never gets there. решено без Айки — отменяется так: change the
+  guard in `after_fog` and the two -1 asserts in `test_lessons_edges.gd`.
+- LE-219: a crossed book in `Lessons.spread` (bid > ask) — chosen: report the negative spread as it is (abs −2, bps of
+  the mid, toward zero); the code already did this, no change. Bid = ask is 0; a missing side (≤ 0) is {0, 0}. Not
+  taken: clamping to 0 (hides that the book is crossed). The hall only shows the SPREAD lesson with both sides > 0.
+  решено без Айки — отменяется так: add a `bid > ask` branch in `spread` and change `test_crossed_book_spread_is_negative`.
 - LE-205: `IslandGoals.for_refusal(key, island, ctx = {})` (`game3d/scripts/core/island_goals.gd`). (1) The task
   names four keys; `FLOW_NO_EDGE` and `FLOW_PLAN_EXCHANGE_FIRST` away — chosen: their `Goals.for_refusal` goal with
   the island of its place, as `anywhere` does (the ship is the current island, the Exchange hall stays "harbour").
@@ -1394,6 +1409,13 @@ Build and CI
   in it). The island title goes through the same `translate` as the hint: the game already adds `AMB_TITLE` (amber.csv
   ru/en) to TranslationServer in session.gd, so GoalLine has no special case for Amber Cliff. «решено без Айки —
   отменяется так: change the two early returns in goal_line.gd.»
+
+- LE-218: an earlier report without `netProfit` in `ReportSeason.record_kind` — chosen: it counts as not beaten, so
+  no PROFIT record that season (a report without `netProfit` cannot set one either, as a report without `revenue`
+  cannot set a revenue record). A `lastReport` without `season` in `ReportSeason.phase` is not a new report (the
+  phase falls through to CONSENSUS/WAITING). Not taken: skipping the incomplete earlier report (would let a record
+  be claimed against a season we know nothing about). решено без Айки — отменяется так: change the `r.has("netProfit")`
+  term and the `get("season", seen_season)` default in `game3d/scripts/core/report_season.gd`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
