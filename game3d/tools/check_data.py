@@ -12,6 +12,7 @@ import json
 import re
 import subprocess
 import sys
+import unittest
 from pathlib import Path
 
 GAME = Path(__file__).resolve().parent.parent
@@ -223,6 +224,10 @@ def main():
         print("game3d data check FAILED:")
         for p in problems:
             print("  " + p)
+    # The tools' own unit tests (test_*.py here) run with the data check, because CI already runs this script and the
+    # Makefile is not ours to change. Undo: drop this block once `make check-game3d-data` runs the discover itself.
+    tests = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.discover(str(GAME / "tools"), pattern="test_*.py"))
+    if problems or not tests.wasSuccessful():
         sys.exit(1)
     print(f"game3d data check: {len(files)} files named in scripts, {len(portraits)} portraits, talks whole")
 
