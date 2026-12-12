@@ -9055,3 +9055,20 @@ When the goal has a `lesson` field, fill the `%s` with the translated lesson tit
 Why: `game3d/scripts/core/lesson_goals.gd` and `game3d/tests/unit/test_lesson_goals.gd` are the only tracked `.gd` files (2 of 147) with no committed `.uid`. Every Godot import creates them as untracked files, which dirties each run's tree and lets other PRs pick them up by accident. Found by LE-219, reviewer, 2026-12-12
 
 Run the Godot import (for example `make test-game3d`) on main, then commit the two generated `.uid` files and nothing else.
+
+### AUTO-20261212-4 — Keep suggest_stop strictly below the entry for tiny prices
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/voyage_plan.gd`, `game3d/tests/unit/test_voyage_plan_suggest_stop_below.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; the new test (suggest_stop(e, 0) < e for every 2 ≤ e ≤ 100) failed before the fix
+- source: docs/backlog/tech-debt/2026-12-12-LE-220-1.md#1
+- added: 2026-12-12
+
+Why: `game3d/scripts/core/voyage_plan.gd:69` — without ATR the stop is entry − entry/50, so for entry < 50 the
+
+  integer division is 0 and the suggested Anchor equals the entry; Mara then refuses her own suggestion with
+  MARA_ANCHOR_ABOVE. Found by LE-220, executor, 2026-12-12.
+
+In `suggest_stop`, step at least one minor unit below the entry (e.g. `entry_price - maxi(1, entry_price / 50)`),
+still clamped to ≥ 1 (entry 1 has no valid stop; keep 1). Add the test in a new file; existing tests stay as they are.
