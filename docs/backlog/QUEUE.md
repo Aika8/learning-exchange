@@ -9015,3 +9015,16 @@ Why: the third line of the mobile home's «Счета» card is «Брокерс
 Change ru `home.broker` to «Брокерский счёт · ценные бумаги». If the home card's label column becomes too long on a
 390-px screen, the shorter «Брокерский счёт · акции, облигации» is the fallback — decide by the text length only, do not
 change the layout. New `clients/mobile/test/home-broker-word.test.mjs` (node:test). Log as "copy draft".
+
+### AUTO-20261212-1 — Commit the missing .uid files of lesson_goals
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/lesson_goals.gd.uid`, `game3d/tests/unit/test_lesson_goals.gd.uid`
+- verify: `cd game3d && godot --headless --path . --import && git status --short`
+- expect: the import leaves no untracked `.uid` files
+- source: docs/backlog/tech-debt/2026-12-11-LE-216-1.md#1
+- added: 2026-12-12
+
+Why: `game3d/scripts/core/lesson_goals.gd` — LE-211 merged the script and its test without their `.uid` files, so every Godot import leaves two untracked files in a fresh clone; found by LE-216, executor, 2026-12-11
+
+Run the Godot import in `game3d/` and commit the two generated `.uid` files, like the other scripts have.
