@@ -57,9 +57,13 @@ func test_harbour_shows_the_games_translation() -> void:
 
 func test_catalogues_load_each_file_once() -> void:
 	var first: Dictionary = IslandTongue.catalogues()
+	# `first` is the static cache itself: copy each per-file catalogue before the second call can replace it.
+	var before := {}
+	for path: String in first:
+		before[path] = first[path]
 	var second: Dictionary = IslandTongue.catalogues()
 	assert_true(is_same(first, second), "the same Dictionary on a second call")
 	for locale: String in IslandTongue.WORDS:
 		var path: String = IslandTongue.WORDS[locale]
-		assert_true(first.has(path), "catalogue for %s" % path)
-		assert_true(is_same(first[path], second[path]), "%s is loaded once" % path)
+		assert_true(before.has(path), "catalogue for %s" % path)
+		assert_true(is_same(before[path], second[path]), "%s is loaded once" % path)
