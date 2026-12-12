@@ -67,6 +67,8 @@ func _ready() -> void:
 		SheetCheck.known.call_deferred(get_tree())
 	elif not arg("comic").is_empty():
 		ComicRender.run.call_deferred(get_tree())
+	elif not arg("mockup").is_empty():
+		LookMockup.run.call_deferred(get_tree())  # tools/mockups: pictures of the look directions, not play
 	elif playtest():
 		Playtest.start.call_deferred(get_tree())
 
@@ -230,7 +232,7 @@ static func arg(key: String) -> String:
 
 ## True for the audit, views and gait runs: no mouse capture, the scripts drive the scene.
 static func tooling() -> bool:
-	return not (arg("audit") + arg("views") + arg("gait") + arg("profile") + arg("people") + arg("attune") + arg("talk") + arg("read") + arg("stroll") + arg("flight") + arg("comic") + arg("sheet-check") + arg("golden") + arg("look-known")).is_empty() or arg("fps").length() > 1
+	return not (arg("audit") + arg("views") + arg("gait") + arg("profile") + arg("people") + arg("attune") + arg("talk") + arg("read") + arg("stroll") + arg("flight") + arg("comic") + arg("sheet-check") + arg("golden") + arg("look-known") + arg("mockup")).is_empty() or arg("fps").length() > 1
 
 
 ## The scripted playtest (`--playtest=<dir>`, scripts/playtest.gd): the game plays as for a player — talks, the chart,

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- One direction of the people (docs/demo/G3D-look-directions.md) next to the sheets it must follow: sheets 03 (Mara)
+     and 01 (the captain) on the left, the game's render at play distance, close and Mara's face.
+     board.html?shots=<dir with people-*.png>&v=b&title=… ; screenshot at 1600×900. -->
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Letter; src: url("../../fonts/comic.ttf"); }
+body { margin: 0; background: #f3ead6; font-family: Letter; color: #1d1714; }
+#b { width: 1600px; height: 900px; position: relative; }
+h1 { position: absolute; left: 20px; top: 8px; margin: 0; font-size: 26px; font-weight: normal; }
+.c { position: absolute; overflow: hidden; border: 2px solid #1d1714; background: #fff; }
+.c img { position: absolute; }
+.l { position: absolute; font-size: 15px; }
+.sheet { border-color: #8f2a2e; }
+</style></head>
+<body><div id="b"><h1 id="t"></h1></div>
+<script>
+const Q = new URLSearchParams(location.search);
+const SH = Q.get("shots"), V = Q.get("v");
+document.getElementById("t").textContent = Q.get("title") || V;
+const SHEETS = "../../../docs/design/concepts/";
+const b = document.getElementById("b");
+// x, y, w, h, src, crop [sx, sy, sw, sh] of the source (null: whole), label
+const cells = [
+  [20, 54, 196, 412, SHEETS + "03-mara.jpg", [55, 90, 370, 780], "Sheet 03 — Mara (front)", true],
+  [228, 54, 178, 412, SHEETS + "01-captain.jpg", [120, 95, 330, 770], "Sheet 01 — the captain", true],
+  [418, 54, 733, 412, `${SH}/people-${V}-game.png`, null, "In the game: play distance (the captain's camera)"],
+  [1163, 54, 417, 412, SHEETS + "03-mara.jpg", [1060, 60, 520, 514], "Sheet 03 — Mara, head", true],
+  [20, 490, 733, 384, `${SH}/people-${V}-close.png`, null, "In the game: close, from the side"],
+  [765, 490, 815, 384, `${SH}/people-${V}-mara.png`, null, "In the game: Mara's face"],
+];
+for (const [x, y, w, h, src, crop, label, sheet] of cells) {
+  const c = document.createElement("div");
+  c.className = "c" + (sheet ? " sheet" : "");
+  Object.assign(c.style, {left: x + "px", top: y + "px", width: w + "px", height: h + "px"});
+  const i = document.createElement("img");
+  i.src = src;
+  i.onload = () => {
+    const [sx, sy, sw, sh] = crop || [0, 0, i.naturalWidth, i.naturalHeight];
+    const k = Math.max(w / sw, h / sh);
+    Object.assign(i.style, {width: i.naturalWidth * k + "px", left: -(sx * k) + (w - sw * k) / 2 + "px", top: -(sy * k) + (h - sh * k) / 2 + "px"});
+  };
+  c.appendChild(i);
+  b.appendChild(c);
+  const l = document.createElement("div");
+  l.className = "l";
+  Object.assign(l.style, {left: x + "px", top: y + h + 3 + "px"});
+  l.textContent = label;
+  b.appendChild(l);
+}
+</script></body></html>
