@@ -1417,6 +1417,21 @@ Build and CI
   be claimed against a season we know nothing about). решено без Айки — отменяется так: change the `r.has("netProfit")`
   term and the `get("season", seen_season)` default in `game3d/scripts/core/report_season.gd`.
 
+- AUTO-20261212-5: `FLOW_PLAN_EXCHANGE_FIRST` copy draft — ru «План у Мары записан — дальше путь лежит через Биржу…»,
+  en "Mara wrote the plan down — the way on goes through…" (no "approved", lesson A7; meaning and key kept).
+  решено без Айки — отменяется так: rewrite the two cells in `game3d/i18n/strings.csv`.
+- AUTO-20261212-5: the `game3d/tools/test_*.py` unit tests run from `check_data.py` `main()` (after the data
+  problems are printed; exit 1 if either fails), since CI already runs it and the Makefile is protected. Not taken:
+  waiting for a Makefile edit, leaving them local-only. решено без Айки — отменяется так: delete the discover block
+  in `check_data.py` once `make check-game3d-data` runs `unittest discover -s game3d/tools` itself.
+- LE-225: a FILL for an instrument with no PLAN in `SessionFacts` — chosen: it is not a voyage (no plan means no risk
+  and no R, and `traded()` stays "the voyages Mara approved"); its fee and spread still count in `fees`, `spread` and
+  `costs()`, and its price move stays out of `pnl` (the day's result is over voyages, as LE-209 reads it). Not taken:
+  an unplanned voyage with risk 0 (would add rows to the Chronicle's voyage list for trades the captain never planned).
+  `wins` now counts only closed voyages with pnl > 0 (the task's rule; an open voyage marked in profit was counted
+  before). решено без Айки — отменяется так: in `SessionFacts.apply` "FILL", append a voyage with risk 0 when
+  `_voyage_for` is empty; for `wins`, drop `not v["open"]` in `_finish`.
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with

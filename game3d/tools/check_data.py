@@ -12,9 +12,12 @@ import json
 import re
 import subprocess
 import sys
+import unittest
 from pathlib import Path
 
 GAME = Path(__file__).resolve().parent.parent
+CATALOGUES = [GAME / "i18n" / "strings.csv", GAME / "i18n" / "talk.csv", GAME / "i18n" / "amber.csv",
+              GAME.parent / "game" / "i18n" / "strings.csv"]  # the CSVs Locale.load_catalogue reads (LE-226)
 OPTIONAL: set = set()  # files a script names but may live without
 EMOTIONS = ["neutral", "happy", "surprised", "sly", "worried", "angry"]  # the portraits of a hero, left to right on sheets 06–23 (docs/design/README.md)
 problems = []
@@ -67,6 +70,31 @@ def column_problems(name, rows):
         return []
     width = len(rows[0][1])
     return [f"{name}:{line}: {len(cells)} cells, header has {width}" for line, cells in rows[1:] if len(cells) != width]
+
+
+def key_problems(name, rows):
+    """LE-226: one problem per data row with an empty key and per key seen again. Locale.load_catalogue skips the
+    first and lets the second silently replace the earlier text, so either loses a translation without an error."""
+    rows = [(line, cells) for line, cells in rows if cells]
+    out, first = [], {}
+    for line, cells in rows[1:]:
+        key = cells[0].strip()
+        if not key:
+            out.append(f"{name}:{line}: empty key")
+        elif key in first:
+            out.append(f"{name}:{line}: key {key} already on line {first[key]}")
+        else:
+            first[key] = line
+    return out
+
+
+def csv_problems(path, name=None):
+    """Problems of one `keys,<lang>,…` catalogue file: rows whose cell count differs from the header's, empty keys
+    and duplicate keys. `name` is how the file is called in the messages (its path by default)."""
+    name = name or str(path)
+    with open(path, encoding="utf-8", newline="") as f:
+        rows = list(numbered_rows(f))
+    return column_problems(name, rows) + key_problems(name, rows)
 
 
 def said(talk):
@@ -175,9 +203,8 @@ def talk_problems(data, talk_table, amber_table):
 
 
 def main():
-    for path in sorted((GAME / "i18n").glob("*.csv")):
-        with open(path, encoding="utf-8", newline="") as f:
-            problems.extend(column_problems(f"i18n/{path.name}", numbered_rows(f)))
+    for path in sorted(set((GAME / "i18n").glob("*.csv")) | {p for p in CATALOGUES if p.is_file()}):
+        problems.extend(csv_problems(path, path.relative_to(GAME.parent).as_posix()))
     files = named_files()
     for rel in files:
         if not (GAME / rel).is_file():
@@ -270,6 +297,10 @@ def main():
         print("game3d data check FAILED:")
         for p in problems:
             print("  " + p)
+    # The tools' own unit tests (test_*.py here) run with the data check, because CI already runs this script and the
+    # Makefile is not ours to change. Undo: drop this block once `make check-game3d-data` runs the discover itself.
+    tests = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.discover(str(GAME / "tools"), pattern="test_*.py"))
+    if problems or not tests.wasSuccessful():
         sys.exit(1)
     print(f"game3d data check: {len(files)} files named in scripts, {len(portraits)} portraits, talks whole")
 
