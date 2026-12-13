@@ -1457,6 +1457,7 @@ Build and CI
   `locale == "en"` test or the en pattern; delete `test_money_locale_parse.gd` if the argument goes. Merged after
   LE-230: "en" shares its edges — ".5", "5.", leading zeros and the 18-significant-digit limit read the same way
   (the en pattern takes `\d*` like the default one); no-break spaces are not dropped in "en" (no spaces at all).
+- LE-100: what a "step" of `FlowGen` counts — chosen: setup commands are steps too (indices from 0, setup first; `FlowGen.SETUP_STEPS` of them), the hook sees them, and `commands()` includes rejected commands (they are input). Person accounts are `p-aru`, `p-bek`, `p-dana`, `p-erzhan`; issuers `issuer-silk|forge|hbnd|gbnd` as in M2b/M2c tests. Not taken: indexing only the random steps (later tasks would need two numberings). «решено без Айки — отменяется так: a new generator version in a new class; FlowGen itself is frozen after merge».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
