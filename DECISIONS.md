@@ -1457,6 +1457,19 @@ Build and CI
   `locale == "en"` test or the en pattern; delete `test_money_locale_parse.gd` if the argument goes. Merged after
   LE-230: "en" shares its edges — ".5", "5.", leading zeros and the 18-significant-digit limit read the same way
   (the en pattern takes `\d*` like the default one); no-break spaces are not dropped in "en" (no spaces at all).
+- LE-232: what `Locale.set_locale("en_US")` means — chosen: a region code is its language (`en_US`, `en-GB` → en;
+  `ru_RU` → ru), so an OS-style code no longer falls back to ru while `current()` already cut codes to two letters.
+  An unknown language (`de_DE`, `xx`) still falls back to ru. Not taken: keeping the fallback to ru (an English
+  system locale would show Russian). Tests: `game/tests/unit/test_locale_edges.gd`. Решено без Айки — отменяется так:
+  in `game/scripts/locale.gd` check `code in LOCALES` instead of its language part and flip the test.
+
+- LE-238: which "lore names" of an instrument a goal hint may not contain — chosen: the names of the instrument as a
+  thing to hold or trade (wind silk / ветряной шёлк; the Forge's shares / акции Кузни; Grandma Vetla's basket /
+  корзина Бабушки Ветлы / le panier de Vetla), in `INSTRUMENT_LORE_NAMES` of `game3d/tools/check_data.py`. Not taken:
+  "the Forge" and "silk" on their own — today's goals name the Forge as the company whose report the player studies
+  (GOAL_HEAR_OLVA, GOAL_READ_REPORT…) and Silk Reach / the silk market as a place to learn about liquidity; neither tells
+  the player to buy or sell, and banning the bare words would fail data the task cannot change. Решено без Айки —
+  отменяется так: add `r"Кузн"`, `r"Forge"`, `r"ш[её]лк"`, `r"silk"` to `INSTRUMENT_LORE_NAMES` and reword those goals.
 - LE-100: what a "step" of `FlowGen` counts — chosen: setup commands are steps too (indices from 0, setup first; `FlowGen.SETUP_STEPS` of them), the hook sees them, and `commands()` includes rejected commands (they are input). Person accounts are `p-aru`, `p-bek`, `p-dana`, `p-erzhan`; issuers `issuer-silk|forge|hbnd|gbnd` as in M2b/M2c tests. Not taken: indexing only the random steps (later tasks would need two numberings). «решено без Айки — отменяется так: a new generator version in a new class; FlowGen itself is frozen after merge».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
