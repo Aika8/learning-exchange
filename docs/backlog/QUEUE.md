@@ -9271,3 +9271,32 @@ Why: walking a new game to the end of the island goals, the last line is `GOAL_S
 Change only ru `GOAL_SAIL_FREE` to «Все острова уже позади: выбирай курс сам — любой остров, любая цель.» New
 `unittest` file built like `game3d/tools/test_moon_word.py` (reads `strings.csv` with `csv.DictReader`, key column
 `keys`), with a module docstring naming this task. Do not touch other rows (`GOAL_EXPLORE` belongs to its own task).
+
+### AUTO-20261212-15 — Keep a voyage that closed exactly level among the traded voyages
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/session_facts.gd`, `game3d/tests/unit/test_session_facts_level_voyage.gd`
+- verify: `make test-game3d`
+- expect: all GUT tests pass; the new test (a voyage bought and sold at the same price with no fee is in `traded()`, counts 0 R in `expectancy_x100`) failed before the fix
+- source: docs/backlog/tech-debt/2026-12-12-LE-225-1.md#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `game3d/scripts/core/session_facts.gd:113` and `traded()` — "planned, never traded" is told by `cash == 0 and qty == 0`, which is also true of a voyage bought and sold at one price with no fees; such a voyage drops out of `traded()`, the voyage count and the expectancy mean (a 0 R voyage should pull the mean toward 0). Found by LE-225, executor, 2026-12-12
+
+Give each voyage a "filled" flag (or a fill count) set on its first FILL, and use it instead of `cash`/`qty` both in
+`_finish` and in `traded()`. Add a new test file with the level voyage next to a −50 R voyage: expectancy −25, two traded.
+
+### AUTO-20261212-16 — Report a malformed data/talks.json as a data problem instead of crashing check_data.py
+- status: todo
+- size: S
+- paths: `game3d/tools/check_data.py`, `game3d/tools/test_check_data.py`
+- verify: `python3 game3d/tools/check_data.py && python3 -m unittest discover -s game3d/tools -p 'test_*.py'`
+- expect: green; a new test feeds invalid JSON for talks and gets a problem line like `data/talks.json: not valid JSON (line N)` instead of an exception (it failed before the fix)
+- source: issue#472#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `game3d/tools/check_data.py:145` — `json.loads(talks_path.read_text())` is unguarded: a broken talks.json ends the data check with a `JSONDecodeError` traceback, so the other checks and the tools' unit tests never run and the report names no file in the usual format; found by AUTO-20261212-5, reviewer, 2026-12-12
+
+Catch `json.JSONDecodeError` around the talks.json load (as for tails.json, if it is likewise unguarded), append one problem naming the file and line, skip the talk checks that need the data, and let the rest of `main()` run. Pin it with a small test on an inline fixture.
