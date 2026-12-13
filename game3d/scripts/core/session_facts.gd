@@ -5,7 +5,7 @@ class_name SessionFacts
 extends RefCounted
 
 var capital := 0  ## trading capital at the start of the day
-var voyages: Array[Dictionary] = []  ## {n, instrument, risk, cash, qty, mark, fees, spread, pnl, r_x100, open}
+var voyages: Array[Dictionary] = []  ## {n, instrument, risk, cash, qty, mark, fees, spread, pnl, r_x100, open, fills}
 var fees := 0
 var spread := 0
 var pnl := 0
@@ -44,7 +44,7 @@ func apply(e: Dictionary) -> void:
 			basket_end = basket_start
 		"PLAN":
 			voyages.append({"n": voyages.size() + 1, "instrument": str(d["instrument"]), "risk": int(d.get("risk", 0)),
-				"cash": 0, "qty": 0, "mark": int(d.get("entry", 0)), "fees": 0, "spread": 0, "pnl": 0, "r_x100": 0, "open": false})
+				"cash": 0, "qty": 0, "mark": int(d.get("entry", 0)), "fees": 0, "spread": 0, "pnl": 0, "r_x100": 0, "open": false, "fills": 0})
 		"FILL":
 			var v := _voyage_for(str(d["instrument"]))
 			var notional := int(d["price"]) * int(d["qty"])
@@ -53,6 +53,7 @@ func apply(e: Dictionary) -> void:
 			spread += int(d.get("spread", 0))
 			if v.is_empty():
 				return
+			v["fills"] = int(v["fills"]) + 1
 			v["fees"] = int(v["fees"]) + fee
 			v["spread"] = int(v["spread"]) + int(d.get("spread", 0))
 			if str(d["side"]) == "BUY":
@@ -109,8 +110,8 @@ func _finish() -> void:
 	for v in voyages:
 		v["open"] = int(v["qty"]) != 0
 		v["pnl"] = int(v["cash"]) + int(v["qty"]) * int(v["mark"])
-		if int(v["cash"]) == 0 and int(v["qty"]) == 0:
-			continue  # planned, never traded: not a voyage in R
+		if int(v["fills"]) == 0:
+			continue  # planned, never traded: not a voyage in R (one closed level has cash 0 and qty 0 yet sailed)
 		pnl += int(v["pnl"])
 		if int(v["risk"]) > 0:
 			@warning_ignore("integer_division")
@@ -124,7 +125,7 @@ func _finish() -> void:
 
 
 func traded() -> Array[Dictionary]:
-	return voyages.filter(func(v: Dictionary) -> bool: return int(v["cash"]) != 0 or int(v["qty"]) != 0)
+	return voyages.filter(func(v: Dictionary) -> bool: return int(v["fills"]) > 0)
 
 
 ## The day's result on the whole trading capital, bps.
