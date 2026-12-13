@@ -319,3 +319,11 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261212-6 ← docs/backlog/proposals/2026-12-12-analyst.md#2 «Game3d: every tracked `.gd` has its tracked `.uid`, checked by a test»
 - accepted: AUTO-20261212-7 ← docs/backlog/proposals/2026-12-12-analyst.md#3 «Game: a pure helper finds the Anchor that still rests on the exchange, so a new day can keep it»
 - accepted: AUTO-20261212-8 ← docs/backlog/proposals/2026-12-12-analyst.md#4 «Game goals: the «What next?» line of every refusal goal on every island is ready to show (harbour shape kept)»
+- accepted: AUTO-20261212-9 ← docs/backlog/proposals/2026-12-12-user.md#1 «Glossary: the trailing stop and the trailing take-profit say how they differ»
+- accepted: AUTO-20261212-10 ← docs/backlog/proposals/2026-12-12-user.md#2 «Glossary: four new definitions stop leaning on words defined nowhere — breadth, t-statistic, expectancy, edge»
+- accepted: AUTO-20261212-11 ← docs/backlog/proposals/2026-12-12-user.md#3 «Mobile session review: the chasing and storm mistakes say what happened in plain words»
+- accepted: AUTO-20261212-12 ← docs/backlog/proposals/2026-12-12-user.md#4 «Mobile calendar: «Реальная ставка» says it is the rate minus inflation, in the app and on the web»
+- accepted: AUTO-20261212-13 ← docs/backlog/proposals/2026-12-12-user.md#5 «Mobile «Мой план»: the rebalancing button does not speak in the masculine»
+- accepted: AUTO-20261212-14 ← docs/backlog/proposals/2026-12-12-user.md#6 «Game: the last free-course goal does not speak in the masculine — «Все острова уже повидал»»
+- accepted: AUTO-20261212-15 ← docs/backlog/tech-debt/2026-12-12-LE-225-1.md#1 «Keep a voyage that closed exactly level among the traded voyages»
+- accepted: AUTO-20261212-16 ← issue#472#1 «Report a malformed data/talks.json as a data problem instead of crashing check_data.py»
