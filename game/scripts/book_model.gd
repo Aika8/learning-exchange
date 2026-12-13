@@ -98,7 +98,32 @@ func apply_level(side: String, price: int, qty: int, orders: int = 1) -> void:
 	levels.insert(at, {"price": price, "qty": qty, "orders": orders})
 
 
-## Largest quantity among shown levels, for depth bars.
+## The Ladder's rows as data: {asks: [...], bids: [...]}, each exactly `depth` long, top-down as drawn.
+## Asks: empty slots padded at the top, then the shown asks highest first, best ask last (next to the spread).
+## Bids: best bid first, the lowest shown last, then empty slots. A row is {price, qty, orders, share} or {} for an
+## empty slot; `share` is the depth-bar length 0..1 (qty / max_qty over the shown levels; a float, not money).
+func rows(depth: int) -> Dictionary:
+	var n := maxi(depth, 0)
+	var mx := max_qty(n)
+	var ask_rows: Array[Dictionary] = []
+	var shown_asks := asks_top_down(n)
+	for i in n - shown_asks.size():
+		ask_rows.append({})
+	for l in shown_asks:
+		ask_rows.append(_row(l, mx))
+	var bid_rows: Array[Dictionary] = []
+	for l in bids.slice(0, n):
+		bid_rows.append(_row(l, mx))
+	while bid_rows.size() < n:
+		bid_rows.append({})
+	return {"asks": ask_rows, "bids": bid_rows}
+
+
+static func _row(l: Dictionary, mx: int) -> Dictionary:
+	return {"price": l["price"], "qty": l["qty"], "orders": l["orders"], "share": clampf(float(l["qty"]) / mx, 0.0, 1.0)}
+
+
+## Largest quantity among shown levels, for depth bars (at least 1, so a side of zero quantities never divides by 0).
 func max_qty(depth: int) -> int:
 	var m := 1
 	for l in bids.slice(0, depth) + asks.slice(0, depth):

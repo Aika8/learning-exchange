@@ -1439,6 +1439,24 @@ Build and CI
   `wins` now counts only closed voyages with pnl > 0 (the task's rule; an open voyage marked in profit was counted
   before). решено без Айки — отменяется так: in `SessionFacts.apply` "FILL", append a voyage with risk 0 when
   `_voyage_for` is empty; for `wins`, drop `not v["open"]` in `_finish`.
+- LE-230: `Money` (game, shared with game3d) at the limits of int64. `format(-2^63)` printed "−-92,…" (absi wraps):
+  now exact, "−92,233,720,368,547,758.08", digits taken from `str(minor)` without its "-". `parse`: ".5" → 0.50 and
+  "5." → 5.00 are amounts (people type them); "." and "" are not; U+00A0 and U+202F count as group separators like a
+  space (copied from other apps); the 18-digit limit counts significant digits, so leading zeros ("007.50") never
+  push a fitting amount over it; a sign ("+5") stays -1. `fee` unchanged: 0 for notional 0 or fee 0, and the split
+  form never wraps up to int64 max with fee_bps < 10 000 (the engine throws on that overflow instead; the client is
+  only more permissive). Not taken: rejecting ".5" (a valid amount refused for its form). Tests:
+  `test_money_edges.gd`. решено без Айки — отменяется так: restore `\d+` in the parse regex for ".5", drop the
+  two `replace` calls for the no-break spaces, drop `.lstrip("0")` for the digit limit.
+- LE-231: how `Money.parse(text, scale, "en")` reads groups — chosen: "," only as a strict group of three after
+  1–3 leading digits ("12,345.67"), groups optional ("1234.5" is fine), "." the only decimal point, and no spaces
+  inside (format "en" never writes one); so "1,5", "1,23,456" and "1234,567" are −1. Only `locale == "en"` switches;
+  "ru", "" and any other value keep the old reading (spaces dropped, "," or "." decimal), so `OrderDraft` and every
+  caller without a locale behave exactly as before. Not taken: treating every non-"ru" locale as "en" like `format`
+  does (would change the default "" callers). решено без Айки — отменяется так: in `Money.parse`, change the
+  `locale == "en"` test or the en pattern; delete `test_money_locale_parse.gd` if the argument goes. Merged after
+  LE-230: "en" shares its edges — ".5", "5.", leading zeros and the 18-significant-digit limit read the same way
+  (the en pattern takes `\d*` like the default one); no-break spaces are not dropped in "en" (no spaces at all).
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
