@@ -1439,6 +1439,15 @@ Build and CI
   `wins` now counts only closed voyages with pnl > 0 (the task's rule; an open voyage marked in profit was counted
   before). решено без Айки — отменяется так: in `SessionFacts.apply` "FILL", append a voyage with risk 0 when
   `_voyage_for` is empty; for `wins`, drop `not v["open"]` in `_finish`.
+- LE-230: `Money` (game, shared with game3d) at the limits of int64. `format(-2^63)` printed "−-92,…" (absi wraps):
+  now exact, "−92,233,720,368,547,758.08", digits taken from `str(minor)` without its "-". `parse`: ".5" → 0.50 and
+  "5." → 5.00 are amounts (people type them); "." and "" are not; U+00A0 and U+202F count as group separators like a
+  space (copied from other apps); the 18-digit limit counts significant digits, so leading zeros ("007.50") never
+  push a fitting amount over it; a sign ("+5") stays -1. `fee` unchanged: 0 for notional 0 or fee 0, and the split
+  form never wraps up to int64 max with fee_bps < 10 000 (the engine throws on that overflow instead; the client is
+  only more permissive). Not taken: rejecting ".5" (a valid amount refused for its form). Tests:
+  `test_money_edges.gd`. решено без Айки — отменяется так: restore `\d+` in the parse regex for ".5", drop the
+  two `replace` calls for the no-break spaces, drop `.lstrip("0")` for the digit limit.
 - LE-232: what `Locale.set_locale("en_US")` means — chosen: a region code is its language (`en_US`, `en-GB` → en;
   `ru_RU` → ru), so an OS-style code no longer falls back to ru while `current()` already cut codes to two letters.
   An unknown language (`de_DE`, `xx`) still falls back to ru. Not taken: keeping the fallback to ru (an English
