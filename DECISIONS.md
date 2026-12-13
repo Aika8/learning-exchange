@@ -1417,6 +1417,14 @@ Build and CI
   be claimed against a season we know nothing about). решено без Айки — отменяется так: change the `r.has("netProfit")`
   term and the `get("season", seen_season)` default in `game3d/scripts/core/report_season.gd`.
 
+- AUTO-20261212-7: does a held position keep its Anchor overnight? Chosen: keep it — the stop really still rests on
+  the exchange (ADR-0008), so the next day should re-read it; `Anchors.resting(list, instrument)`
+  (game3d/scripts/core/anchors.gd) finds it. Not taken: cancel all stops at night; leave `start_day` forgetting it.
+  Small choices: the instrument matches exactly (the caller passes `plan.instrument`, e.g. `FORGE-SPARK`); the result
+  also carries `instrument`, so it is exactly what `drop_anchor` stores in `anchor` plus `id`; on equal `createdAt`
+  the larger `conditionalId` wins; an entry that is not a Dictionary, lacks a key or has a null/non-number value is
+  skipped. Nothing calls it yet (`game.gd start_day` wiring is after the holiday). «решено без Айки — отменяется
+  так: don't call `Anchors.resting`, or delete anchors.gd».
 - AUTO-20261212-5: `FLOW_PLAN_EXCHANGE_FIRST` copy draft — ru «План у Мары записан — дальше путь лежит через Биржу…»,
   en "Mara wrote the plan down — the way on goes through…" (no "approved", lesson A7; meaning and key kept).
   решено без Айки — отменяется так: rewrite the two cells in `game3d/i18n/strings.csv`.
