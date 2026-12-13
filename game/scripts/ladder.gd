@@ -270,26 +270,21 @@ func _q(n: int) -> String:
 func _render_book() -> void:
 	if _book == null:
 		return
-	var mx := _book.max_qty(DEPTH)
-	var asks := _book.asks_top_down(DEPTH)
-	var pad := DEPTH - asks.size()
+	var rows := _book.rows(DEPTH)
 	for i in DEPTH:
-		var row := _ask_rows[i]
-		if i < pad:
-			row.set_level("", "", "", 0.0, UI.ASK)
-		else:
-			var l: Dictionary = asks[i - pad]
-			row.set_level(_fmt(l["price"]), _q(l["qty"]), str(l["orders"]), float(l["qty"]) / mx, UI.ASK)
-	for i in DEPTH:
-		var row := _bid_rows[i]
-		if i < _book.bids.size():
-			var l: Dictionary = _book.bids[i]
-			row.set_level(_fmt(l["price"]), _q(l["qty"]), str(l["orders"]), float(l["qty"]) / mx, UI.BID)
-		else:
-			row.set_level("", "", "", 0.0, UI.BID)
+		_draw_row(_ask_rows[i], rows["asks"][i], UI.ASK)
+		_draw_row(_bid_rows[i], rows["bids"][i], UI.BID)
 	var sp := _book.spread()
 	_spread.text = tr("LADDER_SPREAD") % [_fmt(sp), _ins["quote"]] if sp >= 0 else tr("LADDER_SPREAD_NONE")
 	_last.text = tr("LADDER_LAST") % _fmt(_book.last_price) if _book.last_price >= 0 else tr("LADDER_LAST_NONE")
+
+
+## One row of BookModel.rows: an empty slot ({}) draws blank.
+func _draw_row(row: LadderRow, l: Dictionary, color: Color) -> void:
+	if l.is_empty():
+		row.set_level("", "", "", 0.0, color)
+	else:
+		row.set_level(_fmt(l["price"]), _q(l["qty"]), str(l["orders"]), l["share"], color)
 
 
 func _refresh_texts() -> void:
