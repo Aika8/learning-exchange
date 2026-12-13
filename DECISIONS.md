@@ -1448,6 +1448,15 @@ Build and CI
   only more permissive). Not taken: rejecting ".5" (a valid amount refused for its form). Tests:
   `test_money_edges.gd`. решено без Айки — отменяется так: restore `\d+` in the parse regex for ".5", drop the
   two `replace` calls for the no-break spaces, drop `.lstrip("0")` for the digit limit.
+- LE-231: how `Money.parse(text, scale, "en")` reads groups — chosen: "," only as a strict group of three after
+  1–3 leading digits ("12,345.67"), groups optional ("1234.5" is fine), "." the only decimal point, and no spaces
+  inside (format "en" never writes one); so "1,5", "1,23,456" and "1234,567" are −1. Only `locale == "en"` switches;
+  "ru", "" and any other value keep the old reading (spaces dropped, "," or "." decimal), so `OrderDraft` and every
+  caller without a locale behave exactly as before. Not taken: treating every non-"ru" locale as "en" like `format`
+  does (would change the default "" callers). решено без Айки — отменяется так: in `Money.parse`, change the
+  `locale == "en"` test or the en pattern; delete `test_money_locale_parse.gd` if the argument goes. Merged after
+  LE-230: "en" shares its edges — ".5", "5.", leading zeros and the 18-significant-digit limit read the same way
+  (the en pattern takes `\d*` like the default one); no-break spaces are not dropped in "en" (no spaces at all).
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
