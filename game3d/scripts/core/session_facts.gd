@@ -10,7 +10,7 @@ var fees := 0
 var spread := 0
 var pnl := 0
 var expectancy_x100 := 0  ## mean R × 100 over voyages with a risk
-var wins := 0
+var wins := 0  ## closed voyages with pnl > 0 (an open one is not a win yet)
 var gaps: Array[Dictionary] = []  ## {instrument, trigger, limit, trade, qty, filled, slip}
 var stops_fired := 0
 var basket_start := 0  ## Бабушка Ветла's basket (IDX-SPARK) price at day start
@@ -117,7 +117,7 @@ func _finish() -> void:
 			v["r_x100"] = int(v["pnl"]) * 100 / int(v["risk"])
 			r_sum += int(v["r_x100"])
 			counted += 1
-		if int(v["pnl"]) > 0:
+		if not v["open"] and int(v["pnl"]) > 0:
 			wins += 1
 	@warning_ignore("integer_division")
 	expectancy_x100 = r_sum / counted if counted > 0 else 0

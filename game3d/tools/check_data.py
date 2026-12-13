@@ -12,9 +12,12 @@ import json
 import re
 import subprocess
 import sys
+import unittest
 from pathlib import Path
 
 GAME = Path(__file__).resolve().parent.parent
+CATALOGUES = [GAME / "i18n" / "strings.csv", GAME / "i18n" / "talk.csv", GAME / "i18n" / "amber.csv",
+              GAME.parent / "game" / "i18n" / "strings.csv"]  # the CSVs Locale.load_catalogue reads (LE-226)
 OPTIONAL: set = set()  # files a script names but may live without
 EMOTIONS = ["neutral", "happy", "surprised", "sly", "worried", "angry"]  # the portraits of a hero, left to right on sheets 06–23 (docs/design/README.md)
 problems = []
@@ -69,6 +72,31 @@ def column_problems(name, rows):
     return [f"{name}:{line}: {len(cells)} cells, header has {width}" for line, cells in rows[1:] if len(cells) != width]
 
 
+def key_problems(name, rows):
+    """LE-226: one problem per data row with an empty key and per key seen again. Locale.load_catalogue skips the
+    first and lets the second silently replace the earlier text, so either loses a translation without an error."""
+    rows = [(line, cells) for line, cells in rows if cells]
+    out, first = [], {}
+    for line, cells in rows[1:]:
+        key = cells[0].strip()
+        if not key:
+            out.append(f"{name}:{line}: empty key")
+        elif key in first:
+            out.append(f"{name}:{line}: key {key} already on line {first[key]}")
+        else:
+            first[key] = line
+    return out
+
+
+def csv_problems(path, name=None):
+    """Problems of one `keys,<lang>,…` catalogue file: rows whose cell count differs from the header's, empty keys
+    and duplicate keys. `name` is how the file is called in the messages (its path by default)."""
+    name = name or str(path)
+    with open(path, encoding="utf-8", newline="") as f:
+        rows = list(numbered_rows(f))
+    return column_problems(name, rows) + key_problems(name, rows)
+
+
 def said(talk):
     """(keys, emotions) of one talk: the captions and balloons on its pages, the names of the people it shows, and
     every emotion a line or a mood asks for."""
@@ -104,6 +132,50 @@ def complete(key, table, langs, where):
     return [f"{key}: no {lang} text in {where}" for lang in langs if not row.get(lang, "").strip()]
 
 
+PLACEHOLDER = re.compile(r"%[sd]|%%|\{([A-Za-z_][A-Za-z0-9_]*)\}")  # tr(key) % [...] and ComicPage's text.format(_vars)
+
+
+def placeholders(text):
+    """(count of %s, count of %d, set of {name}) in one text; `%%` is a literal percent sign, not a slot."""
+    s = d = 0
+    names = set()
+    for m in PLACEHOLDER.finditer(text):
+        if m.group(0) == "%s":
+            s += 1
+        elif m.group(0) == "%d":
+            d += 1
+        elif m.group(1):
+            names.add(m.group(1))
+    return s, d, names
+
+
+def placeholder_problems(name, rows):
+    """LE-228: one problem per row whose texts do not take the same slots in every language: as many `%s` and `%d`,
+    and the same `{name}`s (filled by `String.format`, as ComicPage.say does with a talk's vars). The first row is the
+    `keys,<lang>,…` header; empty rows and rows without texts are skipped."""
+    rows = [(line, cells) for line, cells in rows if cells]
+    if not rows:
+        return []
+    langs = rows[0][1][1:]
+    out = []
+    for line, cells in rows[1:]:
+        texts = [(lang, text) for lang, text in zip(langs, cells[1:]) if text.strip()]
+        if len(texts) < 2:
+            continue
+        first_lang, first = texts[0][0], placeholders(texts[0][1])
+        for lang, text in texts[1:]:
+            got = placeholders(text)
+            if got != first:
+                out.append(f"{name}:{line}: {cells[0]}: {lang} has {describe(got)}, {first_lang} has {describe(first)}")
+    return out
+
+
+def describe(slots):
+    s, d, names = slots
+    parts = [f"{s} %s", f"{d} %d"] + ["{" + n + "}" for n in sorted(names)]
+    return " ".join(parts)
+
+
 def talk_problems(data, talk_table, amber_table):
     """LE-040: every talk line is whole. A talk in the game's language takes its words from i18n/talk.csv with ru and
     en; a talk marked `"speak": "fr"` (Amber Cliff, ADR-0028) from i18n/amber.csv with the French and its gloss in ru
@@ -131,9 +203,8 @@ def talk_problems(data, talk_table, amber_table):
 
 
 def main():
-    for path in sorted((GAME / "i18n").glob("*.csv")):
-        with open(path, encoding="utf-8", newline="") as f:
-            problems.extend(column_problems(f"i18n/{path.name}", numbered_rows(f)))
+    for path in sorted(set((GAME / "i18n").glob("*.csv")) | {p for p in CATALOGUES if p.is_file()}):
+        problems.extend(csv_problems(path, path.relative_to(GAME.parent).as_posix()))
     files = named_files()
     for rel in files:
         if not (GAME / rel).is_file():
@@ -216,6 +287,9 @@ def main():
                 portraits.append(cut)
                 if not (GAME / cut).is_file():
                     problems.append(f"{cut}: the portrait is not cut out (godot --headless --path game3d -s tools/cut_portraits.gd)")
+    for csv_name in ("strings.csv", "talk.csv", "amber.csv"):  # LE-228: the same slots in every language
+        with open(GAME / "i18n" / csv_name, encoding="utf-8", newline="") as f:
+            problems.extend(placeholder_problems(f"i18n/{csv_name}", numbered_rows(f)))
     for rel in ignored(files + portraits):
         problems.append(f"{rel}: ignored by git (.gitignore) — it will not reach anybody else")
 
@@ -223,6 +297,10 @@ def main():
         print("game3d data check FAILED:")
         for p in problems:
             print("  " + p)
+    # The tools' own unit tests (test_*.py here) run with the data check, because CI already runs this script and the
+    # Makefile is not ours to change. Undo: drop this block once `make check-game3d-data` runs the discover itself.
+    tests = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.discover(str(GAME / "tools"), pattern="test_*.py"))
+    if problems or not tests.wasSuccessful():
         sys.exit(1)
     print(f"game3d data check: {len(files)} files named in scripts, {len(portraits)} portraits, talks whole")
 
