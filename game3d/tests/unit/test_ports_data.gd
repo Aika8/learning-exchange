@@ -6,6 +6,7 @@ const HARBOUR := preload("res://scripts/harbour.gd")
 const STRINGS := "res://i18n/strings.csv"
 const AMBER := "res://i18n/amber.csv"
 const MIN_GAP := 20.0  ## no two berths closer than this, in metres
+const LANDING_NEAR := 60.0  ## a landing lies this close to its own berth, in metres
 
 
 ## key -> {"ru": text, "en": text} from one CSV file.
@@ -100,13 +101,17 @@ func test_has_knows_the_registry_and_nothing_else() -> void:
 
 
 ## `Archipelago.spawn_point` answers every island: the six far isles by their own SPAWN, Silk Reach by its dock, and
-## the harbour by the "pier" branch — so every port of ORDER is landable, none is excluded.
+## the harbour by the "pier" branch — so every port of ORDER is landable, none is excluded. The landing must lie near
+## the island's own berth: an id without its own branch falls through to the home pier, hundreds of metres away.
 func test_the_captain_can_land_on_every_island() -> void:
 	for id: String in Ports.ORDER:
 		var at: Array = Archipelago.spawn_point(id, "pier")
 		assert_eq(at.size(), 2, id + ": [position, yaw]")
 		if at.size() == 2:
 			assert_true(at[0] is Vector3, id + ": a point to stand on")
+			if at[0] is Vector3:
+				var gap := _flat(at[0]).distance_to(_flat(Ports.berth(id)))
+				assert_lt(gap, LANDING_NEAR, "%s: lands %.0f m from its own berth" % [id, gap])
 	assert_eq(Archipelago.spawn_point("harbour", "pier")[0], Archipelago.PIER_END + Vector3(-6, 0.5, 0), "home lands at the pier")
 
 
