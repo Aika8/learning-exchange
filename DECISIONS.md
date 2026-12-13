@@ -1439,6 +1439,11 @@ Build and CI
   `wins` now counts only closed voyages with pnl > 0 (the task's rule; an open voyage marked in profit was counted
   before). решено без Айки — отменяется так: in `SessionFacts.apply` "FILL", append a voyage with risk 0 when
   `_voyage_for` is empty; for `wins`, drop `not v["open"]` in `_finish`.
+- LE-232: what `Locale.set_locale("en_US")` means — chosen: a region code is its language (`en_US`, `en-GB` → en;
+  `ru_RU` → ru), so an OS-style code no longer falls back to ru while `current()` already cut codes to two letters.
+  An unknown language (`de_DE`, `xx`) still falls back to ru. Not taken: keeping the fallback to ru (an English
+  system locale would show Russian). Tests: `game/tests/unit/test_locale_edges.gd`. Решено без Айки — отменяется так:
+  in `game/scripts/locale.gd` check `code in LOCALES` instead of its language part and flip the test.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
