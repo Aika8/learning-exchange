@@ -1457,6 +1457,11 @@ Build and CI
   `locale == "en"` test or the en pattern; delete `test_money_locale_parse.gd` if the argument goes. Merged after
   LE-230: "en" shares its edges — ".5", "5.", leading zeros and the 18-significant-digit limit read the same way
   (the en pattern takes `\d*` like the default one); no-break spaces are not dropped in "en" (no spaces at all).
+- LE-232: what `Locale.set_locale("en_US")` means — chosen: a region code is its language (`en_US`, `en-GB` → en;
+  `ru_RU` → ru), so an OS-style code no longer falls back to ru while `current()` already cut codes to two letters.
+  An unknown language (`de_DE`, `xx`) still falls back to ru. Not taken: keeping the fallback to ru (an English
+  system locale would show Russian). Tests: `game/tests/unit/test_locale_edges.gd`. Решено без Айки — отменяется так:
+  in `game/scripts/locale.gd` check `code in LOCALES` instead of its language part and flip the test.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 

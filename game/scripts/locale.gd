@@ -36,8 +36,10 @@ static func load_catalogue(path: String) -> Dictionary:
 	return result
 
 
+## A region code ("en_US", "en-GB") means its language; an unknown language falls back to ru.
 func set_locale(code: String) -> void:
-	TranslationServer.set_locale(code if code in LOCALES else FALLBACK)
+	var lang := code.replace("-", "_").get_slice("_", 0).to_lower()
+	TranslationServer.set_locale(lang if lang in LOCALES else FALLBACK)
 	locale_changed.emit(current())
 
 
