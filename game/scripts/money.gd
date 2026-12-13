@@ -25,16 +25,23 @@ static func format(minor: int, scale: int, locale: String) -> String:
 ## included). Groups may be split by a space, a no-break space (U+00A0) or a narrow no-break space (U+202F).
 ## "5." → 5.00 and ".5" → 0.50. At most 18 significant digits (whole + scale, leading zeros not counted), so the
 ## result always fits int64.
-static func parse(text: String, scale: int) -> int:
-	var t := text.strip_edges().replace(" ", "").replace("\u00a0", "").replace("\u202f", "").replace(",", ".")
-	var re := RegEx.create_from_string("^(\\d*)(?:\\.(\\d*))?$")
+## locale "en" reads what format(…, "en") writes: "," groups by three (strictly), "." is the decimal point, so
+## "12,345.67" → 1234567 and "1,5" → -1. Any other locale ("ru", "") keeps the reading above. See DECISIONS.md (LE-231).
+static func parse(text: String, scale: int, locale := "") -> int:
+	var t := text.strip_edges()
+	var pattern := "^(\\d*)(?:\\.(\\d*))?$"
+	if locale == "en":
+		pattern = "^(\\d{1,3}(?:,\\d{3})+|\\d*)(?:\\.(\\d*))?$"
+	else:
+		t = t.replace(" ", "").replace("\u00a0", "").replace("\u202f", "").replace(",", ".")
+	var re := RegEx.create_from_string(pattern)
 	var m := re.search(t)
 	if m == null or m.get_string(1) + m.get_string(2) == "":
 		return -1
 	var frac := m.get_string(2)
 	if frac.length() > scale:
 		return -1
-	var all := (m.get_string(1) + frac.rpad(scale, "0")).lstrip("0")
+	var all := (m.get_string(1).replace(",", "") + frac.rpad(scale, "0")).lstrip("0")
 	if all.length() > 18:
 		return -1
 	var minor := all.to_int()
