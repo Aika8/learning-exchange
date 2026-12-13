@@ -158,6 +158,20 @@ def talk_problems(data, talk_table, amber_table):
     return out
 
 
+def load_talks(path, name="data/talks.json"):
+    """The parsed talks file, or None with one problem naming the file and line when it is not valid JSON or not an
+    object, so the talk checks are skipped and the rest of the data check still runs (AUTO-20261212-16)."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        problems.append(f"{name}: not valid JSON (line {e.lineno}: {e.msg})")
+        return None
+    if not isinstance(data, dict):
+        problems.append(f"{name}: not an object")
+        return None
+    return data
+
+
 def main():
     for path in sorted(set((GAME / "i18n").glob("*.csv")) | {p for p in CATALOGUES if p.is_file()}):
         problems.extend(csv_problems(path, path.relative_to(GAME.parent).as_posix()))
@@ -167,8 +181,8 @@ def main():
             problems.append(f"{rel}: named in a script but not in the repository")
     portraits = []
     talks_path = GAME / "data" / "talks.json"
-    if talks_path.is_file():
-        data = json.loads(talks_path.read_text(encoding="utf-8"))
+    data = load_talks(talks_path) if talks_path.is_file() else None
+    if data is not None:
         if len(data.get("talks", {})) < 8:
             problems.append("data/talks.json: fewer than 8 talks")
         words = [catalogue("talk.csv"), catalogue("amber.csv")]
