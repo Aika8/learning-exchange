@@ -1462,6 +1462,14 @@ Build and CI
   An unknown language (`de_DE`, `xx`) still falls back to ru. Not taken: keeping the fallback to ru (an English
   system locale would show Russian). Tests: `game/tests/unit/test_locale_edges.gd`. Решено без Айки — отменяется так:
   in `game/scripts/locale.gd` check `code in LOCALES` instead of its language part and flip the test.
+- AUTO-20261213-1: the 2D order form reads price and quantity in the Ladder's locale. `OrderDraft.locale` (default
+  "") is passed to `Money.parse`; `ladder.gd` sets it to `Locale.current()` and on `Locale.locale_changed`, so the
+  prefilled "1,234.50" (en) is no longer refused as "price". The default "" keeps game3d `hall.gd` and old callers
+  reading exactly as before. Question: should an English player's "1234,5" still be read as 1234.50? Options: (a)
+  strict en reading, so it is −1, matching LE-231; (b) try en, then fall back to the old reading; (c) leave the form
+  without a locale. Chosen (a): it matches what the screen shows and LE-231's choice, and (c) keeps the bug. game3d
+  `hall.gd` gets the same one line after the holiday (it is under a visual path). Tests:
+  `test_order_draft_locale.gd`. решено без Айки — отменяется так: drop the `_draft.locale = …` lines in `ladder.gd`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
