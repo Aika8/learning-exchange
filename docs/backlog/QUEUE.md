@@ -9286,3 +9286,17 @@ Why: `game3d/scripts/core/session_facts.gd:113` and `traded()` — "planned, nev
 
 Give each voyage a "filled" flag (or a fill count) set on its first FILL, and use it instead of `cash`/`qty` both in
 `_finish` and in `traded()`. Add a new test file with the level voyage next to a −50 R voyage: expectancy −25, two traded.
+
+### AUTO-20261212-16 — Report a malformed data/talks.json as a data problem instead of crashing check_data.py
+- status: todo
+- size: S
+- paths: `game3d/tools/check_data.py`, `game3d/tools/test_check_data.py`
+- verify: `python3 game3d/tools/check_data.py && python3 -m unittest discover -s game3d/tools -p 'test_*.py'`
+- expect: green; a new test feeds invalid JSON for talks and gets a problem line like `data/talks.json: not valid JSON (line N)` instead of an exception (it failed before the fix)
+- source: issue#472#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `game3d/tools/check_data.py:145` — `json.loads(talks_path.read_text())` is unguarded: a broken talks.json ends the data check with a `JSONDecodeError` traceback, so the other checks and the tools' unit tests never run and the report names no file in the usual format; found by AUTO-20261212-5, reviewer, 2026-12-12
+
+Catch `json.JSONDecodeError` around the talks.json load (as for tails.json, if it is likewise unguarded), append one problem naming the file and line, skip the talk checks that need the data, and let the rest of `main()` run. Pin it with a small test on an inline fixture.
