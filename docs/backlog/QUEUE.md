@@ -9300,3 +9300,79 @@ Give each voyage a "filled" flag (or a fill count) set on its first FILL, and us
 Why: `game3d/tools/check_data.py:145` — `json.loads(talks_path.read_text())` is unguarded: a broken talks.json ends the data check with a `JSONDecodeError` traceback, so the other checks and the tools' unit tests never run and the report names no file in the usual format; found by AUTO-20261212-5, reviewer, 2026-12-12
 
 Catch `json.JSONDecodeError` around the talks.json load (as for tails.json, if it is likewise unguarded), append one problem naming the file and line, skip the talk checks that need the data, and let the rest of `main()` run. Pin it with a small test on an inline fixture.
+
+### AUTO-20261213-1 — Game (2D): in English the order form reads the price and quantity the way the Ladder writes them
+- status: todo
+- size: S
+- paths: `game/scripts/order_draft.gd`, `game/scripts/ladder.gd`, `game/tests/unit/test_order_draft_locale.gd`, `DECISIONS.md`
+- verify: `make test-game && make test-game3d`
+- expect: all GUT tests of both games pass; the new test shows that with `locale = "en"` the price "1,234.50" gives `price_minor() == 123450` and the draft is valid, that with `locale = "ru"` "1 234,50" and "1234,50" give 123450, and that a draft with no locale set reads exactly as today
+- source: docs/backlog/proposals/2026-12-13-analyst.md#1
+- added: 2026-12-13
+- priority: bug
+
+Why: LE-231 (merged today) added `Money.parse(text, scale, locale)` so that "en" reads "12,345.67", but no caller passes a locale (DECISIONS.md:1451 says so: "`OrderDraft` and every caller … behave exactly as before"). The 2D Ladder fills the price field with `_fmt(book.best_bid()).replace(" ", "")` (`game/scripts/ladder.gd:234`, and again in the demo at `:347`). `_fmt` formats with `Locale.current()` (`ladder.gd:263`), so in English any price from 1,000.00 up lands in the field as "1,234.50". `OrderDraft.price_minor()` then calls `Money.parse(price_text, price_scale)` with no locale (`game/scripts/order_draft.gd:58-63`), which turns "," into "." and returns −1. The order form refuses its own prefilled price with "price". A quantity typed the way the Ladder shows it ("1,000") is refused the same way.
+
+Read `game/scripts/money.gd` (`parse` and its doc comment), `game/scripts/order_draft.gd` and the LE-231 bullet in
+`DECISIONS.md` first. `game3d/shared/order_draft.gd` and `game3d/shared/money.gd` are symlinks to these files, so
+game3d runs the same code.
+
+1. `OrderDraft`: add `var locale: String = ""`. `price_minor()` and `qty()` call
+   `Money.parse(text, scale, locale)`. With the default `""`, every caller that does not set it (game3d `hall.gd`, the
+   existing tests) reads exactly as today.
+2. `game/scripts/ladder.gd`: where `_draft` is set up (next to `_draft.price_scale = …`, around line 43), set
+   `_draft.locale = Locale.current()`. Also update it in the handler the ladder already has for `Locale.locale_changed`.
+   If it has none, connect one that only sets `_draft.locale` and calls `_refresh_texts()`. The prefill at `:234` and
+   `:347` stays as it is: "1234,50" (ru) and "1,234.50" (en) both parse under their own locale.
+3. New `game/tests/unit/test_order_draft_locale.gd` (do not change existing test files). Cases: en "1,234.50" → 123450
+   and valid. en qty "1,000" with qty scale 0 → 1000. ru "1 234,50" and "1234,50" → 123450. A draft with no locale and
+   "1,234.50" → −1, which is today's reading and is kept for game3d. en "1,5" → −1, the strict reading of LE-231.
+   Also check the reading the Ladder prefills: `Money.format(123450, 2, loc).replace(" ", "")` gives
+   `price_minor() == 123450` in both "ru" and "en".
+4. `DECISIONS.md`, under `## Backlog run (December 2026)`: «решено без Айки: should an English player's "1234,5" still be
+   read as 1234.50? Options: (a) strict en reading, so it is −1, matching LE-231; (b) try en, then fall back to the old
+   reading; (c) leave the form without a locale. Chosen (a): it matches what the screen shows and LE-231's choice, and
+   (c) keeps the bug. Undo: drop the `_draft.locale = …` line in `ladder.gd`.» game3d `hall.gd` gets the same one line
+   after the holiday, because it is under a visual path.
+
+### AUTO-20261213-2 — Docs checks pass again: STATUS.md lists ADRs 0044 and 0045 as Proposed, and the teaching index names a real file
+- status: todo
+- size: S
+- paths: `docs/STATUS.md`, `docs/teaching/README.md`
+- verify: `python3 scripts/docs/check_adr_index.py && python3 scripts/docs/check_teaching_links.py`
+- expect: both exit 0; the first prints no difference, the second no broken reference
+- source: docs/backlog/proposals/2026-12-13-analyst.md#2
+- added: 2026-12-13
+
+Why: today both checkers fail on `main`. `check_adr_index.py` reports «STATUS.md: 'Proposed' in 'ADRs (all)' lacks 0044» and the same for 0045: `docs/adr/0044-mobile-agents-see-the-ui.md` and `docs/adr/0045-game3d-comic-panels-rendered-in-the-engine.md` both say `- Status: Proposed`, but `docs/STATUS.md:139` lists only «Proposed: 0039». `check_teaching_links.py` reports «README.md:28: path `app/ws/MarketDataHub.tick` matches no tracked file». The method is `MarketDataHub.tick()`, `backend/app/src/main/java/app/ws/MarketDataHub.java:194`. Nothing in `make test` or CI runs `scripts/docs/check_*.py`, so they rot unseen (see «After the holiday»).
+
+1. `docs/STATUS.md:139`: change «Proposed: 0039.» to «Proposed: 0039, 0044, 0045.». Touch nothing else in the file.
+2. `docs/teaching/README.md:28`, row 20 (Observability): replace `` `app/ws/MarketDataHub.tick` `` with
+   `` `app/ws/MarketDataHub.java` `` (method `tick`), written so the checker accepts it. Read the docstring of
+   `scripts/docs/check_teaching_links.py` for the forms it resolves. Run both checkers. Do not change the checkers,
+   and do not change any ADR file or ADR status.
+
+### AUTO-20261213-3 — Game3d: delete the ten translation keys no script uses, and keep the count at zero with a test
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tools/test_no_unused_keys.py`, `docs/backlog/reports/game3d-unused-keys.md`, `DECISIONS.md`
+- verify: `python3 game3d/tools/unused_keys.py && python3 -m unittest game3d/tools/test_no_unused_keys.py && python3 game3d/tools/check_data.py`
+- expect: the script prints `unused keys: 0`; the new test is green; the data check passes and its discovered tool tests are all OK
+- source: docs/backlog/proposals/2026-12-13-analyst.md#3
+- added: 2026-12-13
+
+Why: LE-229 (merged today, `docs/backlog/reports/game3d-unused-keys.md`) found 10 keys in `game3d/i18n/strings.csv` that nothing shows: `LADDER_SPREAD_NONE` (line 13), `LADDER_ASKS`, `LADDER_BIDS`, `LADDER_BACK`, `VOYAGE_TITLE` (line 83), `VOYAGE_PROGRESS`, `VOYAGE_ARRIVED`, `VOYAGE_HOME`, `VOYAGE_TITLE_HOME`, `VOYAGE_ARRIVED_HOME` (line 101). A `grep -w` over every `.gd`, `.tscn`, `.tres`, `.json` and `.py` under `game3d/` finds none of them. The report is not a gate (`unused_keys.py` always exits 0), so new dead copy can pile up again. A test is needed for that: CLAUDE.md asks that what a test can check is checked there.
+
+1. Delete exactly those 10 rows from `game3d/i18n/strings.csv`. Before deleting, re-run
+   `python3 game3d/tools/unused_keys.py` and `grep -rnw KEY game3d` for each key. Delete only keys still reported and
+   found nowhere. Change no other row.
+2. New `game3d/tools/test_no_unused_keys.py` (stdlib `unittest`; import `unused_keys` the way
+   `test_unused_keys.py` does): `unused_keys.unused_keys(unused_keys.GAME3D)` is `[]`. The failure message lists the
+   keys and the three ways out: use the key in a script, add its runtime prefix to `RUNTIME_PREFIXES` with a comment, or
+   delete the row. `check_data.py` already discovers `game3d/tools/test_*.py`, so CI runs it. Do not change
+   `unused_keys.py` or `test_unused_keys.py`.
+3. Regenerate the report's code block (`unused keys: 0`) and add one line saying which rows were deleted and by which task.
+4. `DECISIONS.md`, under `## Backlog run (December 2026)`: «решено без Айки: delete the copy nothing shows, or keep it
+   for a future voyage or ladder screen? Options: (a) delete the rows and gate on zero; (b) keep them and gate with an
+   allowlist; (c) keep the report only. Chosen (a): dead copy confuses translators and agents, and git keeps the texts.
+   Undo: `git revert` this commit's change to `strings.csv`, or add the keys to an allowlist in the test.»
