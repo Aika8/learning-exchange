@@ -340,3 +340,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261213-7 ← docs/backlog/proposals/2026-12-13-user.md#4 «Game: the «lesson still waits» goal says where the lesson is taught»
 - accepted: AUTO-20261213-8 ← docs/backlog/proposals/2026-12-13-user.md#5 «Glossary in English: the spread says whose price is whose, the stop-loss does not say «prints»»
 - accepted: AUTO-20261213-9 ← docs/backlog/proposals/2026-12-13-user.md#6 «Short sellers' island: the woman in the red scarf names the recall»
+- accepted: AUTO-20261213-10 ← issue#492#1 «Commit the Godot .uid sidecars missing on main for eight game3d scripts»

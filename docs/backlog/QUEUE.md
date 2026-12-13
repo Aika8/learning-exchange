@@ -9501,3 +9501,16 @@ Set exactly: ru «Недёшево. И если заимодавец потре�
 цене.» en «Not cheap. And if the lender calls the goods back — a recall — you must buy at whatever the price is.»
 Change only these two cells; keep `fr` if the file has it. Do not touch `talks.json` or any scene. New GutTest file
 only, in the style of the existing `test_*_words.gd` tests if one exists (`ls game3d/tests/unit | grep words`).
+
+### AUTO-20261213-10 — Commit the Godot .uid sidecars missing on main for eight game3d scripts
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/goal_line.gd.uid`, `game3d/scripts/core/lesson_goals.gd.uid`, `game3d/tests/unit/test_captain_glossary_edges.gd.uid`, `game3d/tests/unit/test_first_week.gd.uid`, `game3d/tests/unit/test_goal_line.gd.uid`, `game3d/tests/unit/test_lesson_goals.gd.uid`, `game3d/tests/unit/test_monkey_mind_edges.gd.uid`, `game3d/tests/unit/test_report_season_edges.gd.uid`
+- verify: `cd game3d && godot --headless --path . --import >/dev/null 2>&1; git status --short -- .`
+- expect: no untracked `.uid` files after the import
+- source: issue#492#1
+- added: 2026-12-13
+
+Why: `game3d/scripts/core/goal_line.gd` (and the seven others above) have no `.uid` on main. Every import creates new random UIDs as untracked files, so clones disagree on UIDs and agent worktrees come up dirty. Found by LE-237, reviewer, 2026-12-13
+
+Run the Godot import in a clean clone of main and commit the `.uid` files it creates for these scripts, nothing else. Same kind as #437 and #483.
