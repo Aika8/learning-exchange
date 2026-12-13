@@ -1431,6 +1431,13 @@ Build and CI
   `wins` now counts only closed voyages with pnl > 0 (the task's rule; an open voyage marked in profit was counted
   before). решено без Айки — отменяется так: in `SessionFacts.apply` "FILL", append a voyage with risk 0 when
   `_voyage_for` is empty; for `wins`, drop `not v["open"]` in `_finish`.
+- LE-231: how `Money.parse(text, scale, "en")` reads groups — chosen: "," only as a strict group of three after
+  1–3 leading digits ("12,345.67"), groups optional ("1234.5" is fine), "." the only decimal point, and no spaces
+  inside (format "en" never writes one); so "1,5", "1,23,456" and "1234,567" are −1. Only `locale == "en"` switches;
+  "ru", "" and any other value keep the old reading (spaces dropped, "," or "." decimal), so `OrderDraft` and every
+  caller without a locale behave exactly as before. Not taken: treating every non-"ru" locale as "en" like `format`
+  does (would change the default "" callers). решено без Айки — отменяется так: in `Money.parse`, change the
+  `locale == "en"` test or the en pattern; delete `test_money_locale_parse.gd` if the argument goes.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
