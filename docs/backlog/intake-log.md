@@ -330,3 +330,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 
 ## 2026-12-13
 - not taken (not a small checkable task): docs/backlog/tech-debt/2026-12-12-AUTO-20261212-15-1.md#1 «Commit the Godot .uid files that main is missing for game3d scripts and tests»: kind 'chore' is not bug, debt or proposal
+- not taken (not a small checkable task): issue#483#1 «Commit the Godot .uid sidecar for test_locale_edges.gd (LE-232)»: description empty or longer than ~1500 tokens
