@@ -9300,3 +9300,204 @@ Give each voyage a "filled" flag (or a fill count) set on its first FILL, and us
 Why: `game3d/tools/check_data.py:145` — `json.loads(talks_path.read_text())` is unguarded: a broken talks.json ends the data check with a `JSONDecodeError` traceback, so the other checks and the tools' unit tests never run and the report names no file in the usual format; found by AUTO-20261212-5, reviewer, 2026-12-12
 
 Catch `json.JSONDecodeError` around the talks.json load (as for tails.json, if it is likewise unguarded), append one problem naming the file and line, skip the talk checks that need the data, and let the rest of `main()` run. Pin it with a small test on an inline fixture.
+
+### AUTO-20261213-1 — Game (2D): in English the order form reads the price and quantity the way the Ladder writes them
+- status: todo
+- size: S
+- paths: `game/scripts/order_draft.gd`, `game/scripts/ladder.gd`, `game/tests/unit/test_order_draft_locale.gd`, `DECISIONS.md`
+- verify: `make test-game && make test-game3d`
+- expect: all GUT tests of both games pass; the new test shows that with `locale = "en"` the price "1,234.50" gives `price_minor() == 123450` and the draft is valid, that with `locale = "ru"` "1 234,50" and "1234,50" give 123450, and that a draft with no locale set reads exactly as today
+- source: docs/backlog/proposals/2026-12-13-analyst.md#1
+- added: 2026-12-13
+- priority: bug
+
+Why: LE-231 (merged today) added `Money.parse(text, scale, locale)` so that "en" reads "12,345.67", but no caller passes a locale (DECISIONS.md:1451 says so: "`OrderDraft` and every caller … behave exactly as before"). The 2D Ladder fills the price field with `_fmt(book.best_bid()).replace(" ", "")` (`game/scripts/ladder.gd:234`, and again in the demo at `:347`). `_fmt` formats with `Locale.current()` (`ladder.gd:263`), so in English any price from 1,000.00 up lands in the field as "1,234.50". `OrderDraft.price_minor()` then calls `Money.parse(price_text, price_scale)` with no locale (`game/scripts/order_draft.gd:58-63`), which turns "," into "." and returns −1. The order form refuses its own prefilled price with "price". A quantity typed the way the Ladder shows it ("1,000") is refused the same way.
+
+Read `game/scripts/money.gd` (`parse` and its doc comment), `game/scripts/order_draft.gd` and the LE-231 bullet in
+`DECISIONS.md` first. `game3d/shared/order_draft.gd` and `game3d/shared/money.gd` are symlinks to these files, so
+game3d runs the same code.
+
+1. `OrderDraft`: add `var locale: String = ""`. `price_minor()` and `qty()` call
+   `Money.parse(text, scale, locale)`. With the default `""`, every caller that does not set it (game3d `hall.gd`, the
+   existing tests) reads exactly as today.
+2. `game/scripts/ladder.gd`: where `_draft` is set up (next to `_draft.price_scale = …`, around line 43), set
+   `_draft.locale = Locale.current()`. Also update it in the handler the ladder already has for `Locale.locale_changed`.
+   If it has none, connect one that only sets `_draft.locale` and calls `_refresh_texts()`. The prefill at `:234` and
+   `:347` stays as it is: "1234,50" (ru) and "1,234.50" (en) both parse under their own locale.
+3. New `game/tests/unit/test_order_draft_locale.gd` (do not change existing test files). Cases: en "1,234.50" → 123450
+   and valid. en qty "1,000" with qty scale 0 → 1000. ru "1 234,50" and "1234,50" → 123450. A draft with no locale and
+   "1,234.50" → −1, which is today's reading and is kept for game3d. en "1,5" → −1, the strict reading of LE-231.
+   Also check the reading the Ladder prefills: `Money.format(123450, 2, loc).replace(" ", "")` gives
+   `price_minor() == 123450` in both "ru" and "en".
+4. `DECISIONS.md`, under `## Backlog run (December 2026)`: «решено без Айки: should an English player's "1234,5" still be
+   read as 1234.50? Options: (a) strict en reading, so it is −1, matching LE-231; (b) try en, then fall back to the old
+   reading; (c) leave the form without a locale. Chosen (a): it matches what the screen shows and LE-231's choice, and
+   (c) keeps the bug. Undo: drop the `_draft.locale = …` line in `ladder.gd`.» game3d `hall.gd` gets the same one line
+   after the holiday, because it is under a visual path.
+
+### AUTO-20261213-2 — Docs checks pass again: STATUS.md lists ADRs 0044 and 0045 as Proposed, and the teaching index names a real file
+- status: todo
+- size: S
+- paths: `docs/STATUS.md`, `docs/teaching/README.md`
+- verify: `python3 scripts/docs/check_adr_index.py && python3 scripts/docs/check_teaching_links.py`
+- expect: both exit 0; the first prints no difference, the second no broken reference
+- source: docs/backlog/proposals/2026-12-13-analyst.md#2
+- added: 2026-12-13
+
+Why: today both checkers fail on `main`. `check_adr_index.py` reports «STATUS.md: 'Proposed' in 'ADRs (all)' lacks 0044» and the same for 0045: `docs/adr/0044-mobile-agents-see-the-ui.md` and `docs/adr/0045-game3d-comic-panels-rendered-in-the-engine.md` both say `- Status: Proposed`, but `docs/STATUS.md:139` lists only «Proposed: 0039». `check_teaching_links.py` reports «README.md:28: path `app/ws/MarketDataHub.tick` matches no tracked file». The method is `MarketDataHub.tick()`, `backend/app/src/main/java/app/ws/MarketDataHub.java:194`. Nothing in `make test` or CI runs `scripts/docs/check_*.py`, so they rot unseen (see «After the holiday»).
+
+1. `docs/STATUS.md:139`: change «Proposed: 0039.» to «Proposed: 0039, 0044, 0045.». Touch nothing else in the file.
+2. `docs/teaching/README.md:28`, row 20 (Observability): replace `` `app/ws/MarketDataHub.tick` `` with
+   `` `app/ws/MarketDataHub.java` `` (method `tick`), written so the checker accepts it. Read the docstring of
+   `scripts/docs/check_teaching_links.py` for the forms it resolves. Run both checkers. Do not change the checkers,
+   and do not change any ADR file or ADR status.
+
+### AUTO-20261213-3 — Game3d: delete the ten translation keys no script uses, and keep the count at zero with a test
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tools/test_no_unused_keys.py`, `docs/backlog/reports/game3d-unused-keys.md`, `DECISIONS.md`
+- verify: `python3 game3d/tools/unused_keys.py && python3 -m unittest game3d/tools/test_no_unused_keys.py && python3 game3d/tools/check_data.py`
+- expect: the script prints `unused keys: 0`; the new test is green; the data check passes and its discovered tool tests are all OK
+- source: docs/backlog/proposals/2026-12-13-analyst.md#3
+- added: 2026-12-13
+
+Why: LE-229 (merged today, `docs/backlog/reports/game3d-unused-keys.md`) found 10 keys in `game3d/i18n/strings.csv` that nothing shows: `LADDER_SPREAD_NONE` (line 13), `LADDER_ASKS`, `LADDER_BIDS`, `LADDER_BACK`, `VOYAGE_TITLE` (line 83), `VOYAGE_PROGRESS`, `VOYAGE_ARRIVED`, `VOYAGE_HOME`, `VOYAGE_TITLE_HOME`, `VOYAGE_ARRIVED_HOME` (line 101). A `grep -w` over every `.gd`, `.tscn`, `.tres`, `.json` and `.py` under `game3d/` finds none of them. The report is not a gate (`unused_keys.py` always exits 0), so new dead copy can pile up again. A test is needed for that: CLAUDE.md asks that what a test can check is checked there.
+
+1. Delete exactly those 10 rows from `game3d/i18n/strings.csv`. Before deleting, re-run
+   `python3 game3d/tools/unused_keys.py` and `grep -rnw KEY game3d` for each key. Delete only keys still reported and
+   found nowhere. Change no other row.
+2. New `game3d/tools/test_no_unused_keys.py` (stdlib `unittest`; import `unused_keys` the way
+   `test_unused_keys.py` does): `unused_keys.unused_keys(unused_keys.GAME3D)` is `[]`. The failure message lists the
+   keys and the three ways out: use the key in a script, add its runtime prefix to `RUNTIME_PREFIXES` with a comment, or
+   delete the row. `check_data.py` already discovers `game3d/tools/test_*.py`, so CI runs it. Do not change
+   `unused_keys.py` or `test_unused_keys.py`.
+3. Regenerate the report's code block (`unused keys: 0`) and add one line saying which rows were deleted and by which task.
+4. `DECISIONS.md`, under `## Backlog run (December 2026)`: «решено без Айки: delete the copy nothing shows, or keep it
+   for a future voyage or ladder screen? Options: (a) delete the rows and gate on zero; (b) keep them and gate with an
+   allowlist; (c) keep the report only. Chosen (a): dead copy confuses translators and agents, and git keeps the texts.
+   Undo: `git revert` this commit's change to `strings.csv`, or add the keys to an allowlist in the test.»
+
+### AUTO-20261213-4 — API: a price or quantity with a fractional part is refused, not cut to a whole number
+- status: todo
+- size: S
+- paths: `backend/app/src/main/resources/application.properties`, `backend/app/src/test/java/app/FractionalNumbersRefusedTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.FractionalNumbersRefusedTest' --tests 'app.TradeNoteWhyLengthTest'`
+- expect: green; `POST /orders` with `"price": 100.10` and with `"qty": 1.5` answers 400 `Problem` with code `BAD_REQUEST` and no order is created (the account's open orders are unchanged); `"price": 10010` still answers 201; a deposit with `"amount": 0.5` is refused the same way
+- source: docs/backlog/proposals/2026-12-13-user.md#1
+- added: 2026-12-13
+- priority: bug
+
+Why: on 8091, `POST /api/v1/orders {"instrument":"SILK-SPARK","side":"BUY","type":"LIMIT","price":100.10,"qty":1}` answered 201 with `"price":100` — 1.00 SPARK instead of 100.10 — and `{"type":"MARKET","qty":1.5}` filled `"qty":1`. `PlaceOrderRequest` has `Long price, Long qty` (`backend/app/src/main/java/app/web/Dto.java:79`) and Jackson's default `ACCEPT_FLOAT_AS_INT` silently truncates. CLAUDE.md: «Money and prices are integer minor units»; the contract types them as integers, so a fraction is a malformed request, not a smaller number. The string `"100.10"` is already refused with 400 — only the bare number slips through.
+
+Add one line to `application.properties`: `spring.jackson.deserialization.accept-float-as-int=false`, with a comment
+«a price, quantity or amount is integer minor units; 100.10 is refused, not cut to 100 (CLAUDE.md)». If the Jackson
+version in use has no such property, set the same feature on the mapper the app already customises (find it with
+`grep -rn JsonMapper backend/app/src/main`) — one place, no per-field annotations. `ApiErrors.badRequest` already
+maps `HttpMessageNotReadableException` to 400 `BAD_REQUEST`, so no client change is needed (the mobile app shows
+«Неверный запрос»). Decide whether `10010.0` (a float with no fraction) is refused too: Jackson refuses every float
+with this feature, which is the simple rule — keep it and write it in the test name. New test in the style of
+`TradeNoteWhyLengthTest` (`@SpringBootTest` RANDOM_PORT, own context, `extends ContractTest`): log in, deposit, post
+the two fractional orders, assert 400 `Problem`, then `GET /orders` shows none of them; post `"price":10010` and get
+201. Do not touch the engine or `api/openapi.yaml`.
+
+### AUTO-20261213-5 — Assistant: «why was I refused?» gets an answer about refusals, not my session summary
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/assistant/TemplateAssistant.java`, `backend/application/src/test/java/application/assistant/RefusalQuestionTest.java`
+- verify: `./gradlew :backend:application:test --tests 'application.assistant.*'`
+- expect: green; «Почему мне отказали: недостаточно средств?», «Почему заявку отклонили?», «Why was my order rejected?», «Why was my order refused?» each get an answer that contains «резерв» / «reserve» and «доступн» / «available»; «Что такое комиссия?» and «Сколько я заплатил за спред?» answer exactly as before; no answer contains a word of `AdviceGuard`'s advice list
+- source: docs/backlog/proposals/2026-12-13-user.md#2
+- added: 2026-12-13
+
+Why: on 8091 I asked «Почему мне отказали: недостаточно средств?» right after the scenario's «Недостаточно средств» and got «2 заявки, 1 в плюсе; результат, если бы всё закрыть по последней цене, +0.07 SPARK. За период вы заплатили 0.09 SPARK комиссий…» — my P&L, nothing about the refusal. `TemplateAssistant.topic` (lines ~294-305) knows only EXPECTATIONS, COSTS, GAME and SUMMARY; «средств» matches none, so the question falls into SUMMARY.
+
+Add `Topic.REFUSAL`, checked first in `topic()`, on
+`(отказ|отклон|не прин|недостаточно|reject|refus|declin|insufficient)`. Its text, ru: «Биржа отказывает, когда заявку
+нельзя исполнить или оплатить. Покупка по лимитной цене сразу резервирует цену × количество + комиссию; деньги, уже
+зарезервированные в открытых заявках, заняты — смотрите доступный остаток, а не весь баланс. Рыночная заявка
+получает отказ, если встречных заявок нет.» en: «The exchange refuses an order it cannot fill or pay for. A limit buy
+reserves price × quantity + fee at once; money already reserved in open orders is taken — look at the available
+balance, not the whole balance. A market order is refused when there are no opposite orders.» If the facts carry the
+asker's available balance of the quote asset (look at `FactsCollector` for the key), append it in one sentence with
+`money(...)` like `costs()` does; if not, do not add a fact. No advice wording. New test file in the style of
+`StopOrderQuestionTest` with the cases of `expect`. Log the copy in `DECISIONS.md` as "copy draft, Aika reviews".
+
+### AUTO-20261213-6 — Glossary: «Стоп-лимит» gets an entry — the game's Anchor is one, and nothing says what it is
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryStopLimitTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryStopLimitTest' --tests 'app.CatalogueTest' --tests 'app.ChasmNameTest' --tests 'app.AssistantGlossaryContractTest'`
+- expect: green; the new test finds id `stop-limit` with all six strings, its ru definition contains «лимит» and «может не исполниться», en contains «limit» and «may not fill»; no other entry changes
+- source: docs/backlog/proposals/2026-12-13-user.md#3
+- added: 2026-12-13
+
+Why: walking the report night, the goal `GOAL_REPORT_NIGHT_ANCHOR` says «Якорь (стоп-лосс) … стоп-лимит тогда останется вне рынка и может не исполниться», and `HALL_ANCHOR_DONE` «Стоп-лимит поставлен на %s», `LESSON_ANCHOR_REAL` «Стоп-лосс (стоп-лимит)», `CHR_GAP_THROUGH` «гэп прошёл сквозь стоп-лимит» (`game3d/i18n/strings.csv`). So is my Anchor a stop-loss or a stop-limit? The glossary has `stop-loss` only («Заявка, которая закрывает позицию, если цена сделки дошла до уровня стопа»), and the mobile stop ticket offers `STOP_LIMIT` and `STOP_MARKET` side by side. A newcomer cannot tell why a stop «may not fill». решено без Айки: the lore name of the stop-limit; options (a) «Якорь на короткой цепи» / «the Anchor on a short chain» — the chain is the limit: if the bottom drops deeper than the chain, the anchor does not hold, which is exactly the gap lesson; (b) reuse «Якорь» (one lore name for two terms breaks «every name finds its own term», AUTO-20261126-2); (c) no lore name (breaks the six-strings rule); chosen (a); undo by deleting the entry.
+
+Add after `stop-loss`: id `stop-limit`; real «Стоп-лимит» / «Stop-limit»; lore «Якорь на короткой цепи» / «the Anchor
+on a short chain»; definition ru «Стоп, который при срабатывании ставит лимитную заявку: продаёт не дешевле лимита.
+Если цена перепрыгнула лимит (гэп), заявка ждёт вне рынка и может не исполниться.» en «A stop that, when it fires,
+places a limit order: it sells no lower than the limit. If the price jumps past the limit (a gap), the order waits
+outside the market and may not fill.» New test in the style of `GlossaryFieldGuideTermsTest` (read through
+`Catalogue`). Do not touch `game3d/`.
+
+### AUTO-20261213-7 — Game: the «lesson still waits» goal says where the lesson is taught
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/lesson_goals.gd`, `game3d/i18n/strings.csv`, `game3d/tests/unit/test_lesson_goals.gd`
+- verify: `make test-game3d`
+- expect: green; every goal of `LessonGoals.next` has a `place_key` `LEARN_AT_<PLACE>` that exists in ru and en and is not empty; `GOAL_LEARN` has two `%s` in ru and en and formats with (lesson title, place text) to a non-empty line; every other existing test unchanged
+- source: docs/backlog/proposals/2026-12-13-user.md#4
+- added: 2026-12-13
+
+Why: `GOAL_LEARN` «Урок «%s» ещё ждёт тебя — найди место, где его учат.» / «…find the place where it is taught.» — the goal knows the island and the spot (`lesson_goals.gd` `PLACES`), but the sentence tells me to go and search. intent/04 item 3 and invariant 4: «Each step names its place». As a newcomer with ten unseen lessons I would walk the harbour at random.
+
+In `LessonGoals.next` add `"place_key": "LEARN_AT_" + at[1].to_upper()` to the returned goal (keep `hint_key`
+`GOAL_LEARN`). Add ten rows to `strings.csv` (ru, en), one per spot used in `PLACES`:
+`LEARN_AT_DEBT` «в сундуке деда на палубе» / «in grandfather's chest on the deck»;
+`LEARN_AT_PROVISIONS` «у ящиков с провизией на причале» / «at the provision crates on the pier»;
+`LEARN_AT_GARDEN` «в саду Гавани» / «in the Harbour garden»;
+`LEARN_AT_FOG` «у доски Совета Казначеев» / «at the Treasurers' board»;
+`LEARN_AT_MARA` «у Мары, когда она одобрит план» / «with Mara, when she approves your plan»;
+`LEARN_AT_EXCHANGE` «в зале Биржи» / «in the Exchange hall»;
+`LEARN_AT_POST` «на шёлковом рынке Шёлкового Плёса» / «at the silk market of Silk Reach»;
+`LEARN_AT_SHIP` «в рейсе на «Попутчике»» / «on a voyage aboard the «Wayfarer»»;
+`LEARN_AT_OLVA` «у Ольвы Перо перед отчётом Кузни» / «with Olva Quill before the Forge reports»;
+`LEARN_AT_CHRONICLER` «у Летописца вечером» / «with the Chronicler in the evening».
+Change `GOAL_LEARN` to ru «Урок «%s» ещё ждёт тебя — %s.» / en «The lesson «%s» is still waiting for you — %s.».
+In `test_lesson_goals.gd` rename `test_goal_learn_has_one_placeholder_in_both_languages` to `…_two_placeholders…`
+and expect 2 (format with `["x", "y"]`); add a test that every `place_key` of every goal has ru and en text. Check
+first whether anything formats `GOAL_LEARN` with one argument (`grep -rn GOAL_LEARN game3d/scripts`); if a caller
+exists, pass the place text there too.
+
+### AUTO-20261213-8 — Glossary in English: the spread says whose price is whose, the stop-loss does not say «prints»
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryEnglishPlainTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryEnglishPlainTest' --tests 'app.CatalogueTest' --tests 'app.AssistantGlossaryContractTest'`
+- expect: green; the en definition of `spread` contains «sellers» and «buyers», the en definition of `stop-loss` does not contain «prints»; no ru string changes
+- source: docs/backlog/proposals/2026-12-13-user.md#5
+- added: 2026-12-13
+
+Why: the scenario's first lesson in English is «Spread — The difference between the best ask and the best bid.» — two words a newcomer does not know, while the ru twin says it plainly: «Разница между лучшей ценой продажи и лучшей ценой покупки.» The assistant's answer to «what is a stop order?» in English is «An order that closes a position when a trade prints at the stop level.» — «prints» is trader slang; ru says «если цена сделки дошла до уровня стопа». (`docs/lore/glossary.yaml` lines 12 and 28.) ru and en should teach the same thing equally plainly.
+
+Set en `spread.definition` «The gap between the lowest price sellers ask (ask) and the highest price buyers offer
+(bid).» and en `stop-loss.definition` «An order that closes a position when a trade happens at the stop level.» Keep
+every other string. New test reads both definitions through `Catalogue` (style of `GlossaryFieldGuideTermsTest`).
+If AUTO-20261201-11 (bid/ask entries) has landed, keep the words «ask» and «bid» as they are — they then lead to
+those entries.
+
+### AUTO-20261213-9 — Short sellers' island: the woman in the red scarf names the recall
+- status: todo
+- size: S
+- paths: `game3d/i18n/talk.csv`, `game3d/tests/unit/test_shorts_recall_words.gd`
+- verify: `make test-game3d`
+- expect: green; the new GutTest reads `res://i18n/talk.csv` with `FileAccess.get_csv_line()` and finds ru `TALK_SHORTS_LADY_3` containing «отзыв займа» and en containing «recall»; every other row unchanged
+- source: docs/backlog/proposals/2026-12-13-user.md#6
+- added: 2026-12-13
+
+Why: `TALK_SHORTS_LADY_3` «Недёшево. И если заимодавец потребует товар назад, придётся выкупать по любой цене.» / «…if the lender calls the goods back, you must buy at whatever the price is.» — this is the second risk of a short, after the borrow fee, and the only one in the island's talks without its real name; every other talk ends on the term (`TALK_SHORTS_EX_3` «Это короткая продажа — шорт», `TALK_SHORTS_LADY_1` «Это плата за заём»). Without the word I cannot look it up or ask the assistant.
+
+Set exactly: ru «Недёшево. И если заимодавец потребует товар назад — это отзыв займа, — придётся выкупать по любой
+цене.» en «Not cheap. And if the lender calls the goods back — a recall — you must buy at whatever the price is.»
+Change only these two cells; keep `fr` if the file has it. Do not touch `talks.json` or any scene. New GutTest file
+only, in the style of the existing `test_*_words.gd` tests if one exists (`ls game3d/tests/unit | grep words`).
