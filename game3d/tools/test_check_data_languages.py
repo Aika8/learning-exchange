@@ -38,6 +38,17 @@ class LanguageProblems(unittest.TestCase):
     def test_allowlisted_keys_are_exempt_from_both_rules(self):
         self.assertEqual([], problems("keys,ru,en\nLANG_RU,Русский,Русский\nLANG_EN,English,English\n"))
 
+    def test_russian_with_only_slots_is_fine(self):
+        # the slots are stripped with the PLACEHOLDER placeholders() uses: a lone {name} or %d has no letters left
+        self.assertEqual([], problems("keys,ru,en\nEPS,{eps},{eps}\nN,%d — %s,%d — %s\nP,100%%,100%%\n"))
+
+    def test_latin_letters_around_a_slot_still_count_in_russian(self):
+        self.assertEqual(["i18n/x.csv: W: the ru text has no Cyrillic — left untranslated?"],
+                         problems("keys,ru,en\nW,{who} wins,{who} wins\n"))
+
+    def test_yo_in_english_is_reported(self):
+        self.assertEqual(["i18n/x.csv: YO: Cyrillic in the en text"], problems("keys,ru,en\nYO,ёж,ё\n"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -24,7 +24,8 @@ EMOTIONS = ["neutral", "happy", "surprised", "sly", "worried", "angry"]  # the p
 problems = []
 CYRILLIC = re.compile(r"[\u0400-\u04FF]")
 LETTER = re.compile(r"[^\W\d_]")
-PLACEHOLDER = re.compile(r"%[a-z]")  # Godot format codes like %s, %d: not words of any language
+PLACEHOLDER = re.compile(r"%[sd]|%%|\{([A-Za-z_][A-Za-z0-9_]*)\}")  # tr(key) % [...] and ComicPage's text.format(_vars);
+# the one definition, used by placeholders() (LE-228) and language_problems() (LE-227)
 LATIN_RU_OK = {  # keys whose text is the same in every language on purpose; exempt from both the ru and the en rule
     "LANG_RU",  # the language picker names each language in itself: «Русский» stays Cyrillic in English too
     "LANG_EN",  # …and «English» stays Latin in Russian
@@ -82,7 +83,8 @@ def column_problems(name, rows):
 
 def language_problems(name, langs, texts):
     """LE-227: a text sits in the column of its language. `en` and `fr` have no Cyrillic letter; `ru` has at least one
-    unless the text has no letters at all (numbers, symbols, %s). Keys in LATIN_RU_OK are exempt."""
+    unless the text has no letters at all (numbers, symbols, %s, {name} slots: the slots are PLACEHOLDER's, stripped
+    first). Keys in LATIN_RU_OK are exempt."""
     out = []
     for key, cells in texts.items():
         if key in LATIN_RU_OK:
@@ -153,9 +155,6 @@ def complete(key, table, langs, where):
         return [f"{key}: not in {where}"]
     row = dict(zip(columns, texts[key] + [""] * len(columns)))
     return [f"{key}: no {lang} text in {where}" for lang in langs if not row.get(lang, "").strip()]
-
-
-PLACEHOLDER = re.compile(r"%[sd]|%%|\{([A-Za-z_][A-Za-z0-9_]*)\}")  # tr(key) % [...] and ComicPage's text.format(_vars)
 
 
 def placeholders(text):
