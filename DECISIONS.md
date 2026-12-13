@@ -1470,6 +1470,13 @@ Build and CI
   (GOAL_HEAR_OLVA, GOAL_READ_REPORT…) and Silk Reach / the silk market as a place to learn about liquidity; neither tells
   the player to buy or sell, and banning the bare words would fail data the task cannot change. Решено без Айки —
   отменяется так: add `r"Кузн"`, `r"Forge"`, `r"ш[её]лк"`, `r"silk"` to `INSTRUMENT_LORE_NAMES` and reword those goals.
+- LE-115: what `DividendExDate` does when `units × perShare` overflows `long` — chosen: refused with `INVALID_AMOUNT`
+  (the code its other amount checks use) before any event, so a dividend that can never be paid is never declared and
+  `PayDividend` no longer meets an `ArithmeticException`. Not taken: accepting it and refusing at `PayDividend` (leaves a
+  pending dividend nobody can pay). Also noted: for a limit buy, `notional + fee` cannot overflow without the fee's own
+  `notional × feeBps` overflowing first, so that case is pinned as "fee overflows" → `INVALID_ORDER`. Решено без Айки —
+  отменяется так: remove the `multiplyExact` check in `Exchange.dividendExDate` and the dividend case of
+  `OverflowRefusalTest`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
