@@ -1463,6 +1463,14 @@ Build and CI
   system locale would show Russian). Tests: `game/tests/unit/test_locale_edges.gd`. Решено без Айки — отменяется так:
   in `game/scripts/locale.gd` check `code in LOCALES` instead of its language part and flip the test.
 
+- LE-238: which "lore names" of an instrument a goal hint may not contain — chosen: the names of the instrument as a
+  thing to hold or trade (wind silk / ветряной шёлк; the Forge's shares / акции Кузни; Grandma Vetla's basket /
+  корзина Бабушки Ветлы / le panier de Vetla), in `INSTRUMENT_LORE_NAMES` of `game3d/tools/check_data.py`. Not taken:
+  "the Forge" and "silk" on their own — today's goals name the Forge as the company whose report the player studies
+  (GOAL_HEAR_OLVA, GOAL_READ_REPORT…) and Silk Reach / the silk market as a place to learn about liquidity; neither tells
+  the player to buy or sell, and banning the bare words would fail data the task cannot change. Решено без Айки —
+  отменяется так: add `r"Кузн"`, `r"Forge"`, `r"ш[её]лк"`, `r"silk"` to `INSTRUMENT_LORE_NAMES` and reword those goals.
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with

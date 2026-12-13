@@ -4,7 +4,7 @@
 Checks that every file the scripts name with a literal `res://…` path exists and is not ignored by git, that the
 comic talks (data/talks.json) parse, that every word they use has text in every language of its catalogue, and that
 every hero with an expression sheet has a portrait for every emotion, that no catalogue text sits in the wrong
-language's column (LE-227); a talk in the game's language has ru and en
+language's column (LE-227), that no goal hint names an instrument (LE-238); a talk in the game's language has ru and en
 for every word, an Amber Cliff talk has its French and a gloss (LE-040). Written after talks.json was silently left out
 of git by a `data/` rule in .gitignore.
 """
@@ -26,6 +26,17 @@ CYRILLIC = re.compile(r"[\u0400-\u04FF]")
 LETTER = re.compile(r"[^\W\d_]")
 PLACEHOLDER = re.compile(r"%[sd]|%%|\{([A-Za-z_][A-Za-z0-9_]*)\}")  # tr(key) % [...] and ComicPage's text.format(_vars);
 # the one definition, used by placeholders() (LE-228) and language_problems() (LE-227)
+INSTRUMENT_ID = re.compile(r"\b[A-Z]+-SPARK\b")  # how the scripts name an instrument: SILK-SPARK, FORGE-SPARK, IDX-SPARK
+# LE-238: the names strings.csv gives each instrument as a thing to hold or trade, as case-insensitive patterns (the
+# stems take Russian case endings). Source rows: VOYAGE_ARRIVED (wind silk), CHR_BASKET / CHC_BASKET_* / CHC_CHART_*
+# (Grandma Vetla's basket), QUEST_OUTCOME_RECORD_BUT_FELL and GOAL_REPORT_NIGHT_ANCHOR (the Forge's shares), amber.csv
+# AMB_ETUDIANTE_1 (le Panier de Vetla). "The Forge" alone (the company that reports), "silk" alone (Silk Reach, the silk
+# market) and provisions are places and lessons, not instruments (DECISIONS.md, LE-238).
+INSTRUMENT_LORE_NAMES = {
+    "SILK-SPARK": [r"wind silk", r"ветрян\w* ш[её]лк"],
+    "FORGE-SPARK": [r"Forge(?:'s)? (?:shares?|stocks?)", r"(?:shares?|stocks?) (?:of|in) the Forge", r"акци\w* Кузни"],
+    "IDX-SPARK": [r"Vetla's basket", r"корзин\w* (?:Бабушки )?Ветлы", r"panier de Vetla"],
+}
 LATIN_RU_OK = {  # keys whose text is the same in every language on purpose; exempt from both the ru and the en rule
     "LANG_RU",  # the language picker names each language in itself: «Русский» stays Cyrillic in English too
     "LANG_EN",  # …and «English» stays Latin in Russian
@@ -120,6 +131,35 @@ def csv_problems(path, name=None):
     with open(path, encoding="utf-8", newline="") as f:
         rows = list(numbered_rows(f))
     return column_problems(name, rows) + key_problems(name, rows)
+
+
+def instrument_ids():
+    """LE-238: the instrument ids the game's scripts name (`[A-Z]+-SPARK` in scripts/**/*.gd), sorted."""
+    found = set()
+    for script in (GAME / "scripts").rglob("*.gd"):
+        found.update(INSTRUMENT_ID.findall(script.read_text(encoding="utf-8")))
+    return sorted(found)
+
+
+def goal_hint_problems(name, rows, ids, lore=None):
+    """LE-238: a goal tells the player what to do next and never becomes advice to buy or sell an instrument
+    (intent 04 item 6). One problem per `GOAL_*` row and language whose text contains one of `ids` or one of the lore
+    names (INSTRUMENT_LORE_NAMES by default). The first row is the `keys,<lang>,…` header."""
+    lore = INSTRUMENT_LORE_NAMES if lore is None else lore
+    rows = [(line, cells) for line, cells in rows if cells]
+    if not rows:
+        return []
+    langs = rows[0][1][1:]
+    names = [(ins, re.compile(p, re.IGNORECASE)) for ins, patterns in sorted(lore.items()) for p in patterns]
+    out = []
+    for line, cells in rows[1:]:
+        if not cells[0].strip().startswith("GOAL_"):
+            continue
+        for lang, text in zip(langs, cells[1:]):
+            hits = [i for i in ids if i in text] + [f"{m.group(0)!r} ({ins})" for ins, rx in names if (m := rx.search(text))]
+            if hits:
+                out.append(f"{name}:{line}: {cells[0]}: the {lang} goal names an instrument: {', '.join(hits)}")
+    return out
 
 
 def said(talk):
@@ -314,6 +354,8 @@ def main():
     for csv_name in ("strings.csv", "talk.csv", "amber.csv"):  # LE-228: the same slots in every language
         with open(GAME / "i18n" / csv_name, encoding="utf-8", newline="") as f:
             problems.extend(placeholder_problems(f"i18n/{csv_name}", numbered_rows(f)))
+    with open(GAME / "i18n" / "strings.csv", encoding="utf-8", newline="") as f:  # LE-238: goals are not trade advice
+        problems.extend(goal_hint_problems("i18n/strings.csv", numbered_rows(f), instrument_ids()))
     for rel in ignored(files + portraits):
         problems.append(f"{rel}: ignored by git (.gitignore) — it will not reach anybody else")
 
