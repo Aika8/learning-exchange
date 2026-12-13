@@ -331,3 +331,14 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 ## 2026-12-13
 - not taken (not a small checkable task): docs/backlog/tech-debt/2026-12-12-AUTO-20261212-15-1.md#1 «Commit the Godot .uid files that main is missing for game3d scripts and tests»: kind 'chore' is not bug, debt or proposal
 - not taken (not a small checkable task): issue#483#1 «Commit the Godot .uid sidecar for test_locale_edges.gd (LE-232)»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261213-1 ← docs/backlog/proposals/2026-12-13-analyst.md#1 «Game (2D): in English the order form reads the price and quantity the way the Ladder writes them»
+- accepted: AUTO-20261213-2 ← docs/backlog/proposals/2026-12-13-analyst.md#2 «Docs checks pass again: STATUS.md lists ADRs 0044 and 0045 as Proposed, and the teaching index names a real file»
+- accepted: AUTO-20261213-3 ← docs/backlog/proposals/2026-12-13-analyst.md#3 «Game3d: delete the ten translation keys no script uses, and keep the count at zero with a test»
+- accepted: AUTO-20261213-4 ← docs/backlog/proposals/2026-12-13-user.md#1 «API: a price or quantity with a fractional part is refused, not cut to a whole number»
+- accepted: AUTO-20261213-5 ← docs/backlog/proposals/2026-12-13-user.md#2 «Assistant: «why was I refused?» gets an answer about refusals, not my session summary»
+- accepted: AUTO-20261213-6 ← docs/backlog/proposals/2026-12-13-user.md#3 «Glossary: «Стоп-лимит» gets an entry — the game's Anchor is one, and nothing says what it is»
+- accepted: AUTO-20261213-7 ← docs/backlog/proposals/2026-12-13-user.md#4 «Game: the «lesson still waits» goal says where the lesson is taught»
+- accepted: AUTO-20261213-8 ← docs/backlog/proposals/2026-12-13-user.md#5 «Glossary in English: the spread says whose price is whose, the stop-loss does not say «prints»»
+- accepted: AUTO-20261213-9 ← docs/backlog/proposals/2026-12-13-user.md#6 «Short sellers' island: the woman in the red scarf names the recall»
+- accepted: AUTO-20261213-10 ← issue#492#1 «Commit the Godot .uid sidecars missing on main for eight game3d scripts»
+- not taken (not a small checkable task): issue#494#1 «check_data goal-hint check misses typographic and case variants of instrument names»: description empty or longer than ~1500 tokens
