@@ -20,16 +20,24 @@ static func format(minor: int, scale: int, locale: String) -> String:
 
 
 ## "100.5" or "100,50" with scale 2 → 10050. Returns -1 for anything that is not a positive amount.
-static func parse(text: String, scale: int) -> int:
-	var t := text.strip_edges().replace(" ", "").replace(",", ".")
-	var re := RegEx.create_from_string("^(\\d+)(?:\\.(\\d*))?$")
+## locale "en" reads what format(…, "en") writes: "," groups by three (strictly), "." is the decimal point, so
+## "12,345.67" → 1234567 and "1,5" → -1. Any other locale ("ru", "") keeps the old reading: spaces group,
+## "," or "." is the decimal point. See DECISIONS.md (LE-231).
+static func parse(text: String, scale: int, locale := "") -> int:
+	var t := text.strip_edges()
+	var pattern := "^(\\d+)(?:\\.(\\d*))?$"
+	if locale == "en":
+		pattern = "^(\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.(\\d*))?$"
+	else:
+		t = t.replace(" ", "").replace(",", ".")
+	var re := RegEx.create_from_string(pattern)
 	var m := re.search(t)
 	if m == null:
 		return -1
 	var frac := m.get_string(2)
 	if frac.length() > scale:
 		return -1
-	var all := m.get_string(1) + frac.rpad(scale, "0")
+	var all := m.get_string(1).replace(",", "") + frac.rpad(scale, "0")
 	if all.length() > 18:
 		return -1
 	var minor := all.to_int()
