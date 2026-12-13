@@ -1654,3 +1654,10 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   button still answers Enter as before. Tests: `test_lesson_card_enter.gd`.
 - The playtest checks it without depending on the market: after the cards close, the order ticket still shows the
   first order's answer, and the exchange's `/orders` has exactly one new order whose fills equal the SILK gained.
+
+## Engine — test findings
+- LE-114: `Exchange.deposit` refuses with `INVALID_AMOUNT` a deposit that would push the asset's total over all
+  accounts (the bank included) past `Long.MAX_VALUE`; reaching exactly `Long.MAX_VALUE` is allowed. Before, a second
+  deposit wrapped the balance negative and the next `Ledger.totalOf` threw. The check lives in `Exchange`, not
+  `Ledger`: the ledger keeps throwing on overflow because there it means a programming error, while at the command
+  boundary it is bad input. Since every balance is part of the total, no later sum of that asset can overflow.
