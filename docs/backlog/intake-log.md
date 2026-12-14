@@ -349,3 +349,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261214-2 ← issue#505#1 «Dividend tax overflows for large per-holder amounts»
 - not taken (not a small checkable task): issue#508#1 «Exchange.fingerprint() omits idempotency keys, account names and trade history»: description empty or longer than ~1500 tokens
 - not taken (not a small checkable task): issue#513#1 «Determinism property: queries must not change what later queries return»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261214-3 ← docs/backlog/proposals/2026-12-14-analyst.md#1 «Engine: interest on a large or long savings deposit never throws, and the other deposits still accrue»
+- accepted: AUTO-20261214-4 ← docs/backlog/proposals/2026-12-14-analyst.md#2 «Engine: no command throws on edge numbers or missing names, checked by a seeded fuzz test»
+- accepted: AUTO-20261214-5 ← docs/backlog/proposals/2026-12-14-analyst.md#3 «DECISIONS.md: a new engine Event needs Aika, because FlowGenTest asks the frozen FlowGen to emit every Event»
