@@ -42,6 +42,7 @@ func _ready() -> void:
 	_draft.instrument = INSTRUMENT
 	_draft.price_scale = int(_ins["priceScale"])
 	_draft.qty_scale = int(_ins["qtyScale"])
+	_draft.locale = Locale.current()
 	var bg := ColorRect.new()
 	bg.color = UI.BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -68,7 +69,7 @@ func _ready() -> void:
 	MarketStream.connection_changed.connect(func(_l: bool) -> void: _refresh_texts())
 	ExchangeApi.account_updated.connect(func(d: Dictionary) -> void: _details = d; _refresh_texts())
 	ExchangeApi.orders_updated.connect(func(o: Array) -> void: _orders = o; _refresh_texts())
-	Locale.locale_changed.connect(func(_c: String) -> void: _refresh_texts(); _render_book())
+	Locale.locale_changed.connect(func(c: String) -> void: _draft.locale = c; _refresh_texts(); _render_book())
 	var channels: Array[String] = ["market.%s.book" % INSTRUMENT, "market.%s.trades" % INSTRUMENT]
 	if not ExchangeApi.account.is_empty():
 		channels.append("account." + str(ExchangeApi.account["accountId"]))
