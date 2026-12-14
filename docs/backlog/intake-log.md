@@ -352,3 +352,10 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261214-3 ← docs/backlog/proposals/2026-12-14-analyst.md#1 «Engine: interest on a large or long savings deposit never throws, and the other deposits still accrue»
 - accepted: AUTO-20261214-4 ← docs/backlog/proposals/2026-12-14-analyst.md#2 «Engine: no command throws on edge numbers or missing names, checked by a seeded fuzz test»
 - accepted: AUTO-20261214-5 ← docs/backlog/proposals/2026-12-14-analyst.md#3 «DECISIONS.md: a new engine Event needs Aika, because FlowGenTest asks the frozen FlowGen to emit every Event»
+- accepted: AUTO-20261214-6 ← docs/backlog/proposals/2026-12-14-user.md#1 «Mobile calendar: a planned coupon is shown as «по условиям», not as «факт»»
+- accepted: AUTO-20261214-7 ← docs/backlog/proposals/2026-12-14-user.md#2 «Mobile calendar: «волатильность 100%» says it is 100% of normal»
+- accepted: AUTO-20261214-8 ← docs/backlog/proposals/2026-12-14-user.md#3 «Mobile «Спросить»: a text answer does not add «модель не предложила экран»»
+- accepted: AUTO-20261214-9 ← docs/backlog/proposals/2026-12-14-user.md#4 «Mobile «Разбор сессии»: the empty screen says how it fills up, and where the trade journal is»
+- accepted: AUTO-20261214-10 ← docs/backlog/proposals/2026-12-14-user.md#5 «Game: Mara's plan goals say «запиши в план», so they are not mistaken for setting the Anchor in the hall»
+- accepted: AUTO-20261214-11 ← docs/backlog/tech-debt/2026-12-14-LE-110-1.md#1 «Commit the Godot .uid files that make test generates»
+- not taken (not a small checkable task): issue#527#1 «Fund fee: NAV × TER × days wraps silently for a large fund or a long gap»: description empty or longer than ~1500 tokens
