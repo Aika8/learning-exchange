@@ -1478,6 +1478,7 @@ Build and CI
   (GOAL_HEAR_OLVA, GOAL_READ_REPORT…) and Silk Reach / the silk market as a place to learn about liquidity; neither tells
   the player to buy or sell, and banning the bare words would fail data the task cannot change. Решено без Айки —
   отменяется так: add `r"Кузн"`, `r"Forge"`, `r"ш[её]лк"`, `r"silk"` to `INSTRUMENT_LORE_NAMES` and reword those goals.
+- LE-100: what a "step" of `FlowGen` counts — chosen: setup commands are steps too (indices from 0, setup first; `FlowGen.SETUP_STEPS` of them), the hook sees them, and `commands()` includes rejected commands (they are input). Person accounts are `p-aru`, `p-bek`, `p-dana`, `p-erzhan`; issuers `issuer-silk|forge|hbnd|gbnd` as in M2b/M2c tests. Not taken: indexing only the random steps (later tasks would need two numberings). «решено без Айки — отменяется так: a new generator version in a new class; FlowGen itself is frozen after merge».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
