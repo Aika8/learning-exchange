@@ -846,6 +846,26 @@ public final class Exchange {
     }
 
     /**
+     * {@code floor(a × b / c)}, exact even when {@code a × b} does not fit in a {@code long}: throws
+     * {@link ArithmeticException} only if the result itself does not fit (or {@code c} is zero). Interest and tax on big
+     * balances need it: the product of an amount and basis points overflows long before the result does.
+     */
+    static long mulDiv(long a, long b, long c) {
+        long hi = Math.multiplyHigh(a, b);
+        long lo = a * b;
+        if ((hi == 0 && lo >= 0) || (hi == -1 && lo < 0)) {
+            return Math.floorDiv(lo, c);
+        }
+        java.math.BigInteger[] qr = java.math.BigInteger.valueOf(a).multiply(java.math.BigInteger.valueOf(b))
+                .divideAndRemainder(java.math.BigInteger.valueOf(c));
+        java.math.BigInteger q = qr[0];
+        if (qr[1].signum() != 0 && qr[1].signum() != Long.signum(c)) {
+            q = q.subtract(java.math.BigInteger.ONE);
+        }
+        return q.longValueExact();
+    }
+
+    /**
      * Compound interest, daily: each whole bank day adds {@code balance × rate / 365}, rounded down, to the balance,
      * so the next day earns interest on interest. Paid by the bank account: money moves, it is not created.
      * A deposit whose interest rounds to zero keeps its last accrual time, so batching days never changes the sum.
@@ -863,7 +883,7 @@ public final class Exchange {
             long balance = ledger.available(d.sub, d.asset);
             long total = 0;
             for (long day = 0; day < days; day++) {
-                long interest = Math.multiplyExact(balance, d.rateBps) / (10_000L * 365);
+                long interest = mulDiv(balance, d.rateBps, 10_000L * 365);
                 balance += interest;
                 total += interest;
             }
@@ -1077,7 +1097,7 @@ public final class Exchange {
         events.add(new Event.DividendPaymentStarted(ts, c.instrument(), d.issuer(), d.perShare(), units, gross, c.taxBps()));
         for (var h : d.holders().entrySet()) {
             long amount = h.getValue() * d.perShare();
-            long tax = amount * c.taxBps() / 10_000;
+            long tax = mulDiv(amount, c.taxBps(), 10_000);
             if (amount - tax > 0) {
                 ledger.transferAvailable(d.issuer(), h.getKey(), quote, amount - tax);
             }

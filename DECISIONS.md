@@ -1478,6 +1478,13 @@ Build and CI
   (GOAL_HEAR_OLVA, GOAL_READ_REPORT…) and Silk Reach / the silk market as a place to learn about liquidity; neither tells
   the player to buy or sell, and banning the bare words would fail data the task cannot change. Решено без Айки —
   отменяется так: add `r"Кузн"`, `r"Forge"`, `r"ш[её]лк"`, `r"silk"` to `INSTRUMENT_LORE_NAMES` and reword those goals.
+- LE-116: how `amount × bps / divisor` is computed for savings interest and dividend tax — chosen: one package-private
+  helper `Exchange.mulDiv(a, b, c)` = floor(a × b / c), a `long` fast path when `Math.multiplyHigh` says the product
+  fits, `BigInteger` otherwise, throwing only when the result does not fit. For non-negative inputs it gives exactly
+  what the old code gave (`multiplyExact(…)/…` and `amount * taxBps / 10_000`), so old results do not change. Not
+  taken: a separate `engine.MoneyMath` class (outside the task's paths) or `BigInteger` every time (slower for the
+  common case, same answers). Решено без Айки — отменяется так: move the helper into its own class when a third caller
+  appears; the semantics stay.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
