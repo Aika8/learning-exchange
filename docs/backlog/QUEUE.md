@@ -9527,3 +9527,15 @@ Run the Godot import in a clean clone of main and commit the `.uid` files it cre
 Why: `backend/engine/src/test/java/engine/model/exchange/FlowGen.java:177-180`: every `Step` keeps two full `Exchange.fingerprint()` strings, and a fingerprint grows with the state (about 38 KB at 400 steps, 158 KB at 2000). Total memory is therefore quadratic: 9 M chars at 400 steps, 168 M at 2000 and about 1.3 G at 4000. So `FlowGen.run(seed, 4000)` (fingerprints on by default) fails with `Java heap space` at the 512 MB test heap. `FlowGen` cannot be edited after LE-100, so later model tests (LE-101…) must know the limit. Found by LE-100, reviewer, 2026-12-14
 
 `FlowGen` stays untouched. Write down in DECISIONS.md that runs longer than about 1500 steps should pass `fingerprints=false` and compare fingerprints inside a `Hook` (`after(ex, s)` gets the live exchange) instead of keeping them. Add a small test that runs one seed for 4000 steps that way and finishes within the default heap.
+
+### AUTO-20261214-2 — Dividend tax overflows for large per-holder amounts
+- status: todo
+- size: S
+- paths: `backend/engine/src/main/java/engine/Exchange.java`, `backend/engine/src/test/java/engine/OverflowRefusalTest.java`
+- verify: `./gradlew :backend:engine:test --tests 'engine.OverflowRefusalTest'`
+- expect: green; a dividend whose per-holder amount × taxBps overflows `long` either pays the exact tax or is refused with a named code before any event or state change. It never pays a wrong tax and never throws
+- source: issue#505#1
+- added: 2026-12-14
+- priority: bug
+
+why: `Exchange.payDividend` computes `long tax = amount * c.taxBps() / 10_000;` (line ~1085) with plain multiplication. `amount` fits (the gross was checked with `multiplyExact`), but `amount × taxBps` overflows once `amount` is above about `Long.MAX_VALUE / 10_000` (≈ 9.2·10^14 minor units). The tax then wraps and the holder and tax account get wrong amounts, with no error. Found in the deep review of LE-115 (#495).
