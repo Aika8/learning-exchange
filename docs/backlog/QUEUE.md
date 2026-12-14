@@ -9620,3 +9620,93 @@ Options: (a) a task that needs a new Event is skipped at once with `report-stop 
 "needs a FlowGen change (Aika)"; (b) write a `FlowGen2`, which does not help because `FlowGenTest` still checks
 `FlowGen`; (c) Aika allows one edit of `FlowGen.java` per new Event. Chosen (a) until Aika is back, because it wastes
 no fix rounds. Undo: delete this bullet.» Change nothing else.
+
+### AUTO-20261214-6 — Mobile calendar: a planned coupon is shown as «по условиям», not as «факт»
+- status: todo
+- size: S
+- paths: `clients/mobile/src/calendar.ts`, `clients/mobile/src/app/calendar.tsx`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/calendar-known-in-advance.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test: `compareParts({ done: false, actual: 3250 })` is `[{ key: 'calendar.knownInAdvance', v: 3250 }]`; `compareParts({ done: true, actual: 3250 })` is `[{ key: 'calendar.actual', v: 3250 }]`; an entry without `done` (as in the existing `calendar.test.mjs`) behaves exactly as today; ru `calendar.knownInAdvance` is «по условиям: {{v}}», en "set in advance: {{v}}"
+- source: docs/backlog/proposals/2026-12-14-user.md#1
+- added: 2026-12-14
+
+Why: on the mobile «Экономический календарь» (`clients/mobile/src/app/calendar.tsx:59-70`) the event «Купон · Государственные облигации HBND, рейтинг AAA — 14 дек., 18:53» says «запланировано» in blue and under it «факт 32,50 SPARK». «Факт» (`calendar.actual`) means "what came out", so as a newcomer I read it as "the coupon was already paid" — but the status says it has not happened. `GET /economy/calendar` sends `"done":false,"actual":3250` for coupons, because the amount is fixed by the bond's terms. The web client has the same task queued (AUTO-20261208-16); this is the mobile half, with the same decision so both clients say the same words.
+
+Read `clients/mobile/src/calendar.ts` and `clients/mobile/test/calendar.test.mjs` first. Add `done?: boolean` to the
+`Pick` of `compareParts`; when `e.done === false && e.actual != null && e.consensus == null`, push
+`{ key: 'calendar.knownInAdvance', v: e.actual }` instead of the `calendar.actual` part (widen the `ComparePart` key
+type). `done` undefined keeps today's behaviour, so the existing test stays green untouched. In `calendar.tsx` pass the
+whole entry (it already does: `compareParts(e)`). Add the key to both json files next to `calendar.actual`. New
+`node:test` file as in `expect`. Do not change the server or `api/openapi.yaml`; do not edit existing tests.
+
+### AUTO-20261214-7 — Mobile calendar: «волатильность 100%» says it is 100% of normal
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/calendar-volatility-words.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test reads both json files: ru `calendar.volatility` contains «{{pct}}%» and «от обычн», en contains "{{pct}}%" and "of normal"; no other key changes
+- source: docs/backlog/proposals/2026-12-14-user.md#2
+- added: 2026-12-14
+
+Why: the central-bank card on the calendar shows «Режим рынка — Спокойный · волатильность 100%» (`clients/mobile/src/app/calendar.tsx:47-48`, `calendar.volatility` «волатильность {{pct}}%»). A calm market with "100% volatility" sounds like a contradiction: I read 100% as "the price can double or vanish". The contract says what the number is: `volatilityPct` — «100 = normal; a storm is 200–400» (`api/openapi.yaml:1228`). So 100% is "as usual", 300% is "three times the usual swings", and the screen never says so; the glossary entry «Волатильность» («Насколько сильно колеблется цена; в шторм — в разы сильнее») does not mention a percent either.
+
+Change only `calendar.volatility`: ru «колебания цен {{pct}}% от обычных», en "price swings at {{pct}}% of normal"
+(the line then reads «Спокойный · колебания цен 100% от обычных»). The placeholder stays `{{pct}}` (the existing
+`i18n-placeholders.test.mjs` checks ru and en agree). New `node:test` file as in `expect`. Log the copy in
+`DECISIONS.md` as "copy draft, Aika reviews". Do not touch the web client (it shows the number only in a storm).
+
+### AUTO-20261214-8 — Mobile «Спросить»: a text answer does not add «модель не предложила экран»
+- status: todo
+- size: S
+- paths: `clients/mobile/src/genui.ts`, `clients/mobile/src/app/ask.tsx`, `clients/mobile/test/genui-text-answer.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test: `fallbackKey('NO_PLAN', 'TEXT')` is `null`; `fallbackKey('NO_PLAN', 'RULES')` is `'ask.fallback.NO_PLAN'`; `fallbackKey('ADVICE_QUESTION', 'TEXT')` is `'ask.fallback.ADVICE_QUESTION'`; `fallbackKey('MODEL_ERROR')` (one argument, as in the existing `genui.test.mjs`) is unchanged
+- source: docs/backlog/proposals/2026-12-14-user.md#3
+- added: 2026-12-14
+
+Why: on «Спросить» I asked «Что такое облигация?» and got a good one-line answer; under it the caption said «Ответ текстом · модель не предложила экран» (`clients/mobile/src/app/ask.tsx:60-63`, `ask.fallback.NO_PLAN`). As a newcomer «модель не предложила экран» reads like an error — something failed, maybe the answer is wrong — when a definition is simply a text answer. The other reasons are worth showing: «на просьбу о совете отвечаем только разбором ваших цифр» told me exactly why «Что купить новичку?» got my numbers instead.
+
+In `genui.ts` give `fallbackKey` a second optional parameter `origin?: string | null`: when `reason === 'NO_PLAN'`
+and `origin === 'TEXT'` return `null`; otherwise as now. In `ask.tsx` call `fallbackKey(s.fallbackReason, s.origin)`.
+Keep the `ask.fallback.NO_PLAN` key (a RULES screen still shows it). New `node:test` file as in `expect`; do not edit
+`genui.test.mjs`.
+
+### AUTO-20261214-9 — Mobile «Разбор сессии»: the empty screen says how it fills up, and where the trade journal is
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/review-empty-howto.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test reads both json files: ru `review.empty` contains «Купить или продать» and «дневник сделки», en contains "Buy or sell" and "trade journal"; ru `review.intro` contains «в форме заявки», en contains "order form"; the strings «Купить или продать» / "Buy or sell" equal `home.trade` in each language
+- source: docs/backlog/proposals/2026-12-14-user.md#4
+- added: 2026-12-14
+
+Why: as a new account «Разбор сессии» shows «Заявок 0 · С записью в дневнике 0 · В плюс 0 · Средний R —» and, twice, «Заявок за период нет» (`review.empty`, used for «По настроению» and «По состоянию рынка», `clients/mobile/src/app/review.tsx:56,60`). The intro says «Мои заявки по записям в дневнике сделок» (`review.intro`), but I have never seen a «дневник сделок»: it is the optional block «Дневник сделки (необязательно)» inside the order ticket (`journal.title`, `clients/mobile/src/components/OrderTicket.tsx`), two screens away. Nothing on this screen tells me what to do to see anything here.
+
+Change only two keys. `review.empty` ru «Заявок за период нет. Поставьте заявку («Купить или продать» на главной) и
+заполните под ней дневник сделки — тогда здесь появится разбор.», en "No orders in this period. Place an order
+(«Buy or sell» on the home screen) and fill in the trade journal under it — the review appears here then.".
+`review.intro` ru «Мои заявки по записям в дневнике сделки — его заполняют в форме заявки. Это описание того, что
+было, а не совет.», en "My orders grouped by the notes in the trade journal — you fill it in on the order form. It
+describes what happened; it is not advice.". New `node:test` file as in `expect`. Log the copy in `DECISIONS.md` as
+"copy draft, Aika reviews".
+
+### AUTO-20261214-10 — Game: Mara's plan goals say «запиши в план», so they are not mistaken for setting the Anchor in the hall
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tests/unit/test_plan_goal_words.gd`
+- verify: `make test-game3d`
+- expect: green; the new test reads the catalogue: ru `GOAL_PLACE_ANCHOR` and `GOAL_ANCHOR_BELOW_ENTRY` contain «план» and do not start with «Поставь»; en contain "plan" and do not start with "Set"; ru `MARA_TOO_MUCH_RISK` contains «ближе к цене входа», en "closer to the entry"; `GOAL_SET_ANCHOR` is unchanged
+- source: docs/backlog/proposals/2026-12-14-user.md#5
+- added: 2026-12-14
+
+Why: walking the first day, two goals use the same verb for two different acts. When Mara refuses a plan without a stop, the goal is `GOAL_PLACE_ANCHOR` «Поставь Якорь (стоп-лосс) в плане у Мары.»; after the plan, the goal is `GOAL_SET_ANCHOR` «Поставь Якорь (стоп-лосс) на свой груз в зале Биржи.» (`game3d/i18n/strings.csv:406` and the `GOAL_SET_ANCHOR` row). As a newcomer I think I already «поставила Якорь» at Mara's table, so the second goal looks like a repeat or a bug. In the plan the Anchor is only a number written down (`voyage_plan.gd`); the real stop is placed in the hall (`Game.drop_anchor`). And `MARA_TOO_MUCH_RISK` «Риск больше 1% капитала — уменьши объём или придвинь стоп.» does not say which way to move it.
+
+Change only three rows. `GOAL_PLACE_ANCHOR` ru «Запиши в план у Мары уровень Якоря (стоп-лосса) — сам Якорь бросают
+потом, в зале Биржи.», en "Write the Anchor level (stop-loss) into the plan at Mara's table — the Anchor itself is
+dropped later, in the Exchange hall.". `GOAL_ANCHOR_BELOW_ENTRY` ru «Запиши в план уровень Якоря (стоп-лосса) ниже
+цены входа.», en "In the plan, write the Anchor level (stop-loss) below the entry price.". `MARA_TOO_MUCH_RISK` ru
+«Риск больше 1% капитала — уменьши объём или придвинь Якорь (стоп) ближе к цене входа.», en "Risk is over 1% of
+capital — cut the size or move the Anchor (stop) closer to the entry.". No `%s` anywhere (the existing
+`test_plan_goal_texts.gd` forbids it). Do not touch `GOAL_SET_ANCHOR`, `FLOW_NEED_ANCHOR` or `MARA_APPROVED` (queued
+tasks rewrite them). New GUT test in the style of `test_plan_goal_texts.gd`. Log the copy in `DECISIONS.md` as "copy
+draft, Aika reviews".
