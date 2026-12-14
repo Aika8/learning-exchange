@@ -346,3 +346,5 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 
 ## 2026-12-14
 - accepted: AUTO-20261214-1 ← issue#498#1 «Document (or pin) the step limit of FlowGen with fingerprints on»
+- accepted: AUTO-20261214-2 ← issue#505#1 «Dividend tax overflows for large per-holder amounts»
+- not taken (not a small checkable task): issue#508#1 «Exchange.fingerprint() omits idempotency keys, account names and trade history»: description empty or longer than ~1500 tokens
