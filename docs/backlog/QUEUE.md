@@ -9501,3 +9501,29 @@ Set exactly: ru «Недёшево. И если заимодавец потре�
 цене.» en «Not cheap. And if the lender calls the goods back — a recall — you must buy at whatever the price is.»
 Change only these two cells; keep `fr` if the file has it. Do not touch `talks.json` or any scene. New GutTest file
 only, in the style of the existing `test_*_words.gd` tests if one exists (`ls game3d/tests/unit | grep words`).
+
+### AUTO-20261213-10 — Commit the Godot .uid sidecars missing on main for eight game3d scripts
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/goal_line.gd.uid`, `game3d/scripts/core/lesson_goals.gd.uid`, `game3d/tests/unit/test_captain_glossary_edges.gd.uid`, `game3d/tests/unit/test_first_week.gd.uid`, `game3d/tests/unit/test_goal_line.gd.uid`, `game3d/tests/unit/test_lesson_goals.gd.uid`, `game3d/tests/unit/test_monkey_mind_edges.gd.uid`, `game3d/tests/unit/test_report_season_edges.gd.uid`
+- verify: `cd game3d && godot --headless --path . --import >/dev/null 2>&1; git status --short -- .`
+- expect: no untracked `.uid` files after the import
+- source: issue#492#1
+- added: 2026-12-13
+
+Why: `game3d/scripts/core/goal_line.gd` (and the seven others above) have no `.uid` on main. Every import creates new random UIDs as untracked files, so clones disagree on UIDs and agent worktrees come up dirty. Found by LE-237, reviewer, 2026-12-13
+
+Run the Godot import in a clean clone of main and commit the `.uid` files it creates for these scripts, nothing else. Same kind as #437 and #483.
+
+### AUTO-20261214-1 — Document (or pin) the step limit of FlowGen with fingerprints on
+- status: todo
+- size: S
+- paths: `backend/engine/src/test/java/engine/model/exchange/FlowGenLimitsTest.java`, `DECISIONS.md`
+- verify: `./gradlew :backend:engine:test --tests 'engine.model.exchange.FlowGenLimitsTest'`
+- expect: green; the test shows that a long run with `fingerprints=false` plus a fingerprinting `Hook` finishes within the default test heap, and DECISIONS.md states the limit
+- source: issue#498#1
+- added: 2026-12-14
+
+Why: `backend/engine/src/test/java/engine/model/exchange/FlowGen.java:177-180`: every `Step` keeps two full `Exchange.fingerprint()` strings, and a fingerprint grows with the state (about 38 KB at 400 steps, 158 KB at 2000). Total memory is therefore quadratic: 9 M chars at 400 steps, 168 M at 2000 and about 1.3 G at 4000. So `FlowGen.run(seed, 4000)` (fingerprints on by default) fails with `Java heap space` at the 512 MB test heap. `FlowGen` cannot be edited after LE-100, so later model tests (LE-101…) must know the limit. Found by LE-100, reviewer, 2026-12-14
+
+`FlowGen` stays untouched. Write down in DECISIONS.md that runs longer than about 1500 steps should pass `fingerprints=false` and compare fingerprints inside a `Hook` (`after(ex, s)` gets the live exchange) instead of keeping them. Add a small test that runs one seed for 4000 steps that way and finishes within the default heap.
