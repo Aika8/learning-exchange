@@ -343,3 +343,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261213-10 ← issue#492#1 «Commit the Godot .uid sidecars missing on main for eight game3d scripts»
 - not taken (not a small checkable task): issue#494#1 «check_data goal-hint check misses typographic and case variants of instrument names»: description empty or longer than ~1500 tokens
 - not taken (not a small checkable task): issue#496#1 «Game (2D): switching language keeps a price the new locale cannot read»: description empty or longer than ~1500 tokens
+
+## 2026-12-14
+- accepted: AUTO-20261214-1 ← issue#498#1 «Document (or pin) the step limit of FlowGen with fingerprints on»
