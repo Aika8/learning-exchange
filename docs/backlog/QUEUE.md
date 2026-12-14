@@ -9539,3 +9539,84 @@ Why: `backend/engine/src/test/java/engine/model/exchange/FlowGen.java:177-180`: 
 - priority: bug
 
 why: `Exchange.payDividend` computes `long tax = amount * c.taxBps() / 10_000;` (line ~1085) with plain multiplication. `amount` fits (the gross was checked with `multiplyExact`), but `amount × taxBps` overflows once `amount` is above about `Long.MAX_VALUE / 10_000` (≈ 9.2·10^14 minor units). The tax then wraps and the holder and tax account get wrong amounts, with no error. Found in the deep review of LE-115 (#495).
+
+### AUTO-20261214-3 — Engine: interest on a large or long savings deposit never throws, and the other deposits still accrue
+- status: todo
+- size: S
+- paths: `backend/engine/src/main/java/engine/Exchange.java`, `backend/engine/src/test/java/engine/SavingsOverflowTest.java`, `DECISIONS.md`
+- verify: `./gradlew :backend:engine:test --tests 'engine.SavingsOverflowTest' --tests 'engine.SavingsTest' --tests 'engine.M2aPropertiesTest'`
+- expect: green. The new test fails before the fix with `ArithmeticException` from `accrueInterest`. After the fix: a 10^15 SPARK deposit at 10 000 bps with `dayMillis` 1 accrues exactly `2_739_726_027_397` after one day. A deposit whose compounding passes `Long.MAX_VALUE` (1 000 000 at 10 000 bps over 36 500 days goes past it at day 10 911) gets no `InterestAccrued` and keeps its balance. A small deposit in the same `AccrueInterest` still accrues. Nothing throws, and `SavingsTest` is unchanged and green.
+- source: docs/backlog/proposals/2026-12-14-analyst.md#1
+- added: 2026-12-14
+- priority: bug
+
+Why: `Exchange.accrueInterest` (`backend/engine/src/main/java/engine/Exchange.java:870`) computes `Math.multiplyExact(balance, d.rateBps)` inside the day loop, before the check that the bank can pay at `:874`. `openSavings` (`:817`) accepts any amount up to the owner's balance and any rate up to 10 000 bps. So one large deposit, or one that compounds for many days, makes every later `AccrueInterest` throw. A deposit the bank cannot pay keeps its `lastAccrualTs` and only gets more days, which leads to the same throw. The throw stops interest for every other deposit too. In the app, `ExchangeService.accrueInterest()` (`backend/application/src/main/java/application/ExchangeService.java:487-492`) runs `chargeFundFees(ex)` after it, so fund fees stop as well. LE-115 (merged today, `OverflowRefusalTest`) set the rule «every arithmetic edge a command can reach with huge numbers is a refusal … never an exception», but did not cover `AccrueInterest`.
+
+Read `accrueInterest`, `openSavings` and `SavingsTest` first.
+
+1. In the day loop, compute the day's interest without overflow and with the same result: with `D = 10_000L * 365`,
+   `interest = (balance / D) * rateBps + (balance % D) * rateBps / D`. This equals `floor(balance × rate / D)` exactly
+   whenever the old product fitted, so every existing journal replays the same. Then use
+   `balance = Math.addExact(balance, interest)` and `total = Math.addExact(total, interest)`. Catch
+   `ArithmeticException` per deposit: skip that deposit for this accrual (no event, `lastAccrualTs` kept), the same way
+   the bank-short case already skips. Then go on to the next deposit.
+2. New `SavingsOverflowTest` (do not change existing tests). Setup: bank 10^17 SPARK, accounts `big`, `long`, `small`.
+   Case A: `big` deposits 10^15 and opens savings of 10^15 at 10 000 bps with `dayMillis` 1. `AccrueInterest` at +1
+   is accepted, with one `InterestAccrued` of `2_739_726_027_397`. Case B: `long` opens 1 000 000 at 10 000 bps and
+   `small` opens 1 000 000 at 1 400 bps, both with `dayMillis` 1. `AccrueInterest` 36 500 ms later is accepted, has an
+   event for `small` only, and the savings view of `long` still shows 1 000 000. Also check that `Exchange.replay` of
+   the journal gives the same `fingerprint()`.
+3. `DECISIONS.md`, under `## Backlog run (December 2026)`: «решено без Айки: what interest does a deposit get when
+   its compounding no longer fits a long? Options: (a) skip that deposit, the way a bank-short deposit is skipped;
+   (b) cap the balance at `Long.MAX_VALUE`; (c) refuse large deposits at `OpenSavings`, which cannot stop compounding
+   over many days. Chosen (a): smallest change, no new code path, and the bank could never pay such a sum anyway.
+   Undo: restore the `multiplyExact` line and remove the catch.»
+
+### AUTO-20261214-4 — Engine: no command throws on edge numbers or missing names, checked by a seeded fuzz test
+- status: todo
+- size: S
+- paths: `backend/engine/src/test/java/engine/EdgeInputsNeverThrowTest.java`, `docs/backlog/tech-debt/*-edge-inputs-1.md`
+- verify: `./gradlew :backend:engine:test --tests 'engine.EdgeInputsNeverThrowTest'`
+- expect: green over seeds 1..50 × 200 commands. No `execute` call throws. Every rejected outcome has no events and leaves `fingerprint()` unchanged. Every case left out is named in a comment that points at a tech-debt note.
+- source: docs/backlog/proposals/2026-12-14-analyst.md#2
+- added: 2026-12-14
+
+Why: LE-114 and LE-115 (merged today) each found and fixed one overflow by hand: deposits, and dividend ex-date. The deep review of LE-115 found a third one (AUTO-20261214-2, the dividend tax). The first proposal above is a fourth (`AccrueInterest`, `Exchange.java:870`). Each was found one at a time. No test sends every `Command` record edge values. `FlowGen` (`backend/engine/src/test/java/engine/model/exchange/FlowGen.java`) draws only from narrow, valid bands, so it cannot find these. CLAUDE.md: what a test can check is checked there.
+
+Run this after the `AccrueInterest` fix above is merged. If `AccrueInterest` still throws on `main`, stop with
+`report-stop` and give that reason.
+
+Read `engine/Command.java` (every record), `OverflowRefusalTest` and `DepositOverflowTest` first. Then write the new
+plain JUnit test `EdgeInputsNeverThrowTest`, with `java.util.Random(seed)` only:
+
+- Setup like `OverflowRefusalTest`: the bank is funded, and three people and one issuer each have cash and base
+  assets. There is one resting order each way, one savings deposit and one margin position.
+- Each step picks one `Command` record type uniformly and fills every field from a pool. For `long` and `int`
+  fields: −1, 0, 1, `Long.MAX_VALUE`, `Long.MAX_VALUE / 2`, `Long.MIN_VALUE`, and one ordinary value (cast for
+  `int`). For strings: `null`, `""`, a known id, an unknown id, and `Ledger.BANK_ACCOUNT`. For enums: any constant
+  or `null`. For ids: known ones from earlier outcomes, and unknown ones. Time only goes forward, by 0, 1 or a big
+  jump.
+- Each step: `execute` does not throw. A rejected outcome has `events().isEmpty()` and the same fingerprint as
+  before. On a failure, the message prints the seed, the step and the command.
+
+If a case throws, that is a finding. Do not change `Exchange.java` in this task. Leave out that exact command shape,
+with a comment that names the note, and write it as one tech-debt note (format: `docs/backlog/TECH-DEBT.md`). The
+intake then turns it into a fix task. If nothing throws, do not add the note file.
+
+### AUTO-20261214-5 — DECISIONS.md: a new engine Event needs Aika, because FlowGenTest asks the frozen FlowGen to emit every Event
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `grep -n "FlowGenTest" DECISIONS.md && grep -n "решено без Айки" DECISIONS.md | grep -c "FlowGen"`
+- expect: the first grep finds the new bullet; the count is at least 1
+- source: docs/backlog/proposals/2026-12-14-analyst.md#3
+- added: 2026-12-14
+
+Why: `FlowGenTest.thirtySeedsCoverEveryEventTypeButClockChangedQuickly` (`backend/engine/src/test/java/engine/model/exchange/FlowGenTest.java:69-85`) asserts that seeds 1..30 produce every record in `Event.class.getPermittedSubclasses()` except `ClockChanged`. Both `FlowGen.java` and `FlowGenTest.java` sit under `**/src/test/**`, which `APPEND_ONLY` in `scripts/backlog/backlog.py:104-105` makes impossible to change, and the LE-100 bullet in `DECISIONS.md` says «FlowGen itself is frozen after merge». Each rule is fine alone. Together they mean that any task adding an `engine.Event` record turns `make test` red, and no agent can make it green again. A «new generator version in a new class» (the LE-100 undo) does not help, because the old test still checks the old class. Intent 02, invariant 1 names withdrawals, and the engine has no withdrawal event yet. Such a task would burn its two fix rounds and then be parked.
+
+Add one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`: «решено без Айки: how does an agent add a
+new `engine.Event` record while `FlowGen` is frozen and `FlowGenTest` demands that every Event is generated?
+Options: (a) a task that needs a new Event is skipped at once with `report-stop --kind refused` and the reason
+"needs a FlowGen change (Aika)"; (b) write a `FlowGen2`, which does not help because `FlowGenTest` still checks
+`FlowGen`; (c) Aika allows one edit of `FlowGen.java` per new Event. Chosen (a) until Aika is back, because it wastes
+no fix rounds. Undo: delete this bullet.» Change nothing else.
