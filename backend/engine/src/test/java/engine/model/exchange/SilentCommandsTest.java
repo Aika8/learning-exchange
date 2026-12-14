@@ -4,6 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import engine.Command;
+import engine.Exchange;
+import engine.Instrument;
+import engine.Ledger;
+import engine.Outcome;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -23,6 +27,7 @@ class SilentCommandsTest {
     static final String RETRY = "repeated idempotency key";
     static final String SAME_STATUS = "SetTradingStatus to the current status";
     static final String NOTHING_DUE = "AccrueInterest with nothing due";
+    static final String ROUNDS_TO_ZERO = "AccrueInterest whose interest rounds to zero";
 
     @Test
     void anAcceptedCommandWithoutEventsChangesNothing() {
@@ -47,10 +52,36 @@ class SilentCommandsTest {
                 }
             }
         }
-        for (String kind : new String[] {RETRY, SAME_STATUS, NOTHING_DUE}) {
+        roundsToZero(kinds);
+        for (String kind : new String[] {RETRY, SAME_STATUS, NOTHING_DUE, ROUNDS_TO_ZERO}) {
             assertTrue(kinds.getOrDefault(kind, 0) > 0,
                     "no silent command of kind '" + kind + "' over seeds 1.." + SEEDS + "; seen " + kinds
                             + ", by class " + silentByClass);
+        }
+    }
+
+    /**
+     * FlowGen never sends a silent AccrueInterest while a deposit has whole days due, so this case is built by hand:
+     * a tiny deposit at a low rate whose daily interest rounds to zero. The deposit keeps its last accrual time on
+     * purpose (DECISIONS.md, M2a Deposits), and nothing else may change either.
+     */
+    private static void roundsToZero(Map<String, Integer> kinds) {
+        long day = FlowGen.DAY;
+        Exchange ex = new Exchange(Instrument.ALL);
+        long ts = 0;
+        for (Command c : new Command[] {
+                new Command.Deposit(Ledger.BANK_ACCOUNT, "SPARK", 10_000_000L),
+                new Command.OpenAccount("p-tiny", "p-tiny"),
+                new Command.Deposit("p-tiny", "SPARK", 1_000),
+                new Command.OpenSavings("p-tiny", "SPARK", 100, 1, day)}) {
+            assertTrue(ex.execute(c, ts++).accepted(), "setup " + c);
+        }
+        for (long days : new long[] {1, 3, 30}) {
+            String before = ex.fingerprint();
+            Outcome o = ex.execute(new Command.AccrueInterest(), days * day + day / 2);
+            assertTrue(o.accepted() && o.events().isEmpty(), days + " days: " + o);
+            assertEquals(before, ex.fingerprint(), days + " days: silent AccrueInterest changed the state");
+            kinds.merge(ROUNDS_TO_ZERO, 1, Integer::sum);
         }
     }
 
