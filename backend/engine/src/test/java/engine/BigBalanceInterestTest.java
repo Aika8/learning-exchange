@@ -1,11 +1,13 @@
 package engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -76,5 +78,23 @@ class BigBalanceInterestTest {
         assertEquals(0, ex.ledger().available(issuer, "SPARK"));
         assertEquals(total, ex.ledger().totalOf("SPARK"), "money is conserved");
         assertEquals(ex.fingerprint(), Exchange.replay(Instrument.ALL, journal).fingerprint());
+    }
+
+    @Test
+    void mulDivIsTheExactFloorWheneverTheResultFits() {
+        Random r = new Random(116);
+        for (int i = 0; i < 20_000; i++) {
+            long a = (r.nextLong() >>> 1) >>> r.nextInt(63);
+            long b = (r.nextLong() >>> 1) >>> r.nextInt(63);
+            long c = Math.max(1, (r.nextLong() >>> 1) >>> r.nextInt(63));
+            BigInteger exact = BigInteger.valueOf(a).multiply(BigInteger.valueOf(b)).divide(BigInteger.valueOf(c));
+            if (exact.bitLength() < 64) {
+                assertEquals(exact.longValueExact(), Exchange.mulDiv(a, b, c), a + " * " + b + " / " + c);
+            } else {
+                assertThrows(ArithmeticException.class, () -> Exchange.mulDiv(a, b, c), a + " * " + b + " / " + c);
+            }
+        }
+        assertEquals(Long.MAX_VALUE, Exchange.mulDiv(Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE));
+        assertEquals(-2, Exchange.mulDiv(-3, 1, 2), "small products keep floor rounding");
     }
 }

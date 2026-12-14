@@ -848,7 +848,9 @@ public final class Exchange {
     /**
      * {@code floor(a × b / c)}, exact even when {@code a × b} does not fit in a {@code long}: throws
      * {@link ArithmeticException} only if the result itself does not fit (or {@code c} is zero). Interest and tax on big
-     * balances need it: the product of an amount and basis points overflows long before the result does.
+     * balances need it: the product of an amount and basis points overflows long before the result does. A product
+     * past 64 bits is divided as a 128-bit number, bit by bit; that path takes {@code a, b >= 0, c > 0} (money,
+     * basis points, a divisor) — the engine may use only {@code java.lang} and {@code java.util}, so no BigInteger.
      */
     static long mulDiv(long a, long b, long c) {
         long hi = Math.multiplyHigh(a, b);
@@ -856,13 +858,23 @@ public final class Exchange {
         if ((hi == 0 && lo >= 0) || (hi == -1 && lo < 0)) {
             return Math.floorDiv(lo, c);
         }
-        java.math.BigInteger[] qr = java.math.BigInteger.valueOf(a).multiply(java.math.BigInteger.valueOf(b))
-                .divideAndRemainder(java.math.BigInteger.valueOf(c));
-        java.math.BigInteger q = qr[0];
-        if (qr[1].signum() != 0 && qr[1].signum() != Long.signum(c)) {
-            q = q.subtract(java.math.BigInteger.ONE);
+        if (a < 0 || b < 0 || c <= 0 || hi >= c) {
+            throw new ArithmeticException("mulDiv out of range: " + a + " * " + b + " / " + c);
         }
-        return q.longValueExact();
+        long rem = hi; // rem < c < 2^63, so rem << 1 still fits in 64 unsigned bits
+        long q = 0;
+        for (int i = 63; i >= 0; i--) {
+            rem = (rem << 1) | ((lo >>> i) & 1);
+            q <<= 1;
+            if (Long.compareUnsigned(rem, c) >= 0) {
+                rem -= c;
+                q |= 1;
+            }
+        }
+        if (q < 0) {
+            throw new ArithmeticException("mulDiv result does not fit in a long: " + a + " * " + b + " / " + c);
+        }
+        return q;
     }
 
     /**

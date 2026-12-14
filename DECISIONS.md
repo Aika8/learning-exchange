@@ -1480,10 +1480,10 @@ Build and CI
   отменяется так: add `r"Кузн"`, `r"Forge"`, `r"ш[её]лк"`, `r"silk"` to `INSTRUMENT_LORE_NAMES` and reword those goals.
 - LE-116: how `amount × bps / divisor` is computed for savings interest and dividend tax — chosen: one package-private
   helper `Exchange.mulDiv(a, b, c)` = floor(a × b / c), a `long` fast path when `Math.multiplyHigh` says the product
-  fits, `BigInteger` otherwise, throwing only when the result does not fit. For non-negative inputs it gives exactly
-  what the old code gave (`multiplyExact(…)/…` and `amount * taxBps / 10_000`), so old results do not change. Not
-  taken: a separate `engine.MoneyMath` class (outside the task's paths) or `BigInteger` every time (slower for the
-  common case, same answers). Решено без Айки — отменяется так: move the helper into its own class when a third caller
+  fits, otherwise a bit-by-bit 128-by-64 division (that path takes a, b ≥ 0 and c > 0), throwing only when the result
+  does not fit. For non-negative inputs it gives exactly what the old code gave (`multiplyExact(…)/…` and
+  `amount * taxBps / 10_000`), so old results do not change. Not taken: `BigInteger` (the `ArchitectureTest` rule lets
+  the engine use only `java.lang` and `java.util`) or a separate `engine.MoneyMath` class (outside the task's paths). Решено без Айки — отменяется так: move the helper into its own class when a third caller
   appears; the semantics stay.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
