@@ -1033,8 +1033,13 @@ public final class Exchange {
         }
         java.util.TreeMap<String, Long> holders = holders(m.instrument.base(), c.issuer());
         long units = 0;
-        for (long u : holders.values()) {
-            units = Math.addExact(units, u);
+        try {
+            for (long u : holders.values()) {
+                units = Math.addExact(units, u);
+            }
+            Math.multiplyExact(units, c.perShare()); // a dividend that can never be paid is not declared (LE-115)
+        } catch (ArithmeticException e) {
+            return Outcome.rejected(Rejection.INVALID_AMOUNT);
         }
         List<Event> events = new ArrayList<>();
         events.add(new Event.DividendExDate(ts, c.instrument(), c.issuer(), c.perShare(), c.recordDate(), c.payDate(), units));
