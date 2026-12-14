@@ -846,6 +846,38 @@ public final class Exchange {
     }
 
     /**
+     * {@code floor(a × b / c)}, exact even when {@code a × b} does not fit in a {@code long}: throws
+     * {@link ArithmeticException} only if the result itself does not fit (or {@code c} is zero). Interest and tax on big
+     * balances need it: the product of an amount and basis points overflows long before the result does. A product
+     * past 64 bits is divided as a 128-bit number, bit by bit; that path takes {@code a, b >= 0, c > 0} (money,
+     * basis points, a divisor) — the engine may use only {@code java.lang} and {@code java.util}, so no BigInteger.
+     */
+    static long mulDiv(long a, long b, long c) {
+        long hi = Math.multiplyHigh(a, b);
+        long lo = a * b;
+        if ((hi == 0 && lo >= 0) || (hi == -1 && lo < 0)) {
+            return Math.floorDiv(lo, c);
+        }
+        if (a < 0 || b < 0 || c <= 0 || hi >= c) {
+            throw new ArithmeticException("mulDiv out of range: " + a + " * " + b + " / " + c);
+        }
+        long rem = hi; // rem < c < 2^63, so rem << 1 still fits in 64 unsigned bits
+        long q = 0;
+        for (int i = 63; i >= 0; i--) {
+            rem = (rem << 1) | ((lo >>> i) & 1);
+            q <<= 1;
+            if (Long.compareUnsigned(rem, c) >= 0) {
+                rem -= c;
+                q |= 1;
+            }
+        }
+        if (q < 0) {
+            throw new ArithmeticException("mulDiv result does not fit in a long: " + a + " * " + b + " / " + c);
+        }
+        return q;
+    }
+
+    /**
      * Compound interest, daily: each whole bank day adds {@code balance × rate / 365}, rounded down, to the balance,
      * so the next day earns interest on interest. Paid by the bank account: money moves, it is not created.
      * A deposit whose interest rounds to zero keeps its last accrual time, so batching days never changes the sum.
@@ -863,7 +895,7 @@ public final class Exchange {
             long balance = ledger.available(d.sub, d.asset);
             long total = 0;
             for (long day = 0; day < days; day++) {
-                long interest = Math.multiplyExact(balance, d.rateBps) / (10_000L * 365);
+                long interest = mulDiv(balance, d.rateBps, 10_000L * 365);
                 balance += interest;
                 total += interest;
             }
@@ -1077,7 +1109,7 @@ public final class Exchange {
         events.add(new Event.DividendPaymentStarted(ts, c.instrument(), d.issuer(), d.perShare(), units, gross, c.taxBps()));
         for (var h : d.holders().entrySet()) {
             long amount = h.getValue() * d.perShare();
-            long tax = amount * c.taxBps() / 10_000;
+            long tax = mulDiv(amount, c.taxBps(), 10_000);
             if (amount - tax > 0) {
                 ledger.transferAvailable(d.issuer(), h.getKey(), quote, amount - tax);
             }
