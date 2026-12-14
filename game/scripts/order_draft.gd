@@ -12,6 +12,8 @@ var qty_scale: int = 0
 ## What the order may spend, in minor units of the asset it reserves (base for SELL, quote for BUY); -1 = unknown, no check.
 var available: int = -1
 var fee_bps: int = 0  ## added to a limit buy's notional, like the engine's reserve
+## How price_text and qty_text are read (Money.parse): "en" reads "1,234.50"; "" (default) keeps the old reading.
+var locale: String = ""
 
 const INT64_MAX := 9223372036854775807
 
@@ -56,11 +58,11 @@ func _fits_int64() -> bool:
 
 
 func price_minor() -> int:
-	return Money.parse(price_text, price_scale)
+	return Money.parse(price_text, price_scale, locale)
 
 
 func qty() -> int:
-	return Money.parse(qty_text, qty_scale)
+	return Money.parse(qty_text, qty_scale, locale)
 
 
 func is_valid() -> bool:
