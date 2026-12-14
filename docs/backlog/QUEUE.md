@@ -9539,3 +9539,191 @@ Why: `backend/engine/src/test/java/engine/model/exchange/FlowGen.java:177-180`: 
 - priority: bug
 
 why: `Exchange.payDividend` computes `long tax = amount * c.taxBps() / 10_000;` (line ~1085) with plain multiplication. `amount` fits (the gross was checked with `multiplyExact`), but `amount × taxBps` overflows once `amount` is above about `Long.MAX_VALUE / 10_000` (≈ 9.2·10^14 minor units). The tax then wraps and the holder and tax account get wrong amounts, with no error. Found in the deep review of LE-115 (#495).
+
+### AUTO-20261214-3 — Engine: interest on a large or long savings deposit never throws, and the other deposits still accrue
+- status: todo
+- size: S
+- paths: `backend/engine/src/main/java/engine/Exchange.java`, `backend/engine/src/test/java/engine/SavingsOverflowTest.java`, `DECISIONS.md`
+- verify: `./gradlew :backend:engine:test --tests 'engine.SavingsOverflowTest' --tests 'engine.SavingsTest' --tests 'engine.M2aPropertiesTest'`
+- expect: green. The new test fails before the fix with `ArithmeticException` from `accrueInterest`. After the fix: a 10^15 SPARK deposit at 10 000 bps with `dayMillis` 1 accrues exactly `2_739_726_027_397` after one day. A deposit whose compounding passes `Long.MAX_VALUE` (1 000 000 at 10 000 bps over 36 500 days goes past it at day 10 911) gets no `InterestAccrued` and keeps its balance. A small deposit in the same `AccrueInterest` still accrues. Nothing throws, and `SavingsTest` is unchanged and green.
+- source: docs/backlog/proposals/2026-12-14-analyst.md#1
+- added: 2026-12-14
+- priority: bug
+
+Why: `Exchange.accrueInterest` (`backend/engine/src/main/java/engine/Exchange.java:870`) computes `Math.multiplyExact(balance, d.rateBps)` inside the day loop, before the check that the bank can pay at `:874`. `openSavings` (`:817`) accepts any amount up to the owner's balance and any rate up to 10 000 bps. So one large deposit, or one that compounds for many days, makes every later `AccrueInterest` throw. A deposit the bank cannot pay keeps its `lastAccrualTs` and only gets more days, which leads to the same throw. The throw stops interest for every other deposit too. In the app, `ExchangeService.accrueInterest()` (`backend/application/src/main/java/application/ExchangeService.java:487-492`) runs `chargeFundFees(ex)` after it, so fund fees stop as well. LE-115 (merged today, `OverflowRefusalTest`) set the rule «every arithmetic edge a command can reach with huge numbers is a refusal … never an exception», but did not cover `AccrueInterest`.
+
+Read `accrueInterest`, `openSavings` and `SavingsTest` first.
+
+1. In the day loop, compute the day's interest without overflow and with the same result: with `D = 10_000L * 365`,
+   `interest = (balance / D) * rateBps + (balance % D) * rateBps / D`. This equals `floor(balance × rate / D)` exactly
+   whenever the old product fitted, so every existing journal replays the same. Then use
+   `balance = Math.addExact(balance, interest)` and `total = Math.addExact(total, interest)`. Catch
+   `ArithmeticException` per deposit: skip that deposit for this accrual (no event, `lastAccrualTs` kept), the same way
+   the bank-short case already skips. Then go on to the next deposit.
+2. New `SavingsOverflowTest` (do not change existing tests). Setup: bank 10^17 SPARK, accounts `big`, `long`, `small`.
+   Case A: `big` deposits 10^15 and opens savings of 10^15 at 10 000 bps with `dayMillis` 1. `AccrueInterest` at +1
+   is accepted, with one `InterestAccrued` of `2_739_726_027_397`. Case B: `long` opens 1 000 000 at 10 000 bps and
+   `small` opens 1 000 000 at 1 400 bps, both with `dayMillis` 1. `AccrueInterest` 36 500 ms later is accepted, has an
+   event for `small` only, and the savings view of `long` still shows 1 000 000. Also check that `Exchange.replay` of
+   the journal gives the same `fingerprint()`.
+3. `DECISIONS.md`, under `## Backlog run (December 2026)`: «решено без Айки: what interest does a deposit get when
+   its compounding no longer fits a long? Options: (a) skip that deposit, the way a bank-short deposit is skipped;
+   (b) cap the balance at `Long.MAX_VALUE`; (c) refuse large deposits at `OpenSavings`, which cannot stop compounding
+   over many days. Chosen (a): smallest change, no new code path, and the bank could never pay such a sum anyway.
+   Undo: restore the `multiplyExact` line and remove the catch.»
+
+### AUTO-20261214-4 — Engine: no command throws on edge numbers or missing names, checked by a seeded fuzz test
+- status: todo
+- size: S
+- paths: `backend/engine/src/test/java/engine/EdgeInputsNeverThrowTest.java`, `docs/backlog/tech-debt/*-edge-inputs-1.md`
+- verify: `./gradlew :backend:engine:test --tests 'engine.EdgeInputsNeverThrowTest'`
+- expect: green over seeds 1..50 × 200 commands. No `execute` call throws. Every rejected outcome has no events and leaves `fingerprint()` unchanged. Every case left out is named in a comment that points at a tech-debt note.
+- source: docs/backlog/proposals/2026-12-14-analyst.md#2
+- added: 2026-12-14
+
+Why: LE-114 and LE-115 (merged today) each found and fixed one overflow by hand: deposits, and dividend ex-date. The deep review of LE-115 found a third one (AUTO-20261214-2, the dividend tax). The first proposal above is a fourth (`AccrueInterest`, `Exchange.java:870`). Each was found one at a time. No test sends every `Command` record edge values. `FlowGen` (`backend/engine/src/test/java/engine/model/exchange/FlowGen.java`) draws only from narrow, valid bands, so it cannot find these. CLAUDE.md: what a test can check is checked there.
+
+Run this after the `AccrueInterest` fix above is merged. If `AccrueInterest` still throws on `main`, stop with
+`report-stop` and give that reason.
+
+Read `engine/Command.java` (every record), `OverflowRefusalTest` and `DepositOverflowTest` first. Then write the new
+plain JUnit test `EdgeInputsNeverThrowTest`, with `java.util.Random(seed)` only:
+
+- Setup like `OverflowRefusalTest`: the bank is funded, and three people and one issuer each have cash and base
+  assets. There is one resting order each way, one savings deposit and one margin position.
+- Each step picks one `Command` record type uniformly and fills every field from a pool. For `long` and `int`
+  fields: −1, 0, 1, `Long.MAX_VALUE`, `Long.MAX_VALUE / 2`, `Long.MIN_VALUE`, and one ordinary value (cast for
+  `int`). For strings: `null`, `""`, a known id, an unknown id, and `Ledger.BANK_ACCOUNT`. For enums: any constant
+  or `null`. For ids: known ones from earlier outcomes, and unknown ones. Time only goes forward, by 0, 1 or a big
+  jump.
+- Each step: `execute` does not throw. A rejected outcome has `events().isEmpty()` and the same fingerprint as
+  before. On a failure, the message prints the seed, the step and the command.
+
+If a case throws, that is a finding. Do not change `Exchange.java` in this task. Leave out that exact command shape,
+with a comment that names the note, and write it as one tech-debt note (format: `docs/backlog/TECH-DEBT.md`). The
+intake then turns it into a fix task. If nothing throws, do not add the note file.
+
+### AUTO-20261214-5 — DECISIONS.md: a new engine Event needs Aika, because FlowGenTest asks the frozen FlowGen to emit every Event
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `grep -n "FlowGenTest" DECISIONS.md && grep -n "решено без Айки" DECISIONS.md | grep -c "FlowGen"`
+- expect: the first grep finds the new bullet; the count is at least 1
+- source: docs/backlog/proposals/2026-12-14-analyst.md#3
+- added: 2026-12-14
+
+Why: `FlowGenTest.thirtySeedsCoverEveryEventTypeButClockChangedQuickly` (`backend/engine/src/test/java/engine/model/exchange/FlowGenTest.java:69-85`) asserts that seeds 1..30 produce every record in `Event.class.getPermittedSubclasses()` except `ClockChanged`. Both `FlowGen.java` and `FlowGenTest.java` sit under `**/src/test/**`, which `APPEND_ONLY` in `scripts/backlog/backlog.py:104-105` makes impossible to change, and the LE-100 bullet in `DECISIONS.md` says «FlowGen itself is frozen after merge». Each rule is fine alone. Together they mean that any task adding an `engine.Event` record turns `make test` red, and no agent can make it green again. A «new generator version in a new class» (the LE-100 undo) does not help, because the old test still checks the old class. Intent 02, invariant 1 names withdrawals, and the engine has no withdrawal event yet. Such a task would burn its two fix rounds and then be parked.
+
+Add one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`: «решено без Айки: how does an agent add a
+new `engine.Event` record while `FlowGen` is frozen and `FlowGenTest` demands that every Event is generated?
+Options: (a) a task that needs a new Event is skipped at once with `report-stop --kind refused` and the reason
+"needs a FlowGen change (Aika)"; (b) write a `FlowGen2`, which does not help because `FlowGenTest` still checks
+`FlowGen`; (c) Aika allows one edit of `FlowGen.java` per new Event. Chosen (a) until Aika is back, because it wastes
+no fix rounds. Undo: delete this bullet.» Change nothing else.
+
+### AUTO-20261214-6 — Mobile calendar: a planned coupon is shown as «по условиям», not as «факт»
+- status: todo
+- size: S
+- paths: `clients/mobile/src/calendar.ts`, `clients/mobile/src/app/calendar.tsx`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/calendar-known-in-advance.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test: `compareParts({ done: false, actual: 3250 })` is `[{ key: 'calendar.knownInAdvance', v: 3250 }]`; `compareParts({ done: true, actual: 3250 })` is `[{ key: 'calendar.actual', v: 3250 }]`; an entry without `done` (as in the existing `calendar.test.mjs`) behaves exactly as today; ru `calendar.knownInAdvance` is «по условиям: {{v}}», en "set in advance: {{v}}"
+- source: docs/backlog/proposals/2026-12-14-user.md#1
+- added: 2026-12-14
+
+Why: on the mobile «Экономический календарь» (`clients/mobile/src/app/calendar.tsx:59-70`) the event «Купон · Государственные облигации HBND, рейтинг AAA — 14 дек., 18:53» says «запланировано» in blue and under it «факт 32,50 SPARK». «Факт» (`calendar.actual`) means "what came out", so as a newcomer I read it as "the coupon was already paid" — but the status says it has not happened. `GET /economy/calendar` sends `"done":false,"actual":3250` for coupons, because the amount is fixed by the bond's terms. The web client has the same task queued (AUTO-20261208-16); this is the mobile half, with the same decision so both clients say the same words.
+
+Read `clients/mobile/src/calendar.ts` and `clients/mobile/test/calendar.test.mjs` first. Add `done?: boolean` to the
+`Pick` of `compareParts`; when `e.done === false && e.actual != null && e.consensus == null`, push
+`{ key: 'calendar.knownInAdvance', v: e.actual }` instead of the `calendar.actual` part (widen the `ComparePart` key
+type). `done` undefined keeps today's behaviour, so the existing test stays green untouched. In `calendar.tsx` pass the
+whole entry (it already does: `compareParts(e)`). Add the key to both json files next to `calendar.actual`. New
+`node:test` file as in `expect`. Do not change the server or `api/openapi.yaml`; do not edit existing tests.
+
+### AUTO-20261214-7 — Mobile calendar: «волатильность 100%» says it is 100% of normal
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/calendar-volatility-words.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test reads both json files: ru `calendar.volatility` contains «{{pct}}%» and «от обычн», en contains "{{pct}}%" and "of normal"; no other key changes
+- source: docs/backlog/proposals/2026-12-14-user.md#2
+- added: 2026-12-14
+
+Why: the central-bank card on the calendar shows «Режим рынка — Спокойный · волатильность 100%» (`clients/mobile/src/app/calendar.tsx:47-48`, `calendar.volatility` «волатильность {{pct}}%»). A calm market with "100% volatility" sounds like a contradiction: I read 100% as "the price can double or vanish". The contract says what the number is: `volatilityPct` — «100 = normal; a storm is 200–400» (`api/openapi.yaml:1228`). So 100% is "as usual", 300% is "three times the usual swings", and the screen never says so; the glossary entry «Волатильность» («Насколько сильно колеблется цена; в шторм — в разы сильнее») does not mention a percent either.
+
+Change only `calendar.volatility`: ru «колебания цен {{pct}}% от обычных», en "price swings at {{pct}}% of normal"
+(the line then reads «Спокойный · колебания цен 100% от обычных»). The placeholder stays `{{pct}}` (the existing
+`i18n-placeholders.test.mjs` checks ru and en agree). New `node:test` file as in `expect`. Log the copy in
+`DECISIONS.md` as "copy draft, Aika reviews". Do not touch the web client (it shows the number only in a storm).
+
+### AUTO-20261214-8 — Mobile «Спросить»: a text answer does not add «модель не предложила экран»
+- status: todo
+- size: S
+- paths: `clients/mobile/src/genui.ts`, `clients/mobile/src/app/ask.tsx`, `clients/mobile/test/genui-text-answer.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test: `fallbackKey('NO_PLAN', 'TEXT')` is `null`; `fallbackKey('NO_PLAN', 'RULES')` is `'ask.fallback.NO_PLAN'`; `fallbackKey('ADVICE_QUESTION', 'TEXT')` is `'ask.fallback.ADVICE_QUESTION'`; `fallbackKey('MODEL_ERROR')` (one argument, as in the existing `genui.test.mjs`) is unchanged
+- source: docs/backlog/proposals/2026-12-14-user.md#3
+- added: 2026-12-14
+
+Why: on «Спросить» I asked «Что такое облигация?» and got a good one-line answer; under it the caption said «Ответ текстом · модель не предложила экран» (`clients/mobile/src/app/ask.tsx:60-63`, `ask.fallback.NO_PLAN`). As a newcomer «модель не предложила экран» reads like an error — something failed, maybe the answer is wrong — when a definition is simply a text answer. The other reasons are worth showing: «на просьбу о совете отвечаем только разбором ваших цифр» told me exactly why «Что купить новичку?» got my numbers instead.
+
+In `genui.ts` give `fallbackKey` a second optional parameter `origin?: string | null`: when `reason === 'NO_PLAN'`
+and `origin === 'TEXT'` return `null`; otherwise as now. In `ask.tsx` call `fallbackKey(s.fallbackReason, s.origin)`.
+Keep the `ask.fallback.NO_PLAN` key (a RULES screen still shows it). New `node:test` file as in `expect`; do not edit
+`genui.test.mjs`.
+
+### AUTO-20261214-9 — Mobile «Разбор сессии»: the empty screen says how it fills up, and where the trade journal is
+- status: todo
+- size: S
+- paths: `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/review-empty-howto.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the new test reads both json files: ru `review.empty` contains «Купить или продать» and «дневник сделки», en contains "Buy or sell" and "trade journal"; ru `review.intro` contains «в форме заявки», en contains "order form"; the strings «Купить или продать» / "Buy or sell" equal `home.trade` in each language
+- source: docs/backlog/proposals/2026-12-14-user.md#4
+- added: 2026-12-14
+
+Why: as a new account «Разбор сессии» shows «Заявок 0 · С записью в дневнике 0 · В плюс 0 · Средний R —» and, twice, «Заявок за период нет» (`review.empty`, used for «По настроению» and «По состоянию рынка», `clients/mobile/src/app/review.tsx:56,60`). The intro says «Мои заявки по записям в дневнике сделок» (`review.intro`), but I have never seen a «дневник сделок»: it is the optional block «Дневник сделки (необязательно)» inside the order ticket (`journal.title`, `clients/mobile/src/components/OrderTicket.tsx`), two screens away. Nothing on this screen tells me what to do to see anything here.
+
+Change only two keys. `review.empty` ru «Заявок за период нет. Поставьте заявку («Купить или продать» на главной) и
+заполните под ней дневник сделки — тогда здесь появится разбор.», en "No orders in this period. Place an order
+(«Buy or sell» on the home screen) and fill in the trade journal under it — the review appears here then.".
+`review.intro` ru «Мои заявки по записям в дневнике сделки — его заполняют в форме заявки. Это описание того, что
+было, а не совет.», en "My orders grouped by the notes in the trade journal — you fill it in on the order form. It
+describes what happened; it is not advice.". New `node:test` file as in `expect`. Log the copy in `DECISIONS.md` as
+"copy draft, Aika reviews".
+
+### AUTO-20261214-10 — Game: Mara's plan goals say «запиши в план», so they are not mistaken for setting the Anchor in the hall
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tests/unit/test_plan_goal_words.gd`
+- verify: `make test-game3d`
+- expect: green; the new test reads the catalogue: ru `GOAL_PLACE_ANCHOR` and `GOAL_ANCHOR_BELOW_ENTRY` contain «план» and do not start with «Поставь»; en contain "plan" and do not start with "Set"; ru `MARA_TOO_MUCH_RISK` contains «ближе к цене входа», en "closer to the entry"; `GOAL_SET_ANCHOR` is unchanged
+- source: docs/backlog/proposals/2026-12-14-user.md#5
+- added: 2026-12-14
+
+Why: walking the first day, two goals use the same verb for two different acts. When Mara refuses a plan without a stop, the goal is `GOAL_PLACE_ANCHOR` «Поставь Якорь (стоп-лосс) в плане у Мары.»; after the plan, the goal is `GOAL_SET_ANCHOR` «Поставь Якорь (стоп-лосс) на свой груз в зале Биржи.» (`game3d/i18n/strings.csv:406` and the `GOAL_SET_ANCHOR` row). As a newcomer I think I already «поставила Якорь» at Mara's table, so the second goal looks like a repeat or a bug. In the plan the Anchor is only a number written down (`voyage_plan.gd`); the real stop is placed in the hall (`Game.drop_anchor`). And `MARA_TOO_MUCH_RISK` «Риск больше 1% капитала — уменьши объём или придвинь стоп.» does not say which way to move it.
+
+Change only three rows. `GOAL_PLACE_ANCHOR` ru «Запиши в план у Мары уровень Якоря (стоп-лосса) — сам Якорь бросают
+потом, в зале Биржи.», en "Write the Anchor level (stop-loss) into the plan at Mara's table — the Anchor itself is
+dropped later, in the Exchange hall.". `GOAL_ANCHOR_BELOW_ENTRY` ru «Запиши в план уровень Якоря (стоп-лосса) ниже
+цены входа.», en "In the plan, write the Anchor level (stop-loss) below the entry price.". `MARA_TOO_MUCH_RISK` ru
+«Риск больше 1% капитала — уменьши объём или придвинь Якорь (стоп) ближе к цене входа.», en "Risk is over 1% of
+capital — cut the size or move the Anchor (stop) closer to the entry.". No `%s` anywhere (the existing
+`test_plan_goal_texts.gd` forbids it). Do not touch `GOAL_SET_ANCHOR`, `FLOW_NEED_ANCHOR` or `MARA_APPROVED` (queued
+tasks rewrite them). New GUT test in the style of `test_plan_goal_texts.gd`. Log the copy in `DECISIONS.md` as "copy
+draft, Aika reviews".
+
+### AUTO-20261214-11 — Commit the Godot .uid files that make test generates
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/*.gd.uid`, `game3d/tests/unit/*.gd.uid`
+- verify: `make test && git status --porcelain game3d`
+- expect: `git status` shows nothing untracked under `game3d/` after a clean `make test`
+- source: docs/backlog/tech-debt/2026-12-14-LE-110-1.md#1
+- added: 2026-12-14
+
+Why: `game3d/scripts/core/goal_line.gd` and seven other scripts have no `.gd.uid` in git, so every `make test`
+
+  leaves eight untracked `.uid` files that a careless `git add -A` sweeps into an unrelated PR; found by LE-110, executor, 2026-12-14
+
+Run `make test` on a clean main, then commit the `.gd.uid` files Godot generated (goal_line, lesson_goals and the
+test scripts test_captain_glossary_edges, test_first_week, test_goal_line, test_lesson_goals, test_monkey_mind_edges,
+test_report_season_edges), as the repository already does for the other scripts.
