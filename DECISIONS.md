@@ -1486,6 +1486,11 @@ Build and CI
   отменяется так: remove the `multiplyExact` check in `Exchange.dividendExDate` and the dividend case of
   `OverflowRefusalTest`.
 - LE-100: what a "step" of `FlowGen` counts — chosen: setup commands are steps too (indices from 0, setup first; `FlowGen.SETUP_STEPS` of them), the hook sees them, and `commands()` includes rejected commands (they are input). Person accounts are `p-aru`, `p-bek`, `p-dana`, `p-erzhan`; issuers `issuer-silk|forge|hbnd|gbnd` as in M2b/M2c tests. Not taken: indexing only the random steps (later tasks would need two numberings). «решено без Айки — отменяется так: a new generator version in a new class; FlowGen itself is frozen after merge».
+- LE-121: a margin close is a new order, so on a halted instrument `CloseMargin` is refused with `MARKET_CLOSED`
+  before any change (no `MarginCloseRequested`, no trade, position stays `OPEN`); after the reopen the close works. This
+  follows the M2b rule ("new orders, stops and margin opens are refused"); neither ADR-0021 nor M2b lets closes through.
+  Stop-outs already in `CLOSING` are untouched by this change. «решено без Айки — отменяется так: remove the `closed(...)`
+  check in `Exchange.closeMargin` and `HaltedMarginTest`».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
