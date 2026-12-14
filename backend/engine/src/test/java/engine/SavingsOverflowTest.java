@@ -64,4 +64,19 @@ class SavingsOverflowTest {
         assertTrue(ex.deposit(smallId).orElseThrow().balance() > 1_000_000);
         assertEquals(ex.fingerprint(), Exchange.replay(Instrument.ALL, journal).fingerprint());
     }
+
+    @Test
+    void aSkippedDepositKeepsItsLastAccrualTime() {
+        // Only the overflowing deposit is open, so AccrueInterest emits nothing and nothing is journaled:
+        // replay can match live only if the skip left lastAccrualTs where it was.
+        run(new Command.Deposit("long", "SPARK", 1_000_000), 0);
+        long longId = run(new Command.OpenSavings("long", "SPARK", 1_000_000, 10_000, 1), 0).orderId();
+
+        Outcome o = run(new Command.AccrueInterest(), 36_500);
+
+        assertTrue(o.accepted());
+        assertTrue(o.events().isEmpty());
+        assertEquals(1_000_000, ex.deposit(longId).orElseThrow().balance());
+        assertEquals(ex.fingerprint(), Exchange.replay(Instrument.ALL, journal).fingerprint());
+    }
 }
