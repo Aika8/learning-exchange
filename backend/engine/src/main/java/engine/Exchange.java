@@ -1081,7 +1081,7 @@ public final class Exchange {
         events.add(new Event.DividendPaymentStarted(ts, c.instrument(), d.issuer(), d.perShare(), units, gross, c.taxBps()));
         for (var h : d.holders().entrySet()) {
             long amount = h.getValue() * d.perShare();
-            long tax = amount * c.taxBps() / 10_000;
+            long tax = basisPointsOf(amount, c.taxBps());
             if (amount - tax > 0) {
                 ledger.transferAvailable(d.issuer(), h.getKey(), quote, amount - tax);
             }
@@ -1091,6 +1091,16 @@ public final class Exchange {
             events.add(new Event.DividendPaid(ts, c.instrument(), h.getKey(), h.getValue(), amount, tax));
         }
         return Outcome.ok(events, 0);
+    }
+
+    /**
+     * {@code floor(amount × bps / 10 000)} for {@code 0 ≤ amount} and {@code 0 ≤ bps ≤ 10 000}, exact for every such
+     * amount: the product is split as {@code (amount / 10 000) × bps + (amount % 10 000) × bps / 10 000}, so no
+     * intermediate value exceeds {@code amount}. A plain {@code amount × bps} wraps once amount is above about
+     * {@code Long.MAX_VALUE / 10 000}.
+     */
+    private static long basisPointsOf(long amount, long bps) {
+        return amount / 10_000 * bps + amount % 10_000 * bps / 10_000;
     }
 
     /** Fixed, unpaid dividends: instrument and pay date. */

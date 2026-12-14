@@ -1678,3 +1678,9 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   deposit wrapped the balance negative and the next `Ledger.totalOf` threw. The check lives in `Exchange`, not
   `Ledger`: the ledger keeps throwing on overflow because there it means a programming error, while at the command
   boundary it is bad input. Since every balance is part of the total, no later sum of that asset can overflow.
+- AUTO-20261214-2: `Exchange.payDividend` computes the per-holder tax exactly (`basisPointsOf`: split the amount by
+  10 000 so no intermediate passes the amount) instead of refusing a dividend whose `amount × taxBps` overflows. The
+  task allowed either; exact keeps a legal dividend payable, and since `taxBps ≤ 10 000` the tax never exceeds the
+  amount, so the result always fits. Before, the product wrapped: a wrong tax, or the ledger threw mid-payment.
+  Решено без Айки — отменяется так: replace the call with a `multiplyExact` check refused before
+  `DividendPaymentStarted`.
