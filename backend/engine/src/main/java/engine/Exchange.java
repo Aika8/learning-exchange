@@ -363,6 +363,10 @@ public final class Exchange {
         if (c.amount() <= 0 || c.asset() == null) {
             return Outcome.rejected(Rejection.INVALID_AMOUNT);
         }
+        // The asset's total over all accounts must stay within a long, so every later sum of it fits (DECISIONS.md).
+        if (c.amount() > Long.MAX_VALUE - ledger.totalOf(c.asset())) {
+            return Outcome.rejected(Rejection.INVALID_AMOUNT);
+        }
         ledger.deposit(c.account(), c.asset(), c.amount());
         return Outcome.ok(List.of(new Event.FundsDeposited(ts, c.account(), c.asset(), c.amount())), 0);
     }

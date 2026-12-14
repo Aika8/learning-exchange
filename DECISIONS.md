@@ -1478,6 +1478,7 @@ Build and CI
   (GOAL_HEAR_OLVA, GOAL_READ_REPORT…) and Silk Reach / the silk market as a place to learn about liquidity; neither tells
   the player to buy or sell, and banning the bare words would fail data the task cannot change. Решено без Айки —
   отменяется так: add `r"Кузн"`, `r"Forge"`, `r"ш[её]лк"`, `r"silk"` to `INSTRUMENT_LORE_NAMES` and reword those goals.
+- LE-100: what a "step" of `FlowGen` counts — chosen: setup commands are steps too (indices from 0, setup first; `FlowGen.SETUP_STEPS` of them), the hook sees them, and `commands()` includes rejected commands (they are input). Person accounts are `p-aru`, `p-bek`, `p-dana`, `p-erzhan`; issuers `issuer-silk|forge|hbnd|gbnd` as in M2b/M2c tests. Not taken: indexing only the random steps (later tasks would need two numberings). «решено без Айки — отменяется так: a new generator version in a new class; FlowGen itself is frozen after merge».
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
@@ -1670,3 +1671,10 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   button still answers Enter as before. Tests: `test_lesson_card_enter.gd`.
 - The playtest checks it without depending on the market: after the cards close, the order ticket still shows the
   first order's answer, and the exchange's `/orders` has exactly one new order whose fills equal the SILK gained.
+
+## Engine — test findings
+- LE-114: `Exchange.deposit` refuses with `INVALID_AMOUNT` a deposit that would push the asset's total over all
+  accounts (the bank included) past `Long.MAX_VALUE`; reaching exactly `Long.MAX_VALUE` is allowed. Before, a second
+  deposit wrapped the balance negative and the next `Ledger.totalOf` threw. The check lives in `Exchange`, not
+  `Ledger`: the ledger keeps throwing on overflow because there it means a programming error, while at the command
+  boundary it is bad input. Since every balance is part of the total, no later sum of that asset can overflow.
