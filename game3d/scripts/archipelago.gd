@@ -668,6 +668,7 @@ static func silk_ground(local: Vector3) -> float:
 ## Weather over the base sky: 0 = the calm late afternoon, 1 = a storm (grey fog, dim sun, darker sky), and `night`
 ## for the report night and the evening chronicle. Only parameters of the existing environment change (60 fps).
 static func weather(root: Node3D, storm: float, night: float = 0.0) -> void:
+	Wind.blow(lerpf(Wind.CALM, Wind.STORM, storm))
 	var we: WorldEnvironment = root.find_child("WorldEnvironment", false, false)
 	if we == null:
 		for c in root.get_children():
