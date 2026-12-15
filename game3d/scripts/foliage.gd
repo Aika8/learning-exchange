@@ -72,7 +72,7 @@ static func conifer(seed_value: int, height: float, leaves: Array[Color], bark: 
 		st = _begin()
 		var f := float(k) / tiers
 		var hem_y := lerpf(bare, height * 0.78, f)
-		var tip_y := minf(height, hem_y + height * lerpf(0.42, 0.3, f))
+		var tip_y := height if k == tiers - 1 else minf(height, hem_y + height * lerpf(0.42, 0.3, f))
 		var r := height * lerpf(0.4, 0.14, f) * rng.randf_range(0.9, 1.1)
 		_skirt(st, rng, lean * hem_y + Vector3(0, hem_y, 0), lean * tip_y + Vector3(0, tip_y, 0), r, leaves[k], height)
 		t.add_child(_end(st, "Crown%d" % k))

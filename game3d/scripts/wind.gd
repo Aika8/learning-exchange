@@ -8,6 +8,7 @@ const STORM := 2.6
 
 static var direction := Vector3(0.94, 0.0, 0.33).normalized()
 static var strength := CALM
+static var still := false  ## a windless world for pictures that are compared (the golden views): nothing sways
 static var _materials: Dictionary = {}  ## shader path → ShaderMaterial, shared by everything drawn with it
 
 
@@ -24,7 +25,7 @@ static func material(shader_path: String) -> ShaderMaterial:
 
 ## Sets how hard it blows (CALM .. STORM) and, optionally, from where.
 static func blow(how_hard: float, towards: Vector3 = direction) -> void:
-	strength = maxf(0.0, how_hard)
+	strength = 0.0 if still else maxf(0.0, how_hard)
 	if towards.length() > 0.001:
 		direction = towards.normalized()
 	for m: ShaderMaterial in _materials.values():
