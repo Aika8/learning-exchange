@@ -89,7 +89,7 @@ func _physics_process(delta: float) -> void:
 	elif not controlled and facing != null:
 		var to := (facing as Vector3) - global_position
 		if Vector2(to.x, to.z).length() > 0.05:
-			body.rotation.y = lerp_angle(was, atan2(to.x, to.z), minf(1.0, 5.0 * delta))
+			body.rotation.y = Walker.turned(was, atan2(to.x, to.z), delta)
 	walker.step(delta, flat.length(), angle_difference(was, body.rotation.y) / maxf(delta, 0.0001))
 	body.position.y = -_rise + (0.0 if walker.animated() else walker.bob() * 2.0)
 	arm.rotation = Vector3(pitch, yaw, 0)

@@ -116,7 +116,7 @@ func _face(delta: float) -> void:
 	var to := _attend.global_position - global_position
 	var was := body.rotation.y
 	if Vector2(to.x, to.z).length() > 0.05:
-		body.rotation.y = lerp_angle(was, atan2(to.x, to.z), minf(1.0, 5.0 * delta))
+		body.rotation.y = Walker.turned(was, atan2(to.x, to.z), delta)
 	walker.look(Walker.head_of(_attend))
 	walker.step(delta, Vector3(velocity.x, 0, velocity.z).length(), angle_difference(was, body.rotation.y) / maxf(delta, 0.0001))
 	if not walker.animated():

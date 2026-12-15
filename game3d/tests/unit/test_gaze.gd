@@ -87,17 +87,52 @@ func test_every_role_built_in_code_can_look() -> void:
 		assert_gt(_facing(made[0], made[2]).x, 0.5, role + " turns the head")
 
 
-func test_turning_on_the_spot_lifts_the_feet() -> void:
+## A turn on the spot, as a stroller makes it to face the captain: while a foot is on the ground it stays where it
+## is in the world (the body turns over it), and the feet come round one at a time in steps.
+func test_turning_on_the_spot_steps_round_and_never_twists_a_planted_foot() -> void:
+	for half_turn: float in [PI, PI / 2, -2.0, 0.3]:
+		var made := _person()
+		var p: Node3D = made[0]
+		var w: Walker = made[1]
+		var sk: Skeleton3D = made[2]
+		_settle(w)
+		var to_world := func(bone: String) -> Vector3:
+			return p.global_transform * (Solid._relative(p, sk) * sk.get_bone_global_pose(sk.find_bone(bone)).origin)
+		var floor_y: float = (to_world.call("foot_l") as Vector3).y
+		var slid := {"foot_l": 0.0, "foot_r": 0.0}
+		var lifted := {"foot_l": 0.0, "foot_r": 0.0}
+		var last := {"foot_l": to_world.call("foot_l"), "foot_r": to_world.call("foot_r")}
+		var behind := 0.0
+		var dt := 1.0 / 60.0
+		for i in 300:
+			var was := p.rotation.y
+			p.rotation.y = Walker.turned(was, half_turn, dt)
+			w.step(dt, 0.0, angle_difference(was, p.rotation.y) / dt)
+			for foot: String in slid:
+				var at: Vector3 = to_world.call(foot)
+				if at.y - floor_y < 0.003 and (last[foot] as Vector3).y - floor_y < 0.003:
+					slid[foot] += Vector2(at.x - (last[foot] as Vector3).x, at.z - (last[foot] as Vector3).z).length()
+				lifted[foot] = maxf(lifted[foot], at.y - floor_y)
+				last[foot] = at
+			behind = maxf(behind, maxf(absf(w._lag["l"]), absf(w._lag["r"])))
+		assert_almost_eq(angle_difference(p.rotation.y, half_turn), 0.0, 0.01, "the body has turned %.1f rad" % half_turn)
+		for foot: String in slid:
+			assert_lt(slid[foot], 0.02, "%s slid %.3f m on the ground in a turn of %.1f rad" % [foot, slid[foot], half_turn])
+			assert_gt(lifted[foot], 0.03, "%s stepped round" % foot)
+		assert_lt(behind, 1.0, "no foot is left more than a good twist of the hip behind")
+		assert_almost_eq(w._lag["l"], 0.0, 0.001, "both feet end under the body")
+		assert_almost_eq(w._lag["r"], 0.0, 0.001)
+		var rest_l: Vector3 = Solid._relative(p, sk) * sk.get_bone_global_rest(sk.find_bone("foot_l")).origin
+		assert_lt(Vector2(rest_l.x, rest_l.z).distance_to(Vector2((p.global_transform.affine_inverse() * (last["foot_l"] as Vector3)).x, (p.global_transform.affine_inverse() * (last["foot_l"] as Vector3)).z)), 0.02, "where a standing person's foot is")
+
+
+func test_walking_leaves_no_foot_behind() -> void:
 	var made := _person()
 	var w: Walker = made[1]
-	var sk: Skeleton3D = made[2]
 	_settle(w)
-	var foot := sk.find_bone("foot_l")
-	var ground := sk.get_bone_global_pose(foot).origin.y
-	var highest := 0.0
-	for i in 90:
+	for i in 30:
 		w.step(1.0 / 60.0, 0.0, 2.0)
-		highest = maxf(highest, sk.get_bone_global_pose(foot).origin.y - ground)
-	assert_gt(highest, 0.02, "the foot is lifted while the body turns")
-	_settle(w)
-	assert_almost_eq(sk.get_bone_global_pose(foot).origin.y, ground, 0.01, "and stands again when the turn is over")
+	for i in 60:
+		w.step(1.0 / 60.0, Villager.PACE, 2.0)  # walks off, still turning: the gait places the feet now
+	assert_almost_eq(w._lag["l"], 0.0, 0.01)
+	assert_almost_eq(w._lag["r"], 0.0, 0.01)

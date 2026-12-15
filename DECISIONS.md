@@ -1712,5 +1712,6 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
 - G3D people look at each other (`Walker.look`): chest, neck and head share the turn (15/35/50 %), at most 66° to a
   side and 26° up or down, eased; a point more than 120° round (behind the back) is not looked at. People at their
   places notice the captain within 6 m, strollers within 5 m, the captain looks at the nearest person within 3.5 m.
-  A stroller spoken to stops, turns to the captain with small steps (`Villager.attend`) and he turns to them; it
-  used to be frozen mid-stride facing wherever it walked.
+  A stroller spoken to stops, turns to the captain (`Villager.attend`) and he turns to them; it used to be frozen
+  mid-stride facing wherever it walked. A standing body turns at 2.2 rad/s at most and its feet stay where they
+  stand in the world, stepping round one at a time when they are 0.35 rad behind (`Walker._turn_feet`).

@@ -6,7 +6,8 @@
 ## sways, the spine leans into a run, the arms swing against the legs. Standing still it breathes and shifts weight.
 ## Walk, run and idle are one cycle blended by speed. Our own code (game3d/ASSETS.md).
 ## `look(point)` turns the head, neck and chest to a point in the world (somebody's face) as far as a neck goes;
-## turning on the spot (`step`'s third argument) lifts the feet in small steps instead of twisting them on the ground.
+## turning on the spot (`step`'s third argument) leaves each planted foot where it stands in the world and brings the
+## feet round one at a time in small steps, instead of twisting them on the ground with the body.
 ## Without a skeleton (the procedural figure) it does nothing and `bob()` stands in.
 class_name Walker
 extends RefCounted
@@ -19,6 +20,10 @@ const LEG := 0.85  ## metres hip to ankle, until a skeleton says otherwise
 const GAZE_YAW := 1.15  ## how far the head turns to a side, radians (chest, neck and head together)
 const GAZE_PITCH := 0.45
 const GAZE_BEHIND := 2.1  ## past this the point is behind the back: nobody twists round, the head goes back
+const TURN_LAG := 0.35  ## a planted foot is left this far behind the turning body, radians, then steps round
+const TURN_STEP := 0.2  ## seconds a step round takes
+const TURN_LIFT := 0.07  ## metres the foot is lifted for it
+const TURN_RATE := 2.2  ## rad/s a standing body turns to face somebody: slow enough for the feet to keep up
 const GAZE_SHARE := {"spine_02": 0.15, "neck_01": 0.35, "head": 0.5}
 
 var skeleton: Skeleton3D
@@ -40,7 +45,9 @@ var _feet: Dictionary = {"l": 0.0, "r": 0.0}  ## smoothed ground offset under ea
 var _leg_len := LEG  ## this person's leg, metres
 var _gaze_at: Variant = null  ## the world point looked at (Vector3), or null: straight ahead
 var _gaze := Vector2.ZERO  ## the head's turn now: x to the side, y up, radians
-var _shuffle := 0.0  ## 0 .. 1: stepping on the spot while the body turns
+var _lag: Dictionary = {"l": 0.0, "r": 0.0}  ## how far each foot is left behind the turning body, radians about up
+var _lag_from: Dictionary = {"l": 0.0, "r": 0.0}  ## the lag a foot had when it lifted for its step round
+var _stride: Dictionary = {"l": -1.0, "r": -1.0}  ## 0 .. 1 through a step round; −1 = planted
 
 
 static func attach(person: Node3D) -> Walker:
@@ -106,13 +113,45 @@ func step(delta: float, speed: float, turning: float = 0.0) -> void:
 	_time += delta
 	_speed = lerpf(_speed, speed, minf(1.0, 10.0 * delta))
 	_amount = lerpf(_amount, 1.0 if speed > 0.25 else 0.0, minf(1.0, 7.0 * delta))
-	_shuffle = lerpf(_shuffle, 1.0 if absf(turning) > 0.4 and speed <= 0.25 else 0.0, minf(1.0, 8.0 * delta))
+	_turn_feet(delta, speed, turning)
 	if _speed > 0.1:
 		_phase = fposmod(_phase + delta / gait(_speed, _leg_len).x, 1.0)
-	elif _shuffle > 0.05:
-		_phase = fposmod(_phase + delta / 0.7, 1.0)
 	if animated():
 		_pose(delta)
+
+
+## Turns a standing body's angle `from` towards `to` at no more than TURN_RATE: what callers use to face somebody.
+static func turned(from: float, to: float, delta: float) -> float:
+	return from + clampf(angle_difference(from, to), -TURN_RATE * delta, TURN_RATE * delta)
+
+
+## Standing and turning: a planted foot stays where it is in the world, so it falls behind the body by the turn;
+## past TURN_LAG (or when the turn is over) the foot that is furthest behind lifts and steps round, one at a time.
+## Walking, the gait places the feet and nothing is left behind.
+func _turn_feet(delta: float, speed: float, turning: float) -> void:
+	if speed > 0.25:
+		for s in LEGS:
+			_lag[s] = lerpf(_lag[s], 0.0, minf(1.0, 12.0 * delta))
+			_stride[s] = -1.0
+		return
+	var busy := false
+	for s in LEGS:
+		if _stride[s] >= 0.0:
+			_stride[s] += delta / TURN_STEP
+			if _stride[s] >= 1.0:
+				_stride[s] = -1.0
+				_lag[s] = 0.0
+			else:  # it travels only while it is off the ground: the ends of the step go straight up and down
+				_lag[s] = _lag_from[s] * (1.0 - smoothstep(0.15, 0.85, _stride[s]))
+				busy = true
+		else:
+			_lag[s] = wrapf(_lag[s] - turning * delta, -PI, PI)
+	if busy:
+		return
+	var far := "l" if absf(_lag["l"]) >= absf(_lag["r"]) else "r"
+	if absf(_lag[far]) > (TURN_LAG if absf(turning) > 0.2 else 0.02):
+		_stride[far] = 0.0
+		_lag_from[far] = _lag[far]
 
 
 ## Seconds per full cycle (two steps) at a speed: a stroll is slow and long, a run is quick.
@@ -193,13 +232,19 @@ func _pose(delta: float) -> void:
 		var side := rest.dot(_right)
 		var target := rest - _right * side * 0.3 * run * a  # a runner's feet land nearer the middle line
 		target += _fwd * cyc.x * half * _unit
-		target += _up * (cyc.y * (lerpf(0.1, 0.3, run) * a + 0.06 * _shuffle * (1.0 - a)) + float(_feet[s])) * _unit
+		target += _up * (cyc.y * lerpf(0.1, 0.3, run) * a + float(_feet[s])) * _unit
+		var lag: float = _lag[s]
+		if lag != 0.0:  # left behind by a turn on the spot: about the body's own axis, so it stays put in the world
+			var axis := _to_body.affine_inverse() * Vector3.ZERO
+			target = axis + Basis(_up, lag) * (target - axis)
+		if _stride[s] >= 0.0:
+			target += _up * sin(PI * float(_stride[s])) * TURN_LIFT * _unit
 		var pitch := 0.0  # toes down as the foot pushes off and trails, up for the heel strike
 		if cyc.y > 0.0:
 			pitch = lerpf(0.55, -0.3, smoothstep(0.0, 1.0, (cyc.x + 1.0) * 0.5)) * a * lerpf(0.6, 1.0, run)
 		elif cyc.x < -0.5:
 			pitch = (-cyc.x - 0.5) * 0.8 * a
-		_leg(s, target, pitch)
+		_leg(s, target, pitch, lag)
 	# arms swing against the legs; a runner bends the elbows
 	var swing := cos(_phase * TAU) * lerpf(0.3, 0.75, run) * a
 	_turn("upperarm_l", swing + sin(_time * 0.8) * 0.02)
@@ -226,8 +271,9 @@ func _look(delta: float) -> void:
 	_turn_about("head", _right, -_gaze.y * 0.6)
 
 
-## Two-bone IK: puts the ankle of leg `s` at `target` (skeleton space), the knee bending forward.
-func _leg(s: String, target: Vector3, pitch: float) -> void:
+## Two-bone IK: puts the ankle of leg `s` at `target` (skeleton space), the knee bending forward; `twist` turns the
+## foot about the body's up (a foot left behind by a turn).
+func _leg(s: String, target: Vector3, pitch: float, twist: float = 0.0) -> void:
 	var sk := skeleton
 	var thigh: int = _b["thigh_" + s]
 	var calf: int = _b["calf_" + s]
@@ -255,7 +301,7 @@ func _leg(s: String, target: Vector3, pitch: float) -> void:
 	var q2 := Quaternion((ankle_now - knee_pose.origin).normalized(), (hip + dir * reach - knee_pose.origin).normalized())
 	sk.set_bone_global_pose(calf, Transform3D(Basis(q2) * knee_pose.basis, knee_pose.origin))
 	var ankle_pose := sk.get_bone_global_pose(foot)
-	sk.set_bone_global_pose(foot, Transform3D(Basis(_right, pitch) * r_ankle.basis, ankle_pose.origin))
+	sk.set_bone_global_pose(foot, Transform3D(Basis(_up, twist) * Basis(_right, pitch) * r_ankle.basis, ankle_pose.origin))
 
 
 ## Turns a bone about the model's side axis (positive = the hanging limb goes back).

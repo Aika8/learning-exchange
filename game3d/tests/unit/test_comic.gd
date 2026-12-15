@@ -180,7 +180,7 @@ func test_talking_to_a_stroller_opens_a_page_and_gives_the_captain_back() -> voi
 	assert_false(captain.controlled, "the captain listens")
 	assert_true(who.attending(), "and so does the stroller")
 	var stood := who.global_position
-	await wait_physics_frames(90)
+	await wait_physics_frames(150)  # half a turn at Walker.TURN_RATE, and the last step
 	var to := captain.global_position - who.global_position
 	assert_lt(absf(angle_difference(who.body.rotation.y, atan2(to.x, to.z))), 0.15, "who has turned to face the captain")
 	assert_lt(who.global_position.distance_to(stood), 0.3, "and stands there, no stroll during the talk")
