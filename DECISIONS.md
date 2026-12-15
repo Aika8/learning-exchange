@@ -1738,3 +1738,7 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   `BondDefaulted` — it now needs an existing ledger account, as `Payout` and `DividendExDate` do (the economy always
   sends the bond's issuer, which pays its coupons from that account). `ChargeFundFee.fund` stays unchecked: the task
   does not list it as required. Решено без Айки — отменяется так: drop the `issuer` check in `declareDefault`.
+- AUTO-20261215-6 (fund fee fields): решено без Айки: which `ChargeFundFee` fields must be present? Chosen: `fund`
+  not blank, `nav ≥ 0`, `basketValue ≥ 0`, refused with `INVALID_AMOUNT` like the other fields (no events, state
+  unchanged). Not taken: checking that the fund is a known instrument — the engine's instrument list and the
+  application's fund list are separate. Отменяется так: remove the added conditions in `Exchange.chargeFundFee`.
