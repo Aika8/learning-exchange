@@ -701,10 +701,25 @@ func talk(id: String, vars: Dictionary = {}) -> void:
 	_dialog.visible = false
 	_captain.controlled = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_talking(true)
 	await _comic.finished
 
 
+## While a page is open the modelled people in the talk speak with their hands (`Actor`; nothing for a figure
+## built in code): seen as the page opens and closes, and by anything that looks at the world meanwhile.
+func _talking(on: bool) -> void:
+	var people: Array = [_captain.walker]
+	if _talker != null:
+		people.append(_talker.walker)
+	for w in people:
+		if w is Actor:
+			(w as Actor).talk(on)
+			if not on:
+				(w as Actor).emote("neutral")
+
+
 func _on_talk_over(_id: String) -> void:
+	_talking(false)
 	_captain.controlled = not _flying and not _plan.visible and not _post.visible
 	_captain.facing = null
 	if _talker != null:

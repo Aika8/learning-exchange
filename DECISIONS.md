@@ -1715,3 +1715,9 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   A stroller spoken to stops, turns to the captain (`Villager.attend`) and he turns to them; it used to be frozen
   mid-stride facing wherever it walked. A standing body turns at 2.2 rad/s at most and its feet stay where they
   stand in the world, stepping round one at a time when they are 0.35 rad behind (`Walker._turn_feet`).
+- G3D modelled people: **one exception to «flat colours, no textures»** (Aika, 15.12.2026): a modelled person's face
+  is a painted picture (≤ 1024², one a role, on the front of the head only), made by `tools/people/build_role.py`
+  and derived only from our own sheets — its colours are sampled from the role's comic sheet (07 for the captain),
+  its features (brows, lid line, nose, mouth, blush) are drawn in that sheet's manner where the head's own features
+  are. Everything else on a person stays flat palette colour. The captain's neck is sheet 01's open shirt, not
+  sheet 07's cravat (Aika, 15.12). Until ADR-0048 is accepted this shows only with `-- --rigged`.

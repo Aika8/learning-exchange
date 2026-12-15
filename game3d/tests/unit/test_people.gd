@@ -143,6 +143,53 @@ func test_a_foot_on_the_ground_stays_on_its_spot() -> void:
 		assert_between(floor_y, -0.03, 0.06, "%.2f m/s: the feet neither sink into the ground nor hang over it" % speed)
 
 
+## Step by step: from the moment a foot comes down to the moment it leaves the ground, how far it ends from where
+## it landed. A median over frames can hide a foot that creeps one way and back; a stance cannot.
+func test_every_step_ends_where_it_landed() -> void:
+	for speed: float in [Villager.PACE, Mover.WALK, Mover.RUN]:
+		var made := _captain()
+		var p: Node3D = made[0]
+		var w: Actor = made[1]
+		var sk: Skeleton3D = made[2]
+		var dt := 1.0 / 120.0
+		var low := func(side: String) -> Vector3:
+			var ankle := _world(p, sk, "foot_" + side)
+			var ball := _world(p, sk, "ball_" + side)
+			return ankle if ankle.y < ball.y else ball
+		var floor_y := 9.0
+		for i in 600:
+			w.step(dt, speed)
+			if i > 300:
+				floor_y = minf(floor_y, minf((low.call("l") as Vector3).y, (low.call("r") as Vector3).y))
+		var z := 0.0
+		var landed := {}  # side → where its stance began
+		var worst := 0.0
+		var total := 0.0
+		var stances := 0
+		for i in 960:
+			w.step(dt, speed)
+			z += speed * dt
+			p.position.z = z
+			for side: String in ["l", "r"]:
+				var now: Vector3 = low.call(side)
+				var down := now.y < floor_y + 0.02
+				if down and not landed.has(side):
+					landed[side] = now
+				elif down:
+					landed[side + "_at"] = now
+				elif landed.has(side):
+					if landed.has(side + "_at"):
+						var moved := absf((landed[side + "_at"] as Vector3).z - (landed[side] as Vector3).z)
+						worst = maxf(worst, moved)
+						total += moved
+						stances += 1
+					landed.erase(side)
+					landed.erase(side + "_at")
+		assert_gt(stances, 6, "%.1f m/s: he takes steps" % speed)
+		gut.p("%.1f m/s: %d steps; a foot ends %.3f m from where it landed on average, %.3f m at worst" % [speed, stances, total / maxf(1.0, stances), worst])
+		assert_lt(worst, 0.07 if speed < 2.0 else 0.035, "%.1f m/s: a foot ended %.3f m from where it landed" % [speed, worst])
+
+
 func test_each_gait_is_one_clip_timed_to_the_ground() -> void:
 	var walk := 1.0
 	var jog := 6.0

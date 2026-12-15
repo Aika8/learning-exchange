@@ -21,12 +21,12 @@ const UPPER: Array[String] = ["spine_02", "spine_03", "neck_01", "head", "clavic
 ## The comic's moods (ComicFaces.EMOTIONS) as face shape keys, pushed past 1 where the sheet's faces are bolder
 ## than a real face: they have to read from across a wharf.
 const MOODS := {
-	"neutral": {},
-	"happy": {"mouthSmileLeft": 1.3, "mouthSmileRight": 1.3, "cheekSquintLeft": 0.8, "cheekSquintRight": 0.8, "eyeSquintLeft": 0.4, "eyeSquintRight": 0.4, "browOuterUpLeft": 0.4, "browOuterUpRight": 0.4, "jawOpen": 0.15},
-	"surprised": {"eyeWideLeft": 1.6, "eyeWideRight": 1.6, "browInnerUp": 1.5, "browOuterUpLeft": 1.5, "browOuterUpRight": 1.5, "jawOpen": 0.6, "mouthFunnel": 0.4},
-	"sly": {"mouthSmileLeft": 1.1, "browDownRight": 1.2, "eyeSquintRight": 0.8, "browOuterUpLeft": 1.2, "eyeSquintLeft": 0.2},
-	"worried": {"browInnerUp": 1.7, "mouthFrownLeft": 1.0, "mouthFrownRight": 1.0, "eyeWideLeft": 0.5, "eyeWideRight": 0.5, "mouthStretchLeft": 0.4, "mouthStretchRight": 0.4},
-	"angry": {"browDownLeft": 1.8, "browDownRight": 1.8, "noseSneerLeft": 1.0, "noseSneerRight": 1.0, "mouthPressLeft": 0.6, "mouthPressRight": 0.6, "eyeSquintLeft": 0.6, "eyeSquintRight": 0.6, "mouthUpperUpLeft": 0.5, "mouthUpperUpRight": 0.5},
+	"neutral": {"mouthSmileLeft": 0.3, "mouthSmileRight": 0.3},
+	"happy": {"mouthSmileLeft": 1.4, "mouthSmileRight": 1.4, "cheekSquintLeft": 0.9, "cheekSquintRight": 0.9, "eyeSquintLeft": 0.5, "eyeSquintRight": 0.5, "browOuterUpLeft": 0.6, "browOuterUpRight": 0.6, "jawOpen": 0.3},
+	"surprised": {"eyeWideLeft": 1.8, "eyeWideRight": 1.8, "browInnerUp": 1.8, "browOuterUpLeft": 1.8, "browOuterUpRight": 1.8, "jawOpen": 0.7, "mouthFunnel": 0.5},
+	"sly": {"mouthSmileLeft": 1.3, "mouthSmileRight": 0.2, "browDownRight": 1.6, "eyeSquintRight": 1.0, "browOuterUpLeft": 2.4, "eyeWideLeft": 0.4},
+	"worried": {"browInnerUp": 2.6, "browOuterUpLeft": -0.8, "browOuterUpRight": -0.8, "mouthFrownLeft": 1.2, "mouthFrownRight": 1.2, "eyeWideLeft": 0.7, "eyeWideRight": 0.7, "mouthStretchLeft": 0.5, "mouthStretchRight": 0.5},
+	"angry": {"browDownLeft": 2.2, "browDownRight": 2.2, "noseSneerLeft": 1.0, "noseSneerRight": 1.0, "mouthUpperUpLeft": 0.9, "mouthUpperUpRight": 0.9, "mouthFrownLeft": 0.6, "mouthFrownRight": 0.6, "eyeSquintLeft": 0.7, "eyeSquintRight": 0.7, "jawOpen": 0.2},
 }
 
 var tree: AnimationTree

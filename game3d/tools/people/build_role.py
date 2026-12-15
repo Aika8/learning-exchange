@@ -137,6 +137,37 @@ def lead(w):
     return max(w, key=w.get) if w else ""
 
 
+# The comic's eyes are larger than a real face's: everything round each eye (lids, socket, the eyeball itself) is
+# grown about the eye's centre, fading out towards the nose, the brow and the cheek, and what the face units do
+# there grows with it, so a blink still closes the larger eye.
+GROW = SPEC.get("face", {}).get("eyes_bigger", 0.0)
+P0 = [p.copy() for p, _ in VERTS]  # where the face's vertices and eyes were before the eyes were grown: the paint is
+E0 = list(EYES)                    # laid out on that face (the unwrapping is its), and grows with the skin
+if GROW and EYES:
+    to_local = W.inverted()
+    number_of = [int(a.value) for a in body.data.attributes["number"].data]
+    reach = EYES[0][1] * 2.7
+    grown = {}
+    for i, v in enumerate(body.data.vertices):
+        p = VERTS[i][0]
+        centre, radius = min(EYES, key=lambda e: (Vector((p.x, 0, p.z)) - Vector((e[0].x, 0, e[0].z))).length)
+        d = (Vector((p.x, 0, p.z)) - Vector((centre.x, 0, centre.z))).length
+        if d > reach or p.y > centre.y + radius * 1.5:
+            continue
+        fade = 1.0 if d < radius * 1.2 else 0.5 + 0.5 * math.cos(math.pi * (d - radius * 1.2) / (reach - radius * 1.2))
+        f = 1.0 + GROW * fade
+        v.co = to_local @ Vector((centre.x + (p.x - centre.x) * f, p.y, centre.z + (p.z - centre.z) * f))
+        grown[number_of[i]] = f
+    for offsets in FACE_OFFSETS.values():
+        for n in offsets:
+            if n in grown:
+                offsets[n] = offsets[n] * grown[n]
+    body.data.update()
+    EYES = [(c, r * (1.0 + GROW * 0.92)) for c, r in EYES]
+    VERTS = [(W @ v.co, VERTS[i][1]) for i, v in enumerate(body.data.vertices)]
+    NORMALS = [(W.to_3x3() @ v.normal).normalized() for v in body.data.vertices]
+
+
 def kind(name):
     n = name.rsplit("_", 1)[0] if name.endswith(("_l", "_r")) else name
     if n in ("head", "neck_01"):
@@ -238,7 +269,7 @@ for poly in body.data.polygons:
 
 def paint_face():
     """The face as a drawing, after the comic's sheet: one small picture laid over the head, painted here from the
-    sheet's own colours (skin, shade, ink, blush, taken from its pixels) and with its shapes — thick tapering brows,
+    sheet's own colours (skin, shade, ink, blush, taken from its pixels) and in its manner — thick tapering brows,
     a dark line on the upper lid, the side of the nose, the line of the mouth and the lower lip's shade, a blush on
     the cheeks. It is painted where this head's own features are (the lid's edge, where the lips meet, the brow
     above the eye), so it sits on any build of head and moves with every expression."""
@@ -295,9 +326,9 @@ def paint_face():
 
     # --- where metres on the face are on the picture: fitted on the front of this face (eyes to mouth), the
     # vertices that sit on another piece of the unwrapping thrown out and the fit made again
-    eye_z = EYES[0][0].z
-    front = [(VERTS[v][0], q) for v, places in spots.items() for q in places
-             if abs(VERTS[v][0].x) < 0.06 and VERTS[v][0].y < EYES[0][0].y + 0.01 and eye_z - 0.08 < VERTS[v][0].z < eye_z + 0.045]
+    eye_z = E0[0][0].z
+    front = [(P0[v], q) for v, places in spots.items() for q in places
+             if abs(P0[v].x) < 0.06 and P0[v].y < E0[0][0].y + 0.01 and eye_z - 0.08 < P0[v].z < eye_z + 0.045]
     fit = None
     for again in range(4):
         A = np.array([[p.x, p.z, 1.0] for p, _ in front])
@@ -311,8 +342,8 @@ def paint_face():
     # the faces of the front of the face: every corner where the fit expects it, between brow and chin
     def on_front(p):
         for l, vi in zip(p.loop_indices, p.vertices):
-            q = VERTS[vi][0]
-            if abs(q.x) > 0.075 or not (eye_z - 0.105 < q.z < eye_z + 0.06) or q.y > EYES[0][0].y + 0.035:
+            q = P0[vi]
+            if abs(q.x) > 0.075 or not (eye_z - 0.105 < q.z < eye_z + 0.06) or q.y > E0[0][0].y + 0.035:
                 return False
             if np.linalg.norm(np.array(uv[l].uv[:]) - raw(q.x, q.z)) > 0.02:
                 return False
@@ -342,9 +373,9 @@ def paint_face():
     yy, xx = np.mgrid[0:size, 0:size]
     px = (xx + 0.5) / size
     py = (yy + 0.5) / size  # row 0 is v = 0: Blender's pictures start at the bottom
-    eye_l, eye_r = EYES[0][0], EYES[1][0]
+    eye_l, eye_r = E0[0][0], E0[1][0]
     unit = float(np.linalg.norm(place(eye_l.x, eye_l.z) - place(eye_r.x, eye_r.z)))  # the eyes' distance on the picture
-    r_eye = EYES[0][1]
+    r_eye = E0[0][1]
     # cheeks: a blush under each eye
     for eye in (eye_l, eye_r):
         c = place(eye.x * 1.25, eye.z - r_eye * 3.2)
@@ -362,12 +393,12 @@ def paint_face():
         stroke(pts, [unit * 0.062, unit * 0.058, unit * 0.045, unit * 0.014], brow_colour)
     # lids: the pen's line along the upper lid's edge, a flick at the outer corner
     for sign, unit_name in ((1, "eyeBlinkLeft"), (-1, "eyeBlinkRight")):
-        lid = [v for v in moved_by(unit_name, cfg.get("lid", 0.8)) if v in at]
-        pts = line_of(lid, 9)
-        if len(pts) >= 2:
-            stroke(pts, [unit * (0.016 + 0.016 * math.sin(math.pi * i / (len(pts) - 1))) for i in range(len(pts))], ink)
+        lid = [v for v in moved_by(unit_name, cfg.get("lid", 0.55)) if v in at]
+        pts = line_of(lid, 11)
+        if len(pts) >= 2:  # a heavy line the whole length of the lid, thickest in the middle, as the comic inks an eye
+            stroke(pts, [unit * (0.022 + 0.03 * math.sin(math.pi * i / (len(pts) - 1))) for i in range(len(pts))], ink)
     # the nose: its shaded side and the nostril's line, on the side away from the light
-    tip = min((VERTS[v][0] for v in at if abs(VERTS[v][0].x) < 0.012 and eye_z - 0.07 < VERTS[v][0].z < eye_z), key=lambda q: q.y)
+    tip = min((P0[v] for v in at if abs(P0[v].x) < 0.012 and eye_z - 0.07 < P0[v].z < eye_z), key=lambda q: q.y)
     stroke([place(-0.012, eye_l.z - r_eye * 0.6), place(-0.016, tip.z + 0.012), place(-0.013, tip.z - 0.004)], [unit * 0.012, unit * 0.018, unit * 0.012], shade, strength=0.9, soft=unit * 0.02)
     stroke([place(-0.014, tip.z - 0.008), place(-0.003, tip.z - 0.013), place(0.008, tip.z - 0.009)], [unit * 0.012, unit * 0.014, unit * 0.008], ink, strength=0.85)
     # the mouth: the line where the lips meet, and the lower lip's shade under it
@@ -595,9 +626,16 @@ def eyes():
     for centre, radius in EYES:
         r = radius * FACE.get("eye_size", 1.0)
         piece.blob(centre, r, w, "eye_white", rings=6, segs=10)
-        piece.cap(centre, look, r, FACE.get("iris", 0.62), 1.012, w, "iris")
-        piece.cap(centre, look, r, FACE.get("iris", 0.62) * 0.48, 1.024, w, "ink")
-        piece.cap(centre, (look + Vector((0.22, 0, 0.26))).normalized(), r, 0.1, 1.04, w, "eye_white", segs=6)
+        piece.cap(centre, look, r, FACE.get("iris", 0.62), 1.03, w, "iris", segs=16)
+        piece.cap(centre, look, r, FACE.get("iris", 0.62) * 0.48, 1.05, w, "ink", segs=14)
+        piece.cap(centre, (look + Vector((0.22, 0, 0.26))).normalized(), r, 0.1, 1.07, w, "eye_white", segs=6)
+    if lips:  # behind the lips: the dark of the mouth and a row of teeth under the upper lip, seen when it opens
+        pts = [VERTS[i][0] for i in lips]
+        mid = sum(pts, Vector()) / len(pts)
+        front = min(q.y for q in pts)
+        wide = max(abs(q.x) for q in pts)
+        piece.box(Vector((0, front + 0.034, mid.z - 0.004)), (wide * 1.05, 0.02, 0.022), w, "ink")  # well inside the head
+        piece.box(Vector((0, front + 0.021, mid.z + 0.003)), (wide * 0.95, 0.004, 0.006), w, "eye_white")
     piece.build()
 
 
@@ -727,12 +765,12 @@ def coat():
         piece.band(rows_f, lambda r, i, p: nearest_weights(p), "coat", closed=False, flip=sx > 0)
     # the half-belt across the small of the back, a brass button at each end
     back = []
-    for dz in (0.0, 0.05):
-        c2, rx2, ry2 = section(WAIST + 0.01 + dz)
-        back.append(ellipse(c2, rx2 + 0.036, ry2 + 0.036, 9, math.pi - 0.62, math.pi + 0.62, closed=False))
-    piece.band(back, {"pelvis": 0.5, "spine_01": 0.5}, "coat", closed=False)
-    for end in (back[0][0].lerp(back[1][0], 0.5), back[0][-1].lerp(back[1][-1], 0.5)):
-        piece.blob(end + (end - Vector((0, section(WAIST)[0].y, end.z))).normalized() * 0.008, 0.013, {"pelvis": 0.5, "spine_01": 0.5}, "trim", rings=3, segs=6)
+    for dz in (-0.012, 0.0, 0.06, 0.072):  # a broad tab with a piped edge above and below
+        c2, rx2, ry2 = section(WAIST + 0.005 + dz)
+        back.append(ellipse(c2, rx2 + 0.05, ry2 + 0.05, 11, math.pi - 0.7, math.pi + 0.7, closed=False))
+    piece.band(back, {"pelvis": 0.5, "spine_01": 0.5}, "coat", closed=False, edge="trim", edge_rows=(0, 2))
+    for end in (back[1][1].lerp(back[2][1], 0.5), back[1][-2].lerp(back[2][-2], 0.5)):
+        piece.blob(end + (end - Vector((0, section(WAIST)[0].y, end.z))).normalized() * 0.012, 0.017, {"pelvis": 0.5, "spine_01": 0.5}, "trim", rings=4, segs=7)
     piece.build(two_sided=True)
     # buttons down both fronts
     if cfg.get("buttons", 0):
@@ -870,21 +908,24 @@ def hair():
     def tuft(a, top, long, out, sway, tone):
         root = Vector((c.x + math.sin(a) * rx * 0.86, c.y - math.cos(a) * ry * 0.86, top))
         away = Vector((math.sin(a), -math.cos(a), 0))
-        side = Vector((math.cos(a), math.sin(a), 0)) * sway
-        pts = [root,
-               root + away * (0.03 + out) + Vector((0, 0, -long * 0.25)) + side * 0.3,
-               root + away * (0.035 + out * 1.3) + Vector((0, 0, -long * 0.65)) + side,
-               root + away * (0.06 + out * 1.6) + Vector((0, 0, -long)) + side * 1.6]
-        piece.tube(pts, [thick * 1.0, thick * 1.15, thick * 0.95, thick * 0.5], w, tone, sides=8)
+        side = Vector((math.cos(a), math.sin(a), 0))
+        pts = []
+        steps = 6
+        for k in range(steps + 1):  # a wave: out from the scalp, down, swaying from side to side, the end turning out
+            f = k / steps
+            pts.append(root + away * (0.012 + (0.03 + out) * math.sin(f * math.pi * 0.6) + 0.03 * f * f)
+                       + Vector((0, 0, -long * f)) + side * sway * math.sin(f * math.pi * 1.6))
+        piece.tube(pts, [thick * (0.75 + 0.55 * math.sin(math.pi * min(1.0, k / steps * 1.25))) * (1.0 if k < steps else 0.45) for k in range(steps + 1)], w, tone, sides=10)
 
     count = cfg.get("locks", 34)
     for k in range(count):
         a = math.radians(88 + (360 - 176) * (k + rnd.uniform(-0.4, 0.4)) / (count - 1))  # round the back, behind the ears: off the cheeks
         tone = "hair" if rnd.random() < 0.6 else "hair_light"
-        tuft(a, TOP - 0.035 - rnd.uniform(0.0, 0.05), reach * rnd.uniform(0.55, 1.0), rnd.uniform(0.0, 0.025), rnd.uniform(-0.035, 0.035), tone)
+        tuft(a, TOP - 0.035 - rnd.uniform(0.0, 0.04), reach * rnd.uniform(0.6, 1.0), rnd.uniform(0.0, 0.02), rnd.uniform(0.02, 0.04) * (1 if k % 2 else -1), tone)
+    thick *= 0.55  # the fringe is finer than the mane
     for k in range(7):  # the fringe: short tufts swept across the top of the brow, out from under the brim
         a = math.radians(-58 + 116 * k / 6 + rnd.uniform(-5, 5))
-        tuft(a, TOP - 0.034, rnd.uniform(0.01, 0.02), 0.0, rnd.uniform(0.015, 0.03) * (1 if k % 2 else -1), "hair" if k % 2 else "hair_light")
+        tuft(a, TOP - 0.034, rnd.uniform(0.012, 0.022), 0.0, rnd.uniform(0.008, 0.016) * (1 if k % 2 else -1), "hair" if k % 2 else "hair_light")
     piece.build()
 
 

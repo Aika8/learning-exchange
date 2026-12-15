@@ -27,14 +27,18 @@ hat, hair, gear) is modelled from measurements of that body and weighted to its 
 eyeballs and eyebrow cards are replaced by eyes built as geometry (a white ball, a clear iris, a pupil, a point of
 light), and the front of the head carries one small painted picture (1024², our own, made by the build script):
 its colours are taken from the pixels of the comic sheet (the lit skin, the skin in shade, the pen's ink, the
-blush), and its shapes are the sheet's — thick tapering brows above the eyes, the pen's line on the upper lid,
+blush), and its features are drawn in the sheet's manner (written as strokes in the build script, not traced from
+the drawing) — thick tapering brows above the eyes, a heavy line on the upper lid,
 the shaded side of the nose and the nostril, the line where the lips meet and the lower lip's shade, a blush on
 the cheeks — painted where this head's own features are (found from what the face units move and from the
 eyes' place), so the paint sits on any build of head and moves with every expression. The face units are files of vertex numbers of the whole base mesh:
 they are read while the mesh still has those numbers and attached at the very end by number (the first build
 attached them after deleting the bare feet, and the left half of the face moved the left hand instead; a test now
-checks that both sides move and nothing below the collar bones does). The comic's six moods are pushed past 1 on
-those keys so they read from across a wharf. Everything else is flat palette colour; the painted face is the only picture. Output:
+checks that both sides move and nothing below the collar bones does). The comic's six moods are pushed past 1 on those keys and made
+asymmetric where the sheet's are (one brow up for sly, the inner brows up for worried); the eyes and everything
+round them are grown by 45 % about their centres (lids, socket, eyeball, and what the face units do there), and a
+dark mouth with a row of teeth sits behind the lips. This is the one exception to «flat colours, no textures»
+(DECISIONS.md, 15.12.2026): a face picture derived only from our own sheets. Everything else is flat palette colour; the painted face is the only picture. Output:
 `game3d/people/<role>.glb`, committed (the captain: 31.0k triangles, 1.6 MB), so CI, cloud runs and Aika's checkout need no Blender.
 
 **Motion.** `tools/people/bake_clips.gd` bakes the libraries' clips onto our rig offline (the two rests differ: theirs
@@ -72,13 +76,15 @@ accepted the models show only with `-- --rigged` (`People.on`).
 - No runtime dependency: two committed files a role and a library.
 
 ## Risks and costs
-- **Where the captain still differs from sheets 01 and 07** (three independent judges' lists over three rounds):
-  the eyes are about half the size of the comic's; the jaw is softer; a smile or a snarl shows no teeth; the skin
-  has no hatching and the painted lines do not change with the island's technique beyond what the ink pass does to
-  everything; the hair is tousled tufts with hard facets, not soft waves; the shirt's edge under the coat is
-  ragged where the coat's shell was cut; the boots are simple with long toes; the sash, spyglass and pouch are
-  plain shapes; the neckcloth is after sheet 07 (sheet 01 draws an open shirt — which sheet wins for the captain
-  is Aika's call).
+- **Where the captain still differs from sheets 01 and 07** (four independent judges' lists over the rounds): the
+  face is a painted 3D face, not the comic's ink drawing — the jaw is soft and has no drawn line, the skin has no
+  hatching, the painted lines do not change with the island's technique beyond what the ink pass does to
+  everything, and in the game's light the skin is greyer than the sheet's peach; in the world, at the distance of
+  a talk seen by the game's own camera, the face is some twenty pixels tall and the moods cannot be read there —
+  they read in close-ups and in the comic's panels, which is where a talk shows faces; in a `close` panel the
+  model stands in profile (the shot was framed for a portrait); the hair is wavy tufts, still with hard edges;
+  the shirt's edge under the coat is ragged where the coat's shell was cut; the boots are simple with long toes;
+  the sash, spyglass and pouch are plain shapes.
 - The painted face is fitted to the front of the head by a flat map from metres to picture, good between brow
   and mouth; a very different head (a child, a broad old face) must be looked at before it is trusted.
 - An agent cannot sculpt a likeness: a person matches the sheet by hair, hat, build, dress and colour, not as a portrait.
