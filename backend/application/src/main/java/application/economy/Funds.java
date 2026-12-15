@@ -1,5 +1,6 @@
 package application.economy;
 
+import java.math.BigInteger;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -36,6 +37,22 @@ public final class Funds {
 
     public static Optional<Fund> fund(String instrument) {
         return FUNDS.stream().filter(f -> f.instrument().equals(instrument)).findFirst();
+    }
+
+    private static final BigInteger FEE_DIVISOR = BigInteger.valueOf(10_000L * 365);
+    private static final BigInteger LONG_MAX = BigInteger.valueOf(Long.MAX_VALUE);
+
+    /**
+     * TER for {@code days}: floor(nav × terBps × days / (10 000 × 365)), exact, {@link Long#MAX_VALUE} when it does not
+     * fit, 0 for a negative NAV. Equals the old {@code nav * terBps * days / 10_000 / 365} wherever that fitted.
+     */
+    public static long feeFor(long nav, long terBps, int days) {
+        if (nav <= 0 || terBps <= 0 || days <= 0) {
+            return 0;
+        }
+        BigInteger fee = BigInteger.valueOf(nav).multiply(BigInteger.valueOf(terBps)).multiply(BigInteger.valueOf(days))
+                .divide(FEE_DIVISOR);
+        return fee.compareTo(LONG_MAX) > 0 ? Long.MAX_VALUE : fee.longValueExact();
     }
 
     /** 1 − (1 − TER)^years in basis points: what the fee takes over {@code years} at zero growth. */
