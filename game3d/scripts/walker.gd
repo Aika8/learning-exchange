@@ -12,6 +12,7 @@ extends RefCounted
 const LEGS: Array[String] = ["l", "r"]
 const REACH := 0.62  ## the furthest a planted foot goes ahead of or behind the hip, as a share of the leg
 const MIN_STANCE := 0.34  ## a sprinter's foot is still on the ground a third of the cycle
+const WALK_STANCE := 0.55  ## a walk keeps both feet down part of the time, whatever the leg
 const LEG := 0.85  ## metres hip to ankle, until a skeleton says otherwise
 
 var skeleton: Skeleton3D
@@ -96,15 +97,21 @@ static func stance(speed: float) -> float:
 
 ## The cycle a leg of `leg` metres can really walk at a speed: [seconds per cycle, stance share]. While planted the
 ## foot travels speed × stance × period under the body; when that is more than the leg reaches (a short person, a
-## fast pace) the foot first spends less of the cycle on the ground, then the cadence quickens. Never a slide.
+## fast pace) the foot spends less of the cycle on the ground, then the cadence quickens. Never a slide. Below the
+## pace where a body of that leg breaks into a run it stays a walk: quicker steps, both feet still down in between.
 static func gait(speed: float, leg: float) -> Vector2:
 	var t := period(speed)
 	var share := stance(speed)
-	var most := 2.0 * REACH * leg
+	var most := 2.0 * REACH * maxf(leg, 0.05)
 	if speed * share * t > most:
-		share = maxf(MIN_STANCE, most / (speed * t))
+		share = maxf(WALK_STANCE if speed < run_from(leg) else MIN_STANCE, most / (speed * t))
 		t = minf(t, most / (speed * share))
 	return Vector2(t, share)
+
+
+## The pace, m/s, at which a body with a leg of `leg` metres changes from walking to running (Froude number 0.5).
+static func run_from(leg: float) -> float:
+	return sqrt(0.5 * 9.81 * leg)
 
 
 ## Where a foot is in its cycle at phase `p` (0 = heel strike): [forward offset −1..1 of the half stride, lift 0..1].

@@ -82,6 +82,13 @@ func test_a_planted_foot_does_not_slide() -> void:
 			assert_eq(a.y, 0.0)
 			assert_gte(cycle.y, Walker.MIN_STANCE, "the foot is on the ground long enough to carry the body")
 	assert_eq(Walker.gait(1.4, 0.85), Vector2(Walker.period(1.4), Walker.stance(1.4)), "a stroll keeps its easy cycle")
+	# a child strolls with the villagers (Villager.PACE): quicker steps on short legs, still a walk
+	var child := Walker.gait(Villager.PACE, 0.585)
+	assert_gt(child.y, 0.5, "a child's stroll has both feet down part of the time: it is not a run")
+	assert_between(2.0 / child.x, 1.8, 3.0, "at a child's quick step, not a flutter")
+	assert_lt(Walker.gait(Mover.RUN, 0.86).y, 0.5, "the captain's run has a moment in the air")
+	assert_lt(2.0 / Walker.gait(Mover.RUN, 0.86).x, 5.0, "at a runner's cadence")
+	assert_true(is_finite(Walker.gait(0.0, 0.85).x) and is_finite(Walker.gait(3.0, 0.0).x), "no cycle is ever endless or empty")
 	assert_gt(Walker.stance(1.4), 0.5, "walking: both feet down part of the time")
 	assert_lt(Walker.stance(7.0), 0.5, "running: a moment in the air")
 	assert_gt(Walker.foot_cycle(0.8, 0.6).y, 0.5, "the swinging foot is lifted")
@@ -90,10 +97,11 @@ func test_a_planted_foot_does_not_slide() -> void:
 
 ## The whole gait on a built person, not only its formula: the body moves at a steady speed and, while the leg
 ## carries the body (the middle of its time on the ground), the ankle stays where it was put down. At heel strike
-## and push-off the straight leg cannot reach the ground point and the ankle lifts off it: the gait has no foot roll.
+## and push-off the straight leg cannot reach the ground point and the ankle lifts off it: the gait has no foot roll
+## (measured over the whole time on the ground the ankle still drifts 4–13 cm; the middle is what this holds).
 func test_the_planted_ankle_stays_put_in_the_world() -> void:
 	for role: String in ["captain", "child"]:
-		for speed: float in [1.5, Mover.WALK, Mover.RUN]:
+		for speed: float in [1.5, 2.5, Mover.WALK, Mover.RUN]:
 			var p := Proc.figure(Color("8a6a4a"), Color("2a3550"), role, role)
 			add_child_autofree(p)
 			var walker := Walker.attach(p)
