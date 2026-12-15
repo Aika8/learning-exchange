@@ -362,3 +362,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 
 ## 2026-12-15
 - accepted: AUTO-20261215-1 ← issue#531#1 «Show a squeezed short's AMBER bad debt in the position view»
+- accepted: AUTO-20261215-2 ← docs/backlog/tech-debt/2026-12-14-LE-120-1.md#1 «Give a short's leftover cash to the bank when the stop-out leaves AMBER bad debt»
