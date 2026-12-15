@@ -795,6 +795,14 @@ func _scene(scene: String) -> Node:
 		return null
 	for i in 5:
 		await get_tree().physics_frame
+	# The navigation map is built over the first physics frames after a scene opens (measured: up to 5), so a path
+	# asked for now may come back empty and a reachable place look unreachable. Wait until the map answers.
+	var opened := get_tree().current_scene
+	var cap: Variant = opened.get("_captain")
+	if cap is Node3D:
+		await _until(func() -> bool:
+			var map := (cap as Node3D).get_world_3d().navigation_map
+			return NavigationServer3D.map_get_iteration_id(map) > 0 and not NavigationServer3D.map_get_path(map, (cap as Node3D).global_position, (cap as Node3D).global_position + Vector3(1.5, 0, 0), true).is_empty(), WAIT_S)
 	return get_tree().current_scene
 
 
