@@ -1,0 +1,23 @@
+{
+  "captain": {
+    "sheet": "docs/design/concepts/01-captain.jpg",
+    "body": {"gender": 1.0, "age": 0.46, "muscle": 0.6, "weight": 0.45, "height": 0.6, "proportions": 0.65},
+    "shape": {
+      "head-scale-vert-incr": 0.3, "head-scale-horiz-incr": 0.3, "head-scale-depth-incr": 0.3,
+      "l-eye-scale-incr": 0.6, "r-eye-scale-incr": 0.6,
+      "nose-scale-vert-incr": 0.25, "chin-prominent-incr": 0.3
+    },
+    "colours": {
+      "skin": "#f2c58a", "lips": "#d98f6b", "shirt": "#f4ece4", "breeches": "#efe2c8", "stockings": "#f4ece4",
+      "boots": "#5e3b28", "boot_top": "#8a5a3c", "coat": "#22324f", "trim": "#d9a441", "sash": "#a8322a",
+      "leather": "#8a5a3c", "leather_light": "#b07a57", "hat": "#22324f", "hair": "#5e3b28", "hair_light": "#8a5a3c"
+    },
+    "wear": {
+      "shirt": {}, "lace": {}, "boots": {}, "cuffs": {},
+      "coat": {"hem": -0.06, "flare": 0.11, "open": 0.05, "buttons": 5},
+      "collar": {}, "jabot": {}, "sash": {"knot": 1}, "belt": {},
+      "tricorn": {"brim": 0.13}, "hair": {"length": 0.2, "locks": 46, "curl": 1.0},
+      "pouch": {}, "spyglass": {}
+    }
+  }
+}
