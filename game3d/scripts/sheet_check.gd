@@ -276,6 +276,8 @@ static func golden(tree: SceneTree) -> void:
 	var dir := Session.arg("golden")
 	DirAccess.make_dir_recursive_absolute(dir)
 	var update := not Session.arg("golden-update").is_empty()
+	Wind.still = true  # compared pictures hold still: the sway would differ from run to run
+	Wind.blow(0.0)
 	var failed: Array[String] = []
 	if not Session.arg("only").is_empty() and not GOLDEN.has(Session.arg("only")):
 		printerr("golden: no key view for '%s' (%s)" % [Session.arg("only"), ", ".join(GOLDEN.keys())])
