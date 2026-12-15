@@ -1494,6 +1494,16 @@ Build and CI
   `floor(balance × rate / D)` whenever that product fitted, so every journal replays the same; only a sum that no
   longer fits (`Math.addExact`) skips the deposit (no event, `lastAccrualTs` kept). Отменяется так: restore the
   `multiplyExact` line and remove the catch.
+- AUTO-20261215-1: how a squeezed short's AMBER bad debt shows in the position view — chosen: a documented quote
+  valuation in the existing `badDebt` field (no new field, no contract change). `badDebt` (SPARK minor units) =
+  unrepaid SPARK loan + unrepaid AMBER × the last trade price at the moment the position closes (the trade that
+  finished the buy-back; the entry price if the instrument has never traded). It is fixed at close and not revalued
+  by later trades. In LE-120's squeeze: 38 AMBER × 1000.00 = 3 800 000 SPARK minor units. The base amount itself is
+  still in `MarginPositionClosed.badDebtBase`, and replay rebuilds the figure with no journal change. Not taken: a
+  new `badDebtBase` field in `MarginView` and `api/openapi.yaml` (needs a contract change outside this task's paths);
+  revaluing at each later trade (the bank's loss would wander after the position is gone). The bank's ledger is
+  unchanged: it is still short the AMBER itself. Решено без Айки — отменяется так: remove the `badDebtBase × price`
+  term in `Exchange.settle`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 

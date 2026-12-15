@@ -799,7 +799,10 @@ public final class Exchange {
         ledger.transferAvailable(p.sub, p.owner, i.base(), base - repayBase);
         p.status = MarginView.Status.CLOSED;
         p.returned = quote - repayQuote;
-        p.badDebt = p.loanQuote - repayQuote;
+        // Bad debt in quote: unrepaid quote plus unrepaid base valued at the last trade price at close (DECISIONS.md).
+        long badDebtBase = p.loanBase - repayBase;
+        p.badDebt = p.loanQuote - repayQuote + (badDebtBase == 0 ? 0
+                : Math.multiplyExact(badDebtBase, lastPrice(p.instrument).orElse(p.entryPrice)));
         p.closedTs = ts;
         events.add(new Event.MarginPositionClosed(ts, p.id, p.owner, p.closeReason, quote - repayQuote, base - repayBase,
                 p.loanQuote - repayQuote, p.loanBase - repayBase));
