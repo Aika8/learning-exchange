@@ -133,6 +133,29 @@ class MarginClosingTest {
         assertNothingCreated();
     }
 
+    @Test
+    void aSqueezedShortShowsTheBankLossInItsViewValuedAtTheClosingTradePrice() {
+        place("taker", BUY, 50_000, 100);
+        long id = run(new Command.OpenMargin("aika", FX, SELL, 100, 4)).orderId();
+        place("maker", SELL, 100_000, 200);
+        Outcome gap = place("taker", BUY, 100_000, 1);
+
+        Event.MarginPositionClosed closed = only(gap, Event.MarginPositionClosed.class);
+        assertEquals(38, closed.badDebtBase());
+        MarginView p = ex.position(id).orElseThrow();
+        assertEquals(MarginView.Status.CLOSED, p.status());
+        // 38 AMBER the bank never got back, valued in SPARK at the last trade price at close (1000.00).
+        assertEquals(100_000L, p.lastPrice());
+        assertEquals(38L * 100_000, p.badDebt());
+        assertTrue(p.badDebt() > 0);
+
+        // The figure is fixed at close: later trades at another price do not revalue it.
+        place("maker", SELL, 50_000, 1);
+        place("taker", BUY, 50_000, 1);
+        assertEquals(50_000L, ex.position(id).orElseThrow().lastPrice());
+        assertEquals(38L * 100_000, ex.position(id).orElseThrow().badDebt());
+    }
+
     private void assertSubAccountEmpty(String sub) {
         for (String asset : List.of("SPARK", "AMBER")) {
             assertEquals(0, ex.ledger().available(sub, asset), sub + " " + asset);
