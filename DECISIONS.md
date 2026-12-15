@@ -1702,6 +1702,13 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   positions, deposits), so a retry returns the first id with no events whatever happened since — a halt, a fill, a
   cancel, spent money, or different parameters (the key wins over the parameters). `placeConditional` used to check
   `UNKNOWN_INSTRUMENT`/`MARKET_CLOSED` first and refused a retried stop after a halt.
+- G3D trees (`Foliage`, `Wind`): a tree is a bent stem with boughs and a crown of several leaf masses (a conifer:
+  drooping skirts), each its own shape from its seed, swaying in one wind that a storm raises. Colours are exactly
+  the ones each tree had (a crown of one colour; the linden's three olives by height): no new shades, so the palette
+  check and `known.json` are untouched. Stem and crown are separate meshes (a conifer's skirts one each) because
+  colliders are made from the meshes: a hull over stem and boughs was an invisible wall at knee height. Compared
+  pictures (`--golden`) are taken with the wind still. Golden views of Spark Harbour, Silk Reach, Amber Cliff and
+  the index island refreshed in the same change: they show the new trees.
 - G3D gait: a planted foot never travels further than the leg reaches (`Walker.gait`). The old cycle capped the
   stride at 0.62 × leg but kept the slow cadence, so at the captain's 4.2 m/s the planted ankle slid 0.40 m a step
   (0.60 m for a child). Now the foot first spends less of the cycle on the ground (down to a third), then the cadence
