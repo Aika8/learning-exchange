@@ -930,7 +930,8 @@ public final class Exchange {
         if (m == null) {
             return Outcome.rejected(Rejection.UNKNOWN_INSTRUMENT);
         }
-        if (!ledger.exists(c.issuer()) || c.perUnit() < 0 || (c.perUnit() == 0 && c.kind() != Event.PayoutKind.REDEMPTION)) {
+        if (c.kind() == null || !ledger.exists(c.issuer()) || c.perUnit() < 0
+                || (c.perUnit() == 0 && c.kind() != Event.PayoutKind.REDEMPTION)) {
             return Outcome.rejected(Rejection.INVALID_AMOUNT);
         }
         if (m.defaulted && c.kind() == Event.PayoutKind.COUPON) {
@@ -981,6 +982,9 @@ public final class Exchange {
         Market m = markets.get(c.instrument());
         if (m == null) {
             return Outcome.rejected(Rejection.UNKNOWN_INSTRUMENT);
+        }
+        if (!ledger.exists(c.issuer())) {
+            return Outcome.rejected(Rejection.INVALID_AMOUNT); // as Payout and DividendExDate refuse an unknown issuer
         }
         if (m.defaulted) {
             return Outcome.rejected(Rejection.DEFAULTED);
@@ -1114,7 +1118,7 @@ public final class Exchange {
     }
 
     private Outcome chargeFundFee(Command.ChargeFundFee c, long ts) {
-        if (!ledger.exists(c.custody()) || c.amount() < 0 || c.days() <= 0) {
+        if (!ledger.exists(c.custody()) || c.asset() == null || c.manager() == null || c.amount() < 0 || c.days() <= 0) {
             return Outcome.rejected(Rejection.INVALID_AMOUNT);
         }
         if (ledger.available(c.custody(), c.asset()) < c.amount()) {

@@ -204,4 +204,22 @@ class MoneyFuzzTest {
         Outcome o = w.ex.execute(new Command.Payout(BOND, null, BOND_ISSUER, 100), ++w.ts);
         assertEquals(Rejection.INVALID_AMOUNT, o.rejection());
     }
+
+    /** Found by the fuzz: a default by an issuer the exchange does not know was accepted and journalled. */
+    @Test
+    void aDefaultByAnUnknownIssuerIsAnInvalidAmount() {
+        World w = new World();
+        Outcome o = w.ex.execute(new Command.DeclareDefault(BOND, "nobody"), ++w.ts);
+        assertEquals(Rejection.INVALID_AMOUNT, o.rejection());
+    }
+
+    /** Found by the fuzz: a fee to no manager opened a ledger account named null. */
+    @Test
+    void aFundFeeWithoutAManagerIsAnInvalidAmount() {
+        World w = new World();
+        String before = w.ex.fingerprint();
+        Outcome o = w.ex.execute(new Command.ChargeFundFee("IDX", CUSTODY, null, "SPARK", 100, 1, 0, 0), ++w.ts);
+        assertEquals(Rejection.INVALID_AMOUNT, o.rejection());
+        assertEquals(before, w.ex.fingerprint());
+    }
 }

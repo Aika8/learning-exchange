@@ -1702,3 +1702,13 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   positions, deposits), so a retry returns the first id with no events whatever happened since — a halt, a fill, a
   cancel, spent money, or different parameters (the key wins over the parameters). `placeConditional` used to check
   `UNKNOWN_INSTRUMENT`/`MARKET_CLOSED` first and refused a retried stop after a halt.
+- LE-128: `MoneyFuzzTest` sends 2 000 money and corporate-action commands (`Deposit`, `OpenSavings`, `CloseSavings`,
+  `SetTradingStatus`, `Payout`, `DeclareDefault`, `DividendExDate`, `PayDividend`, `ChargeFundFee`) that each break
+  one rule (null field, negative amount/perUnit/taxBps/days, unknown account/instrument/deposit, another owner's
+  deposit). Findings, each refused in `Exchange` at that command's validation with `INVALID_AMOUNT`, before any change:
+  `ChargeFundFee` with `asset == null` threw a `NullPointerException` from the ledger, and with `manager == null` it
+  opened a ledger account named null; `Payout` with `kind == null` and `perUnit > 0` was accepted and journalled a
+  payout of no kind; `DeclareDefault` never checked its issuer, so an unknown or null issuer was journalled in
+  `BondDefaulted` — it now needs an existing ledger account, as `Payout` and `DividendExDate` do (the economy always
+  sends the bond's issuer, which pays its coupons from that account). `ChargeFundFee.fund` stays unchecked: the task
+  does not list it as required. Решено без Айки — отменяется так: drop the `issuer` check in `declareDefault`.
