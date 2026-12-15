@@ -745,10 +745,15 @@ func interact() -> void:
 		_talker = _villagers[int(_target.substr(5))]
 		_talker.attend(_captain)  # stops, turns to the captain and listens
 		_captain.facing = _talker.global_position
+		if _captain.walker is Actor:
+			(_captain.walker as Actor).wave()  # a modelled captain greets whom he walks up to
 		var role: String = _talker.role if not _talker.role.is_empty() else {"oldman": "townsman"}.get(_talker.who, _talker.who)
 		await talk(str(_talker.get_meta("talk", "stroll_" + role)))
 		return
 	if _target == "ship":
+		var ship := get_node_or_null("Wayfarer") as Node3D
+		if _captain.walker is Actor and ship != null:
+			(_captain.walker as Actor).point(ship.global_position)  # «there she lies», as the chart opens
 		await open_chart()
 		return
 	if _amber() or _shorts() or _crypto() or _index() or _race() or _pyramid():

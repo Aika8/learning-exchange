@@ -623,19 +623,31 @@ def eyes():
     piece = Piece("eyes")
     w = {"head": 1.0}
     look = Vector((0, -1, 0))
-    for centre, radius in EYES:
+    for (centre, radius), (_, before) in zip(EYES, E0):
         r = radius * FACE.get("eye_size", 1.0)
+        # A grown eyeball is set back until the shut lid lies just in front of everything on it (the point of
+        # light stands 5 % proud of the ball): where the lid is when shut is read from the blink's own offsets.
+        blink = FACE_OFFSETS.get("eyeBlinkLeft" if centre.x > 0 else "eyeBlinkRight", {})
+        most = max((d.length for d in blink.values()), default=0.0)
+        shut = sorted((VERTS[NOW[n]][0] + W.to_3x3() @ d).y for n, d in blink.items()
+                      if n in NOW and d.length > 0.5 * most and abs(VERTS[NOW[n]][0].x - centre.x) < r * 0.45)
+        if shut:
+            centre = Vector((centre.x, shut[len(shut) // 2] + 0.0035 + r * 1.055, centre.z))
+        else:
+            centre = centre + Vector((0, (r - before) * 0.97, 0))
         piece.blob(centre, r, w, "eye_white", rings=6, segs=10)
-        piece.cap(centre, look, r, FACE.get("iris", 0.62), 1.03, w, "iris", segs=16)
-        piece.cap(centre, look, r, FACE.get("iris", 0.62) * 0.48, 1.05, w, "ink", segs=14)
-        piece.cap(centre, (look + Vector((0.22, 0, 0.26))).normalized(), r, 0.1, 1.07, w, "eye_white", segs=6)
+        piece.cap(centre, look, r, FACE.get("iris", 0.62), 1.022, w, "iris", segs=16)
+        piece.cap(centre, look, r, FACE.get("iris", 0.62) * 0.48, 1.036, w, "ink", segs=14)
+        piece.cap(centre, (look + Vector((0.22, 0, 0.26))).normalized(), r, 0.1, 1.05, w, "eye_white", segs=6)
+    piece.build()
+    piece = Piece("mouth")
     if lips:  # behind the lips: the dark of the mouth and a row of teeth under the upper lip, seen when it opens
         pts = [VERTS[i][0] for i in lips]
         mid = sum(pts, Vector()) / len(pts)
         front = min(q.y for q in pts)
         wide = max(abs(q.x) for q in pts)
-        piece.box(Vector((0, front + 0.034, mid.z - 0.004)), (wide * 1.05, 0.02, 0.022), w, "ink")  # well inside the head
-        piece.box(Vector((0, front + 0.021, mid.z + 0.003)), (wide * 0.95, 0.004, 0.006), w, "eye_white")
+        piece.box(Vector((0, front + 0.04, mid.z - 0.002)), (wide * 0.8, 0.02, 0.014), w, "ink")  # well inside the head
+        piece.box(Vector((0, front + 0.024, mid.z + 0.003)), (wide * 0.8, 0.004, 0.005), w, "eye_white")
     piece.build()
 
 
@@ -807,30 +819,6 @@ def jabot():
     piece.build()
 
 
-def cravat():
-    """A neckcloth knotted loosely at the throat (sheet 07): folds of cloth in the coat's opening, a soft knot, two
-    ends that fall down the shirt front and under the coat."""
-    piece = Piece("cravat")
-    c, rx, ry = section(NECK - 0.02, -0.1, 0.1)
-    front = Vector((0, c.y - ry - 0.012, NECK - 0.035))
-    w = {"spine_03": 1.0}
-    for dx, dz, r in ((-0.03, 0.02, 0.03), (0.03, 0.022, 0.03), (0.0, 0.03, 0.026)):  # the folds round the throat
-        piece.blob(front + Vector((dx, 0.012 + abs(dx) * 0.5, dz)), r, {"spine_03": 0.6, "neck_01": 0.4}, "sash", squash=0.7, rings=4, segs=7)
-    piece.blob(front, 0.027, w, "sash", squash=0.9, rings=4, segs=7)  # the knot
-    for sx, long, wide in ((-1, 0.2, 0.034), (1, 0.15, 0.03)):
-        strip = []
-        for r in range(5):
-            f = r / 4
-            z = front.z - 0.012 - long * f
-            cc, rxx, ryy = section(z)
-            y = cc.y - ryy - 0.014 + 0.004 * math.sin(f * 7 + sx)
-            mid = sx * (0.006 + 0.022 * f)
-            half = wide * (0.7 + 0.5 * f)
-            strip.append([Vector((mid - half, y + 0.003, z)), Vector((mid, y - 0.006, z)), Vector((mid + half, y + 0.003, z))])
-        piece.band(strip, w, "sash", closed=False)
-    piece.build(two_sided=True)
-
-
 def sash():
     cfg = WEAR["sash"]
     piece = Piece("sash")
@@ -954,7 +942,7 @@ eyes()
 for item in WEAR:
     if item in ("boots", "shoes"):
         boot_feet()
-    fn = {"boots": boot_tops, "cuffs": cuffs, "coat": coat, "collar": collar, "jabot": jabot, "cravat": cravat, "sash": sash,
+    fn = {"boots": boot_tops, "cuffs": cuffs, "coat": coat, "collar": collar, "jabot": jabot, "sash": sash,
           "tricorn": tricorn, "hair": hair, "pouch": gear}.get(item)
     if fn:
         fn()

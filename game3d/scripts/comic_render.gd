@@ -288,8 +288,6 @@ static func _panel(scene: Node3D, page: ComicPage, cast: Dictionary, panel: Dict
 			var actor := w as Actor
 			actor.emote(str(mood.get(who[i], "neutral")))
 			actor.talk(who[i] == first and not lines.is_empty())
-			if who.size() == 2:
-				actor.look((spots[1 - i]["pos"] as Vector3) + Vector3(0, 1.55, 0))
 			for k in 45:
 				actor.step(1.0 / 30.0, 0.0)
 		bodies.append(body)

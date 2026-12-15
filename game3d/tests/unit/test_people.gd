@@ -461,3 +461,41 @@ func test_his_face_is_painted_and_nothing_else_is() -> void:
 	assert_gt(skin, 40000, "mostly the sheet's skin")
 	assert_gt(brown, 300, "with eyebrows drawn on it")
 	assert_gt(dark, 60, "and the pen's lines")
+
+
+## A blink closes the eyes he has: with the lids shut, the skin over each eye lies in front of the eyeball (his eyes
+## are grown for the comic's look; an eyeball that stands proud of the shut lid would stare through a blink).
+func test_a_blink_closes_over_the_eyeballs() -> void:
+	var made := _captain()
+	var p: Node3D = made[0]
+	var w: Actor = made[1]
+	var face: MeshInstance3D = w._face
+	var mesh := face.mesh as ArrayMesh
+	var balls: MeshInstance3D = null
+	for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):
+		if "eyes" in str(mi.name):
+			balls = mi
+	assert_not_null(balls, "he has eyes")
+	var box := Solid._relative(p, balls) * balls.get_aabb()
+	var front := box.end.z  # he faces +z
+	var to_person := Solid._relative(p, face)
+	for side: Array in [["eyeBlinkLeft", 1.0], ["eyeBlinkRight", -1.0]]:
+		var shape := -1
+		for k in mesh.get_blend_shape_count():
+			if str(mesh.get_blend_shape_name(k)) == side[0]:
+				shape = k
+		var eye_x := float(side[1]) * (box.size.x * 0.5 - box.size.z * 0.5)  # the middle of that eyeball
+		var depths: Array[float] = []
+		for surface in mesh.get_surface_count():
+			var rest: PackedVector3Array = mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+			var shut: PackedVector3Array = mesh.surface_get_blend_shape_arrays(surface)[shape][Mesh.ARRAY_VERTEX]
+			for i in rest.size():
+				var a := to_person * rest[i]
+				var b := to_person * shut[i]
+				if a.distance_to(b) > 0.004 and absf(b.x - eye_x) < box.size.z * 0.3 and absf(b.y - box.get_center().y) < box.size.y * 0.3:
+					depths.append(b.z)
+		assert_gt(depths.size(), 3, "%s moves the lid over the middle of the eye" % side[0])
+		depths.sort()
+		var lid: float = depths[depths.size() / 2] if not depths.is_empty() else -9.0
+		gut.p("%s: the shut lid lies %.1f mm in front of the eyeball" % [side[0], (lid - front) * 1000.0])
+		assert_gt(lid, front - 0.0005, "%s: the eyeball stands %.1f mm in front of the shut lid" % [side[0], (front - lid) * 1000.0])

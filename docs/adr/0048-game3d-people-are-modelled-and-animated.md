@@ -36,8 +36,9 @@ they are read while the mesh still has those numbers and attached at the very en
 attached them after deleting the bare feet, and the left half of the face moved the left hand instead; a test now
 checks that both sides move and nothing below the collar bones does). The comic's six moods are pushed past 1 on those keys and made
 asymmetric where the sheet's are (one brow up for sly, the inner brows up for worried); the eyes and everything
-round them are grown by 45 % about their centres (lids, socket, eyeball, and what the face units do there), and a
-dark mouth with a row of teeth sits behind the lips. This is the one exception to «flat colours, no textures»
+round them are grown by 45 % about their centres (lids, socket, eyeball, and what the face units do there), a dark
+mouth with a row of teeth sits behind the lips, and each grown eyeball is set just behind where its lid lies when
+shut, so a blink closes over it (tested on the mesh). This is the one exception to «flat colours, no textures»
 (DECISIONS.md, 15.12.2026): a face picture derived only from our own sheets. Everything else is flat palette colour; the painted face is the only picture. Output:
 `game3d/people/<role>.glb`, committed (the captain: 31.0k triangles, 1.6 MB), so CI, cloud runs and Aika's checkout need no Blender.
 
@@ -50,7 +51,9 @@ or slower so that its feet match the ground (its pace is measured on our own bod
 goes back while it is down; the library's root motion is the cross-check; two clips are mixed only in the short
 bands where one gait becomes the next). What the free libraries have no clip for is made over the clips: turning on
 the spot (planted feet stay, the legs step round by IK), a lean into the start and back into the stop, a wave and
-a pointing arm (the arm's bones aimed and eased). Also talking on the
+a pointing arm (the arm's bones aimed and eased). In the harbour a modelled captain waves to a stroller he starts
+a talk with, points at the ship as the chart opens, and talks with his hands while a page is open; the comic
+renderer gives a modelled speaker the line's mood and talking hands. Also talking on the
 upper body, one-shot gestures, the look at somebody, the comic's six moods and blinking on the face.
 
 **Seams.** `Proc.figure` returns the model when a role has one (`People`), else the figure built in code; `Walker.attach`
@@ -81,8 +84,10 @@ accepted the models show only with `-- --rigged` (`People.on`).
   hatching, the painted lines do not change with the island's technique beyond what the ink pass does to
   everything, and in the game's light the skin is greyer than the sheet's peach; in the world, at the distance of
   a talk seen by the game's own camera, the face is some twenty pixels tall and the moods cannot be read there —
-  they read in close-ups and in the comic's panels, which is where a talk shows faces; in a `close` panel the
-  model stands in profile (the shot was framed for a portrait); the hair is wavy tufts, still with hard edges;
+  they read in close-ups, less well in the comic's panels: in the two-person panels he stands side-on to the camera
+  and small, next to a drawn portrait of the other speaker (two ways of drawing in one panel) — the panels' staging
+  was made for portraits and has to be redone for models; the brows are painted angled, so his resting face is
+  stern; neutral and sly are the closest pair; the iris is the palette's blue, not sampled from the sheet; the hair is wavy tufts, still with hard edges;
   the shirt's edge under the coat is ragged where the coat's shell was cut; the boots are simple with long toes;
   the sash, spyglass and pouch are plain shapes.
 - The painted face is fitted to the front of the head by a flat map from metres to picture, good between brow
