@@ -125,6 +125,11 @@ itch.io has no stable download address, so the two files the baker reads are kep
 required: animations by **Quaternius** (and Gonzalo Furnier, named on the pack's page); face units by **Mika Suominen**;
 bodies from **MakeHuman** by the MakeHuman community.
 
+`game3d/people/captain_brown_eye.png`, `captain_eyebrow001.jpg` and `captain_eyebrow001_1.png` are the eye and eyebrow
+drawings of the MakeHuman system assets (CC0), written next to the model by Godot's import. The walking clips' paces in
+`tools/people/clips.json` are the travel of the root in the libraries' root-motion files (`*_RM.glb`, in the same
+zips; not kept in the repo).
+
 Rebuild a person: `BLENDER -b --python game3d/tools/people/build_role.py -- captain game3d/people/captain.glb`
 (the packs unpacked into MPFB's user data folder). Rebake the clips:
 `godot --headless --path game3d -s tools/people/bake_clips.gd -- --body=<abs>/game3d/people/captain.glb --out=<abs>/game3d/people/clips.res --clips=<abs>/game3d/tools/people/clips.json <abs>/…/UAL1_Standard.glb <abs>/…/UAL2_Standard.glb`.
