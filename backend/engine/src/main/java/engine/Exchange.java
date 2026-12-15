@@ -32,6 +32,7 @@ public final class Exchange {
     private static final int TRADES_KEPT = 500;
     private static final int CASCADE_LIMIT = 100_000;
     private static final int MAX_ACCRUAL_DAYS = 36_500;
+    private static final long YEAR_BPS = 10_000L * 365;
 
     private final Ledger ledger = new Ledger();
     private final Map<String, Market> markets = new LinkedHashMap<>();
@@ -856,6 +857,7 @@ public final class Exchange {
      * Compound interest, daily: each whole bank day adds {@code balance × rate / 365}, rounded down, to the balance,
      * so the next day earns interest on interest. Paid by the bank account: money moves, it is not created.
      * A deposit whose interest rounds to zero keeps its last accrual time, so batching days never changes the sum.
+     * A deposit whose compounding no longer fits a {@code long} is skipped the same way, and the others still accrue.
      */
     private Outcome accrueInterest(long ts) {
         List<Event> events = new ArrayList<>();
@@ -869,10 +871,15 @@ public final class Exchange {
             }
             long balance = ledger.available(d.sub, d.asset);
             long total = 0;
-            for (long day = 0; day < days; day++) {
-                long interest = Math.multiplyExact(balance, d.rateBps) / (10_000L * 365);
-                balance += interest;
-                total += interest;
+            try {
+                for (long day = 0; day < days; day++) {
+                    // floor(balance × rate / D) without the overflowing product; equal whenever the product fits.
+                    long interest = (balance / YEAR_BPS) * d.rateBps + (balance % YEAR_BPS) * d.rateBps / YEAR_BPS;
+                    balance = Math.addExact(balance, interest);
+                    total = Math.addExact(total, interest);
+                }
+            } catch (ArithmeticException tooLarge) {
+                continue; // compounding no longer fits a long: skipped like a bank-short deposit (DECISIONS.md)
             }
             if (total == 0 || ledger.available(Ledger.BANK_ACCOUNT, d.asset) < total) {
                 continue;
