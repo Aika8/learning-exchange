@@ -1709,3 +1709,9 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   (Froude 0.5: 2.0 m/s for an adult, 1.7 m/s for a child) it stays a walk with quicker steps. Left as it is: a
   straight leg cannot reach the ground point far ahead or behind, so over the whole time on the ground the ankle
   still drifts 4–13 cm and lifts 3–4 cm (under 3 cm in the middle 60 %) — the computed gait has no foot roll; clips will.
+- G3D people look at each other (`Walker.look`): chest, neck and head share the turn (15/35/50 %), at most 66° to a
+  side and 26° up or down, eased; a point more than 120° round (behind the back) is not looked at. People at their
+  places notice the captain within 6 m, strollers within 5 m, the captain looks at the nearest person within 3.5 m.
+  A stroller spoken to stops, turns to the captain (`Villager.attend`) and he turns to them; it used to be frozen
+  mid-stride facing wherever it walked. A standing body turns at 2.2 rad/s at most and its feet stay where they
+  stand in the world, stepping round one at a time when they are 0.35 rad behind (`Walker._turn_feet`).

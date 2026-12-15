@@ -188,6 +188,8 @@ func _ready() -> void:
 	var monkey := Monkey.new()  # she comes ashore with the captain (ADR-0036)
 	monkey.follow = _captain
 	add_child(monkey)
+	for v in _villagers:
+		v.watch = _captain
 	Session.set_style(Game.island)
 	Session.hero = _captain
 	if Game.attuned != Game.island and not Session.tooling():
@@ -448,6 +450,7 @@ func _villager(who: String, coat: Color, home: Vector3, roam: float, role: Strin
 	var v := Villager.new()
 	v.setup(who, coat, home, roam)
 	v.role = role
+	v.watch = _captain  # null while the town is built before him: set again when he arrives
 	add_child(v)
 	_villagers.append(v)
 
@@ -559,8 +562,7 @@ func _process(delta: float) -> void:
 	var ship: Node3D = get_node_or_null("Wayfarer")
 	if ship:
 		ship.position.y = (PyramidIsle.DOCK.y if _pyramid() else RaceIsle.DOCK.y if _race() else IndexIsle.DOCK.y if _index() else CryptoIsle.DOCK.y if _crypto() else ShortIsle.DOCK.y if _shorts() else (AmberCliff.DOCK.y if _amber() else (Archipelago.SILK_DOCK.y if _silk() else Archipelago.PIER_END.y))) + 1.2 + sin(Time.get_ticks_msec() * 0.0012) * 0.25
-	for w in _idlers:
-		w.step(delta, 0.0)
+	_glances(delta)
 	if _flying:
 		_fly_move(delta)
 	_target = _nearest()
@@ -595,6 +597,28 @@ func _read_sign() -> String:
 		if l.global_position.distance_to(p) < 16.0 and (best == null or l.global_position.distance_to(p) < best.global_position.distance_to(p)):
 			best = l
 	return "%s — %s" % [best.text, tr(str(best.get_meta("key")))] if best != null else ""
+
+
+## Who looks at whom: the people who stand at their places look at the captain when he comes near, and he looks at
+## the nearest of everybody (strollers too) within a few steps.
+func _glances(delta: float) -> void:
+	var here := _captain.global_position
+	var eyes := _captain.walker.head_world()
+	var near: Variant = null
+	var best := 3.5
+	for w in _idlers:
+		var d := w.figure.global_position.distance_to(here)
+		w.look(eyes if d < 6.0 else null)
+		w.step(delta, 0.0)
+		if d < best:
+			best = d
+			near = w.head_world()
+	for v in _villagers:
+		var d := v.global_position.distance_to(here)
+		if d < best and v.walker != null:
+			best = d
+			near = v.walker.head_world()
+	_captain.walker.look(near)
 
 
 func _nearest() -> String:
@@ -682,8 +706,9 @@ func talk(id: String, vars: Dictionary = {}) -> void:
 
 func _on_talk_over(_id: String) -> void:
 	_captain.controlled = not _flying and not _plan.visible and not _post.visible
+	_captain.facing = null
 	if _talker != null:
-		_talker.set_physics_process(true)
+		_talker.release()
 		_talker = null
 	if not Session.tooling():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -703,8 +728,8 @@ func comic() -> ComicPage:
 func interact() -> void:
 	if _target.begins_with("talk:"):
 		_talker = _villagers[int(_target.substr(5))]
-		_talker.set_physics_process(false)  # stands and listens
-		_talker.walker.step(0.2, 0.0)
+		_talker.attend(_captain)  # stops, turns to the captain and listens
+		_captain.facing = _talker.global_position
 		var role: String = _talker.role if not _talker.role.is_empty() else {"oldman": "townsman"}.get(_talker.who, _talker.who)
 		await talk(str(_talker.get_meta("talk", "stroll_" + role)))
 		return
