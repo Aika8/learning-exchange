@@ -363,3 +363,15 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 ## 2026-12-15
 - accepted: AUTO-20261215-1 ← issue#531#1 «Show a squeezed short's AMBER bad debt in the position view»
 - accepted: AUTO-20261215-2 ← docs/backlog/tech-debt/2026-12-14-LE-120-1.md#1 «Give a short's leftover cash to the bank when the stop-out leaves AMBER bad debt»
+- not taken (not a small checkable task): issue#551#1 «ChargeFundFee journals a fee with a null fund or a negative NAV/basket value»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261215-3 ← docs/backlog/tech-debt/2026-12-15-LE-129-1.md#1 «Check the receiving account before a ledger transfer or settle moves money»
+- accepted: AUTO-20261215-4 ← issue#552#1 «Pin the drain order: prices FIFO, conditionals before positions on the same tick»
+- accepted: AUTO-20261215-5 ← docs/backlog/proposals/2026-12-15-analyst.md#1 «Fund fee: a large fund or a long gap gets the exact fee, never a wrapped one»
+- accepted: AUTO-20261215-6 ← docs/backlog/proposals/2026-12-15-analyst.md#2 «Engine: a fund fee with no fund, or with a negative NAV or basket value, is refused»
+- accepted: AUTO-20261215-7 ← docs/backlog/proposals/2026-12-15-analyst.md#3 «Engine: the fingerprint also covers idempotency keys and account names»
+- accepted: AUTO-20261215-8 ← docs/backlog/proposals/2026-12-15-analyst.md#4 «Engine: a query never changes what a later query returns»
+- accepted: AUTO-20261215-9 ← docs/backlog/proposals/2026-12-15-user.md#1 «Glossary: «Комиссия сети» gets its own entry, so the miner's lesson is not answered with the exchange fee»
+- accepted: AUTO-20261215-10 ← docs/backlog/proposals/2026-12-15-user.md#2 «Goals name the glossary's own term in brackets, and a test keeps them so»
+- accepted: AUTO-20261215-11 ← docs/backlog/proposals/2026-12-15-user.md#3 «Glossary: the Amber Cliff and crypto goals' words get entries — compound interest, exchange rate, round-the-clock market»
+- accepted: AUTO-20261215-12 ← docs/backlog/proposals/2026-12-15-user.md#4 «Pyramid island: the goal does not call the pyramid «лестница» — that word is the order book»
+- accepted: AUTO-20261215-13 ← docs/backlog/proposals/2026-12-15-user.md#5 «Olva's consensus talk says what «выручка» is, and the glossary has it»
