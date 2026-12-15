@@ -55,6 +55,11 @@ static func colours(root: Node) -> Dictionary:
 					_add(out, b.emission, where + " glow")
 			elif m is ShaderMaterial and (m as ShaderMaterial).shader != null:
 				var sm := m as ShaderMaterial
+				if sm.has_meta("vertex_colours") and mi.mesh is ArrayMesh:  # painted by its vertices (Wind.material)
+					var painted: Variant = (mi.mesh as ArrayMesh).surface_get_arrays(s)[Mesh.ARRAY_COLOR]
+					if painted is PackedColorArray:
+						for c: Color in painted as PackedColorArray:
+							_add(out, c, where)
 				for u: Dictionary in sm.shader.get_shader_uniform_list():
 					if int(u.get("hint", 0)) in [PROPERTY_HINT_COLOR_NO_ALPHA] or int(u.get("type", 0)) == TYPE_COLOR:
 						var v: Variant = sm.get_shader_parameter(u["name"])

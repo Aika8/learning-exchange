@@ -285,26 +285,19 @@ static func crystals(parent: Node3D, radius: float, depth: float, count: int, se
 		parent.add_child(c)
 
 
+## A conifer for the islands (`Foliage`): the same draws from `rng` as ever, so what is placed after it stays put.
 static func tree(rng: RandomNumberGenerator) -> Node3D:
-	var t := Node3D.new()
 	var h := rng.randf_range(2.2, 4.0)
-	t.add_child(cyl(0.18, 0.26, h * 0.45, 5, TIMBER, Vector3(0, h * 0.22, 0)))
 	var green := GRASS_DARK.lerp(Color("9cc46b"), rng.randf())
-	for k in 3:
-		var r := h * (0.42 - k * 0.1)
-		t.add_child(cyl(0.0, r, h * 0.42, 7, green.lightened(k * 0.06), Vector3(0, h * (0.45 + k * 0.2), 0)))
-	return t
+	return Foliage.conifer(hash([h, green]), h * 1.25, [green, green.lightened(0.06), green.lightened(0.12)], TIMBER)
 
 
-## Round leafy tree for the harbour (a squashed ball on a trunk).
+## Round leafy tree for the harbour (`Foliage`): a bent trunk with boughs and a crown of several masses.
 static func round_tree(rng: RandomNumberGenerator) -> Node3D:
-	var t := Node3D.new()
 	var h := rng.randf_range(2.0, 3.0)
-	t.add_child(cyl(0.16, 0.22, h, 5, TIMBER, Vector3(0, h * 0.5, 0)))
-	var crown := ball(rng.randf_range(1.1, 1.6), Color("8fbf5e").lerp(Color("cfa94a"), rng.randf() * 0.35), Vector3(0, h + 0.6, 0))
-	crown.scale = Vector3(1, 0.85, 1)
-	t.add_child(crown)
-	return t
+	var spread := rng.randf_range(1.1, 1.6)
+	var leaf := Color("8fbf5e").lerp(Color("cfa94a"), rng.randf() * 0.35)
+	return Foliage.leafy(hash([h, spread, leaf]), h, spread, [leaf], TIMBER, 0.2)
 
 
 ## The Wind Exchange: a round-towered windmill with four canvas blades on a stone base, a gallery, framed windows

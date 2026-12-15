@@ -311,14 +311,11 @@ static func _kiosk(at: Vector3) -> Node3D:
 
 ## A plane tree clipped to a ball, as they stand round French squares.
 static func _tree(rng: RandomNumberGenerator, at: Vector3) -> Node3D:
-	var t := Node3D.new()
+	var h := rng.randf_range(2.6, 3.1)
+	var leaf := Color("7fae5a").lerp(Color("a7b85a"), rng.randf() * 0.5)
+	var t := Foliage.leafy(hash([at, h]), h, 1.5, [leaf], Color("b9a98c"), 0.18, true)
 	t.name = "PlaneTree"
 	t.position = at
-	var h := rng.randf_range(2.6, 3.1)
-	t.add_child(Proc.cyl(0.16, 0.2, h, 6, Color("b9a98c"), Vector3(0, h * 0.5, 0)))
-	var crown := Proc.ball(1.5, Color("7fae5a").lerp(Color("a7b85a"), rng.randf() * 0.5), Vector3(0, h + 0.9, 0))
-	crown.scale = Vector3(1, 0.8, 1)
-	t.add_child(crown)
 	Solid.post(t, 0.2, h, Vector3.ZERO)
 	return t
 
