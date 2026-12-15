@@ -370,3 +370,8 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261215-6 ← docs/backlog/proposals/2026-12-15-analyst.md#2 «Engine: a fund fee with no fund, or with a negative NAV or basket value, is refused»
 - accepted: AUTO-20261215-7 ← docs/backlog/proposals/2026-12-15-analyst.md#3 «Engine: the fingerprint also covers idempotency keys and account names»
 - accepted: AUTO-20261215-8 ← docs/backlog/proposals/2026-12-15-analyst.md#4 «Engine: a query never changes what a later query returns»
+- accepted: AUTO-20261215-9 ← docs/backlog/proposals/2026-12-15-user.md#1 «Glossary: «Комиссия сети» gets its own entry, so the miner's lesson is not answered with the exchange fee»
+- accepted: AUTO-20261215-10 ← docs/backlog/proposals/2026-12-15-user.md#2 «Goals name the glossary's own term in brackets, and a test keeps them so»
+- accepted: AUTO-20261215-11 ← docs/backlog/proposals/2026-12-15-user.md#3 «Glossary: the Amber Cliff and crypto goals' words get entries — compound interest, exchange rate, round-the-clock market»
+- accepted: AUTO-20261215-12 ← docs/backlog/proposals/2026-12-15-user.md#4 «Pyramid island: the goal does not call the pyramid «лестница» — that word is the order book»
+- accepted: AUTO-20261215-13 ← docs/backlog/proposals/2026-12-15-user.md#5 «Olva's consensus talk says what «выручка» is, and the glossary has it»
