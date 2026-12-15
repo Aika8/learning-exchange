@@ -14,6 +14,7 @@ var camera: Camera3D
 var body: Node3D
 var controlled := true
 var walker: Walker
+var facing: Variant = null  ## a world point the captain turns to while he is not steered (whom he talks to), or null
 var respawn := Vector3(0, 2, 0)  ## where a captain who somehow left the world comes back
 var _zoom := 9.0
 var _rise := 0.0  ## a stair just climbed, eased out so the model and the camera do not jump
@@ -82,9 +83,14 @@ func _physics_process(delta: float) -> void:
 		position = respawn
 		velocity = Vector3.ZERO
 	var flat := Vector3(velocity.x, 0, velocity.z)
+	var was := body.rotation.y
 	if dir.length() > 0.1:
-		body.rotation.y = lerp_angle(body.rotation.y, atan2(dir.x, dir.z), minf(1.0, TURN * delta))
-	walker.step(delta, flat.length())
+		body.rotation.y = lerp_angle(was, atan2(dir.x, dir.z), minf(1.0, TURN * delta))
+	elif not controlled and facing != null:
+		var to := (facing as Vector3) - global_position
+		if Vector2(to.x, to.z).length() > 0.05:
+			body.rotation.y = Walker.turned(was, atan2(to.x, to.z), delta)
+	walker.step(delta, flat.length(), angle_difference(was, body.rotation.y) / maxf(delta, 0.0001))
 	body.position.y = -_rise + (0.0 if walker.animated() else walker.bob() * 2.0)
 	arm.rotation = Vector3(pitch, yaw, 0)
 	arm.position.y = 1.7 - _rise
