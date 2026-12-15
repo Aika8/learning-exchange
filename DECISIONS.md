@@ -1499,6 +1499,14 @@ Build and CI
   `floor(balance × rate / D)` whenever that product fitted, so every journal replays the same; only a sum that no
   longer fits (`Math.addExact`) skips the deposit (no event, `lastAccrualTs` kept). Отменяется так: restore the
   `multiplyExact` line and remove the catch.
+- AUTO-20261215-5: решено без Айки — what fee does a fund pay when NAV × TER × days does not fit a long? Options:
+  (a) compute it exactly (`BigInteger`, `Funds.feeFor`), capped by the custody's cash as before; (b) skip the charge;
+  (c) cap the days. Chosen (a): the same number wherever the old formula worked (so every journal replays the same),
+  and the cap by cash already exists; a result beyond `Long.MAX_VALUE` becomes `Long.MAX_VALUE`, then the cash cap.
+  Отменяется так: restore the old expression in `ExchangeService.chargeFundFees` and delete `feeFor`.
+  The task's random check (nav up to 10^12, ter up to 500, days up to 36 500) reaches products above `Long.MAX_VALUE`
+  where the old formula itself wraps; `FundFeeMathTest` compares only the triples whose product fits (the
+  "wherever that fitted" of the task) and asserts that more than 900 of the 1 000 are compared.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
