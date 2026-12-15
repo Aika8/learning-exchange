@@ -1698,3 +1698,9 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   deposit wrapped the balance negative and the next `Ledger.totalOf` threw. The check lives in `Exchange`, not
   `Ledger`: the ledger keeps throwing on overflow because there it means a programming error, while at the command
   boundary it is bad input. Since every balance is part of the total, no later sum of that asset can overflow.
+- LE-127: `TradingFuzzTest` sends 2 000 trading commands that each break one rule (null field, qty/price ≤ 0 or
+  `Long.MIN_VALUE`, unknown account/instrument/id, a margin sub-account as the actor, another owner's id). One finding:
+  `PlaceOrder` with `type == null` was accepted, journalled `OrderAccepted` with a null type and matched as a market
+  order (and could stay "open" outside the book). `Exchange.placeInto` now refuses it with `INVALID_ORDER` before the
+  risk check, like its other malformed-order checks; since every generated order (stops, margin) passes there too,
+  one check covers them all. No other command broke the rule. Account names of `OpenAccount` were not touched.
