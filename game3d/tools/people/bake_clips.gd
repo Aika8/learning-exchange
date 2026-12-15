@@ -13,9 +13,10 @@
 ## rest already has a standing person's back, so the trunk's forward lean in the library's own standing idle
 ## (`--neutral`, frame 0) is taken off every clip; and a clip marked `"face": true` (standing ones) is turned to face
 ## straight ahead (the libraries' idles stand a little sideways, like a fighter). The hips' position is kept too; the hips' height is in units of the reference body's hip
-## height (`Actor` scales it to each body). `clips.json` says which clips to take, under which name, and whether a
-## clip loops. Walking clips get the pace they were animated at (`speed`, m/s for the reference body), measured from
-## the planted foot, so the game can play them in step with the ground.
+## height (`Actor` scales it to each body). `clips.json` says which clips to take, under which name, whether a clip
+## loops, and for walking clips the pace they were animated at (`speed`, m/s on the library's own body: the travel
+## of the root in the libraries' root-motion files `*_RM.glb`, which are not kept here); the tool scales it to the
+## reference body's legs and stores it on the clip, so the game can play it in step with the ground.
 extends SceneTree
 
 const FPS := 30.0
@@ -70,8 +71,9 @@ func _run() -> void:
 				continue
 			var spec: Dictionary = wanted[source]
 			var clip: Animation = _bake(player, source, theirs, ours, pairs, bool(spec.get("loop", source.ends_with("_Loop"))), bool(spec.get("face", false)))
-			if spec.get("walk", false):
-				clip.set_meta("speed", _pace(clip, ours))
+			if spec.has("speed"):  # longer legs cover more ground with the same turn of the hips
+				var their_hips := theirs.get_bone_global_rest(theirs.find_bone("pelvis")).origin.y
+				clip.set_meta("speed", snappedf(float(spec["speed"]) * ours.get_bone_global_rest(ours.find_bone("pelvis")).origin.y / their_hips, 0.01))
 			library.add_animation(str(spec["as"]), clip)
 			report[str(spec["as"])] = {"from": source, "length": snappedf(clip.length, 0.01), "speed": clip.get_meta("speed", 0.0)}
 		scene.queue_free()
@@ -190,31 +192,3 @@ func _bake(player: AnimationPlayer, source: String, theirs: Skeleton3D, ours: Sk
 		clip.position_track_insert_key(hips, time, ours.get_bone_global_rest(above).affine_inverse() * at if above >= 0 else at)
 	player.stop()
 	return clip
-
-
-## The pace a walking clip was animated at, m/s on the reference body: how fast the lower foot goes back under
-## the hips, averaged over the cycle (the planted foot stands on the ground while the body goes forward).
-func _pace(clip: Animation, ours: Skeleton3D) -> float:
-	var feet := [ours.find_bone("foot_l"), ours.find_bone("foot_r")]
-	var frames := maxi(2, int(round(clip.length * FPS)))
-	var last: Array[Vector3] = []
-	var travelled := 0.0
-	var counted := 0
-	for f in frames + 1:
-		var time := minf(clip.length, f / FPS)
-		for t in clip.get_track_count():
-			var bone := ours.find_bone(str(clip.track_get_path(t)).get_slice(":", 1))
-			if clip.track_get_type(t) == Animation.TYPE_ROTATION_3D:
-				ours.set_bone_pose_rotation(bone, clip.rotation_track_interpolate(t, time))
-			else:
-				ours.set_bone_pose_position(bone, clip.position_track_interpolate(t, time))
-		var now: Array[Vector3] = [ours.get_bone_global_pose(feet[0]).origin, ours.get_bone_global_pose(feet[1]).origin]
-		if not last.is_empty():
-			var low := 0 if now[0].y < now[1].y else 1
-			var back := last[low].z - now[low].z  # people face +z: a planted foot goes towards −z under the body
-			if back > 0.0:
-				travelled += back
-				counted += 1
-		last = now
-	ours.reset_bone_poses()
-	return snappedf(travelled / maxf(1.0, counted) * FPS, 0.01)

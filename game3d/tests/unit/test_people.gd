@@ -77,7 +77,7 @@ func test_the_clips_the_game_plays_are_there() -> void:
 		assert_true(Actor.CLIPS.has_animation(clip), clip)
 	for clip: String in ["walk", "jog", "run"]:
 		var a := Actor.CLIPS.get_animation(clip)
-		assert_gt(float(a.get_meta("speed", 0.0)), 0.5, clip + " knows the pace it was animated at")
+		assert_gt(float(a.get_meta("speed", 0.0)), 0.9, clip + " knows the pace it was animated at")
 		assert_eq(a.loop_mode, Animation.LOOP_LINEAR, clip + " loops")
 	assert_lt(float(Actor.CLIPS.get_animation("walk").get_meta("speed")), float(Actor.CLIPS.get_animation("jog").get_meta("speed")))
 	assert_eq(Actor.CLIPS.get_animation("nod").loop_mode, Animation.LOOP_NONE)
@@ -103,37 +103,63 @@ func test_standing_he_breathes_but_his_feet_stay() -> void:
 	assert_lt(_world(p, sk, "hand_l").y, _world(p, sk, "spine_02").y, "arms down, not held out as at rest")
 
 
-## In step with the ground: the foot that is lower (the one carrying the body) goes back under the body about as
-## fast as the ground goes by — at the clips' own paces, between them (the blend) and beyond the run (sped up).
-## This is the measure the clips' paces were baked with (tools/people/bake_clips.gd), taken on the posed skeleton;
-## it does not find the moments of contact, so it bounds the slide of a whole step, not of each frame.
-func test_walking_keeps_step_with_the_ground() -> void:
-	for speed: float in [0.99, Villager.PACE, 3.43, Mover.WALK, Mover.RUN]:
+## In step with the ground, measured where it shows: the body is moved over the ground at its speed, and while a
+## foot is down (its lowest point, ankle or ball, within 3 cm of the lowest it ever gets) that point's speed over
+## the ground should be nothing. The paces of the game: a stroller, the walk clip's own, the captain's walk and run.
+func test_a_foot_on_the_ground_stays_on_its_spot() -> void:
+	for speed: float in [0.98, Villager.PACE, Mover.WALK, Mover.RUN]:
 		var made := _captain()
 		var p: Node3D = made[0]
 		var w: Actor = made[1]
 		var sk: Skeleton3D = made[2]
 		var dt := 1.0 / 120.0
-		for i in 360:
+		var low := func(side: String) -> Vector3:
+			var ankle := _world(p, sk, "foot_" + side)
+			var ball := _world(p, sk, "ball_" + side)
+			return ankle if ankle.y < ball.y else ball
+		var floor_y := 9.0
+		for i in 600:  # settles on the speed; then the lowest a foot gets is where the ground is
 			w.step(dt, speed)
-		var last := [_world(p, sk, "foot_l"), _world(p, sk, "foot_r")]
-		var back := 0.0
-		var frames := 0
-		var lift := 0.0
-		for i in 600:
+			if i > 300:
+				floor_y = minf(floor_y, minf((low.call("l") as Vector3).y, (low.call("r") as Vector3).y))
+		var z := 0.0
+		var last := {"l": low.call("l"), "r": low.call("r")}
+		var over_ground: Array[float] = []
+		for i in 720:
 			w.step(dt, speed)
-			var now := [_world(p, sk, "foot_l"), _world(p, sk, "foot_r")]
-			var low := 0 if (now[0] as Vector3).y < (now[1] as Vector3).y else 1
-			var went := (last[low] as Vector3).z - (now[low] as Vector3).z  # he faces +z: a carrying foot goes towards −z
-			if went > 0.0:
-				back += went
-				frames += 1
-			lift = maxf(lift, absf((now[0] as Vector3).y - (now[1] as Vector3).y))
-			last = now
-		var foot_speed := back / maxf(1.0, frames) / dt
-		gut.p("%.2f m/s: the carrying foot goes back at %.2f m/s" % [speed, foot_speed])
-		assert_gt(lift, 0.08, "%.1f m/s: the feet are lifted" % speed)
-		assert_almost_eq(foot_speed, speed, 0.3 * speed, "%.1f m/s: the carrying foot keeps step with the ground" % speed)
+			z += speed * dt
+			p.position.z = z
+			for side: String in last:
+				var now: Vector3 = low.call(side)
+				var was: Vector3 = last[side]
+				if now.y < floor_y + 0.03 and was.y < floor_y + 0.03:
+					over_ground.append((now.z - was.z) / dt)
+				last[side] = now
+		over_ground.sort()
+		assert_gt(over_ground.size(), 40, "%.2f m/s: the feet come down" % speed)
+		var slide: float = over_ground[over_ground.size() / 2] if not over_ground.is_empty() else 99.0
+		gut.p("%.2f m/s: a foot on the ground moves over it at %.2f m/s (median of %d frames); the lowest a foot gets: %.3f m" % [speed, slide, over_ground.size(), floor_y])
+		assert_almost_eq(slide, 0.0, 0.2 * speed + 0.1, "%.2f m/s: a foot on the ground slides at %.2f m/s" % [speed, slide])
+		assert_between(floor_y, -0.03, 0.06, "%.2f m/s: the feet neither sink into the ground nor hang over it" % speed)
+
+
+func test_each_gait_is_one_clip_timed_to_the_ground() -> void:
+	var walk := 1.0
+	var jog := 5.5
+	var run := 8.4
+	assert_eq(Actor.mix(0.0, walk, jog, run), Vector2(0.0, 1.0), "standing is the idle")
+	assert_eq(Actor.mix(1.5, walk, jog, run), Vector2(1.0, 1.5), "a stroll is the walk clip, quicker")
+	assert_eq(Actor.mix(4.2, walk, jog, run), Vector2(2.0, 4.2 / jog), "the captain's pace is the jog clip, a little slower")
+	assert_eq(Actor.mix(9.0, walk, jog, run), Vector2(3.0, 9.0 / run), "faster than the run clip: the run, quicker")
+	assert_eq(Actor.mix(7.0, walk, jog, run), Vector2(2.0, 7.0 / jog), "the captain's run is the jog clip, quicker")
+	var between := Actor.mix(7.5, walk, jog, run)
+	assert_between(between.x, 2.01, 2.99, "only in a short band are the jog and the run mixed")
+	var before := 0.0
+	for k in 90:  # no jump of the clips anywhere as the speed rises
+		var g := Actor.mix(k * 0.1, walk, jog, run)
+		assert_between(g.y, 0.5, 2.3, "%.1f m/s plays at a rate a body can move at" % (k * 0.1))
+		assert_gte(g.x, before, "the gait only goes up with the speed")
+		before = g.x
 
 
 func test_he_looks_at_somebody_and_ahead_again() -> void:

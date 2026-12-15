@@ -2,10 +2,10 @@
 ## a modelled person (`People`) is played from animation clips blended by an AnimationTree, where `Walker` computes
 ## a gait for the figures built in code. See docs/adr/0048-game3d-people-are-modelled-and-animated.md
 ##
-## Locomotion is one blend by ground speed — idle, walk, jog, run — each clip placed at the pace it was animated at
-## (measured when it was baked); what pace a blend of two clips really walks at is measured once, the same way,
-## when the first actor is made (`_calibrate`), and the playback is sped up or slowed so the carrying foot keeps
-## step with the ground at every speed, also beyond the run clip. Over it: talking (the upper body only), one-shot gestures (the whole body), the look at somebody (`look`,
+## Locomotion is idle, walk, jog and run. Each moving clip knows the pace it was animated at (from the library's
+## root motion, scaled to this body's legs), and is played faster or slower so that its feet keep step with the
+## ground: a stroll is the walk clip a little quicker, the captain's pace the jog a little slower. Two clips are
+## mixed only in the narrow bands where one gait turns into the next (`mix`). Over it: talking (the upper body only), one-shot gestures (the whole body), the look at somebody (`look`,
 ## the same eased, limited turn as Walker's), a face (the comic's six moods on shape keys) and blinking.
 class_name Actor
 extends Walker
@@ -33,8 +33,10 @@ var _talk := 0.0
 var _talking := false
 var _blink := 2.0
 
-const SAMPLES := 16
-static var _walks: PackedFloat32Array = []  ## the pace the blend walks at, m/s on the reference body, at SAMPLES blend positions
+const BRISK := 2.2  ## × the walk clip's pace: up to here a body walks faster rather than breaks into a jog
+const EASY := 0.56  ## × the jog clip's pace: from here on it is a jog
+const HARD := 1.3  ## × the jog clip's pace: beyond it the jog turns into the run, over a short band (the two do not mix well)
+const FLAT_OUT := 1.42  ## × the jog clip's pace: from here it is the run
 
 
 static func rig(person: Node3D) -> Actor:
@@ -58,8 +60,8 @@ func _build() -> void:
 	var move := AnimationNodeBlendSpace1D.new()
 	move.sync = true
 	move.min_space = 0.0
-	move.max_space = float(_pace["run"])
-	for point: Array in [["idle", 0.0], ["walk", _pace["walk"]], ["jog", _pace["jog"]], ["run", _pace["run"]]]:
+	move.max_space = 3.0
+	for point: Array in [["idle", 0.0], ["walk", 1.0], ["jog", 2.0], ["run", 3.0]]:
 		var node := AnimationNodeAnimation.new()
 		node.animation = point[0]
 		move.add_blend_point(node, float(point[1]), -1, str(point[0]))
@@ -96,45 +98,27 @@ func _build() -> void:
 	for mi: MeshInstance3D in figure.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh != null and mi.mesh.get_blend_shape_count() > 0:
 			_face = mi
-	if _walks.is_empty():
-		_calibrate()
 
 
-## Walks on the spot at SAMPLES blend positions and measures how fast the carrying (lower) foot goes back under
-## the body: the pace that blend keeps step with. Once, for all actors (the clips are the same; bodies scale it).
-func _calibrate() -> void:
-	var feet: Array[int] = [_b["foot_l"], _b["foot_r"]]
-	var top := float(_pace["run"])
-	tree.set("parameters/pace/scale", 1.0)
-	tree.set("parameters/talk/blend_amount", 0.0)
-	var dt := 1.0 / 60.0
-	for k in SAMPLES:
-		tree.set("parameters/move/blend_position", top * k / (SAMPLES - 1))
-		for i in 30:
-			tree.advance(dt)
-		var last: Array[Vector3] = [skeleton.get_bone_global_pose(feet[0]).origin, skeleton.get_bone_global_pose(feet[1]).origin]
-		var back := 0.0
-		var frames := 0
-		for i in 90:
-			tree.advance(dt)
-			var now: Array[Vector3] = [skeleton.get_bone_global_pose(feet[0]).origin, skeleton.get_bone_global_pose(feet[1]).origin]
-			var low := 0 if now[0].dot(_up) < now[1].dot(_up) else 1
-			var went := (last[low] - now[low]).dot(_fwd) / _unit
-			if went > 0.0:
-				back += went
-				frames += 1
-			last = now
-		_walks.append(back / maxf(1.0, frames) / dt / _hips)
-	tree.set("parameters/move/blend_position", 0.0)
-	for i in 30:
-		tree.advance(dt)
-
-
-## The pace, m/s on this body, that the blend at `position` (a ground speed) keeps step with when played as it is.
-func _walks_at(position: float) -> float:
-	var x := clampf(position / float(_pace["run"]), 0.0, 1.0) * (SAMPLES - 1)
-	var i := mini(int(x), SAMPLES - 2)
-	return lerpf(_walks[i], _walks[i + 1], x - i) * _hips
+## Which clips show at a ground speed and how fast they play: [place between idle 0, walk 1, jog 2 and run 3,
+## playback scale]. Where one clip shows alone its scale is speed over the clip's pace: its feet match the ground.
+static func mix(speed: float, walk: float, jog: float, run: float) -> Vector2:
+	if speed <= walk:
+		return Vector2(speed / walk, 1.0)
+	var brisk := minf(walk * BRISK, jog * EASY)
+	var easy := jog * EASY
+	if speed <= brisk:
+		return Vector2(1.0, speed / walk)
+	if speed < easy:
+		var t := (speed - brisk) / (easy - brisk)
+		return Vector2(1.0 + t, lerpf(speed / walk, speed / jog, t))
+	if speed <= jog * HARD:
+		return Vector2(2.0, speed / jog)
+	var flat_out := minf(run, jog * FLAT_OUT)
+	if speed < flat_out:
+		var t := (speed - jog * HARD) / (flat_out - jog * HARD)
+		return Vector2(2.0 + t, lerpf(speed / jog, speed / run, t))
+	return Vector2(3.0, speed / run)
 
 
 func animated() -> bool:
@@ -150,9 +134,9 @@ func step(delta: float, speed: float, turning: float = 0.0) -> void:
 	_speed = lerpf(_speed, speed, minf(1.0, 10.0 * delta))
 	# turning on the spot is a few small steps: a little of the walk, in place
 	var shown := maxf(_speed, 0.35 * float(_pace["walk"]) if absf(turning) > 0.4 and speed <= 0.25 else 0.0)
-	tree.set("parameters/move/blend_position", minf(shown, float(_pace["run"])))
-	# slower than the walk clip the stride just shrinks with the idle; from there on the clips are timed to the ground
-	tree.set("parameters/pace/scale", clampf(shown / maxf(0.1, _walks_at(shown)), 0.7, 2.5) if shown >= float(_pace["walk"]) else 1.0)
+	var how := mix(shown, _pace["walk"], _pace["jog"], _pace["run"])
+	tree.set("parameters/move/blend_position", how.x)
+	tree.set("parameters/pace/scale", how.y)
 	_talk = move_toward(_talk, 1.0 if _talking and speed <= 0.25 else 0.0, 4.0 * delta)
 	tree.set("parameters/talk/blend_amount", _talk)
 	tree.advance(delta)
@@ -163,7 +147,7 @@ func step(delta: float, speed: float, turning: float = 0.0) -> void:
 	_show_face(delta)
 
 
-## The stride of the walk now, for tests and tools: how far the body goes in one cycle of the blended clips.
+## The ground speed, m/s, at which this body's `clip` (walk, jog, run) keeps step with the ground when played as it is.
 func pace(clip: String) -> float:
 	return _pace.get(clip, 0.0)
 

@@ -540,29 +540,31 @@ def tricorn():
 
 
 def hair():
-    """Hair as locks: masses round the back and sides of the head, under the hat, down to `length` below the crown."""
+    """Hair as locks: long masses that hang from the crown over the back and sides of the head, down to `length`
+    below the crown, overlapping into one tousled shape; a few shorter ones over the brow under the hat."""
     import random
     cfg = WEAR["hair"]
-    rnd = random.Random(hash(ROLE) & 0xffff)
+    rnd = random.Random(sum(ord(ch) for ch in ROLE))
     piece = Piece("hair")
     c, rx, ry = section(TOP - 0.09, -0.2, 0.2)
     reach = cfg.get("length", 0.2)
-    count = cfg.get("locks", 46)
+    count = cfg.get("locks", 30)
     for k in range(count):
-        a = math.radians(rnd.uniform(62, 298))  # not over the face
-        down = rnd.random() ** 0.8 * reach
-        z = TOP - 0.06 - down
-        sc, sx, sy = section(z, -0.2, 0.2)
-        if z < NECK + 0.03:
-            sc, sx, sy = c, rx * 0.8, ry * 0.8  # below the jaw the locks hang from the head's outline, not the neck's
-        r = rnd.uniform(0.028, 0.045) * cfg.get("curl", 1.0)
-        p = Vector((sc.x + math.sin(a) * (sx + r * 0.25), sc.y - math.cos(a) * (sy + r * 0.25), z))
-        w = {"head": 1.0} if z > NECK + 0.05 else {"head": 0.6, "neck_01": 0.4}
-        piece.blob(p, r, w, "hair" if rnd.random() < 0.65 else "hair_light", squash=rnd.uniform(0.8, 1.15), rings=4, segs=6)
-    for sx_ in (-1, 1):  # a lock at each temple, in front of the ear
-        for k in range(3):
-            p = Vector((sx_ * (rx + 0.006), c.y - ry * 0.45, TOP - 0.09 - k * 0.035))
-            piece.blob(p, 0.03, {"head": 1.0}, "hair", rings=4, segs=6)
+        a = math.radians(78 + (360 - 156) * (k + rnd.uniform(-0.3, 0.3)) / (count - 1))  # ear to ear round the back
+        long = reach * rnd.uniform(0.75, 1.0)
+        mid = TOP - 0.05 - long / 2
+        sc, sx, sy = section(max(mid, NECK + 0.06), -0.2, 0.2)
+        r = rnd.uniform(0.03, 0.04) * cfg.get("curl", 1.0)
+        p = Vector((sc.x + math.sin(a) * (sx + r * 0.1), sc.y - math.cos(a) * (sy + r * 0.1), mid))
+        tone = "hair" if k % 3 else "hair_light"
+        piece.blob(p, r, {"head": 1.0}, tone, squash=(long / 2) / r, rings=5, segs=6)
+        tip = Vector((p.x + math.sin(a) * 0.012, p.y - math.cos(a) * 0.012, mid - long / 2 + 0.01))  # the end of a lock turns out
+        piece.blob(tip, r * 0.85, {"head": 0.7, "neck_01": 0.3}, tone, squash=0.9, rings=4, segs=6)
+    for k in range(5):  # the brow: short locks under the hat's brim
+        a = math.radians(-50 + 25 * k)
+        sc, sx, sy = section(TOP - 0.075, -0.2, 0.2)
+        p = Vector((sc.x + math.sin(a) * (sx + 0.004), sc.y - math.cos(a) * (sy + 0.004), TOP - 0.075))
+        piece.blob(p, 0.026, {"head": 1.0}, "hair" if k % 2 else "hair_light", squash=1.3, rings=4, segs=6)
     piece.build()
 
 
@@ -570,17 +572,20 @@ def gear():
     piece = Piece("gear")
     c, rx, ry = section(WAIST - 0.06)
     if "pouch" in WEAR:
-        p = Vector((-rx - 0.045, c.y - ry * 0.35, WAIST - 0.11))
-        piece.box(p, (0.05, 0.11, 0.12), {"pelvis": 0.7, "thigh_r": 0.3}, "leather", turn=0.25)
-        piece.box(p + Vector((-0.012, 0, 0.03)), (0.045, 0.115, 0.06), {"pelvis": 0.7, "thigh_r": 0.3}, "leather_light", turn=0.25)
+        side = WEAR["pouch"].get("side", 1)  # 1 = the person's left hip (+x)
+        leg = "thigh_l" if side > 0 else "thigh_r"
+        p = Vector((side * (rx + 0.045), c.y - ry * 0.35, WAIST - 0.11))
+        piece.box(p, (0.05, 0.11, 0.12), {"pelvis": 0.7, leg: 0.3}, "leather", turn=-0.25 * side)
+        piece.box(p + Vector((side * 0.012, 0, 0.03)), (0.045, 0.115, 0.06), {"pelvis": 0.7, leg: 0.3}, "leather_light", turn=-0.25 * side)
     if "spyglass" in WEAR:
-        a = Vector((rx + 0.05, c.y - ry * 0.5, WAIST - 0.03))
-        b = a + Vector((0.035, -0.06, -0.3))
+        side = WEAR["spyglass"].get("side", -1)  # −1 = the person's right hip
+        a = Vector((side * (rx + 0.05), c.y - ry * 0.5, WAIST - 0.03))
+        b = a + Vector((side * 0.035, -0.06, -0.3))
         axis = (b - a).normalized()
         u = axis.cross(Vector((1, 0, 0))).normalized()
         v = axis.cross(u)
         rings = [circle(a.lerp(b, t), u, v, r, 8) for t, r in ((0.0, 0.016), (0.45, 0.019), (0.46, 0.024), (1.0, 0.03))]
-        piece.band(rings, {"pelvis": 0.7, "thigh_l": 0.3}, "trim")
+        piece.band(rings, {"pelvis": 0.7, "thigh_l" if side > 0 else "thigh_r": 0.3}, "trim", flip=side < 0)
     piece.build(two_sided=True)
 
 

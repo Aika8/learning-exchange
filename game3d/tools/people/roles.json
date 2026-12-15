@@ -15,9 +15,9 @@
     "wear": {
       "shirt": {}, "lace": {}, "boots": {}, "cuffs": {},
       "coat": {"hem": -0.06, "flare": 0.11, "open": 0.05, "buttons": 5},
-      "collar": {}, "jabot": {}, "sash": {"knot": 1}, "belt": {},
-      "tricorn": {"brim": 0.13}, "hair": {"length": 0.2, "locks": 46, "curl": 1.0},
-      "pouch": {}, "spyglass": {}
+      "collar": {}, "sash": {"knot": 1}, "belt": {},
+      "tricorn": {"brim": 0.13}, "hair": {"length": 0.17, "locks": 30, "curl": 1.0},
+      "pouch": {"side": 1}, "spyglass": {"side": -1}
     }
   }
 }
