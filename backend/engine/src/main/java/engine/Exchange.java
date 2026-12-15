@@ -597,15 +597,15 @@ public final class Exchange {
         if (!ledger.exists(c.account()) || Accounts.isSubAccount(c.account())) {
             return Outcome.rejected(Rejection.UNKNOWN_ACCOUNT);
         }
+        String key = idempotencyKey("C", c.account(), c.idempotencyKey());
+        if (key != null && idempotency.containsKey(key)) {
+            return Outcome.ok(List.of(), idempotency.get(key));
+        }
         if (!markets.containsKey(c.instrument())) {
             return Outcome.rejected(Rejection.UNKNOWN_INSTRUMENT);
         }
         if (closed(c.instrument())) {
             return Outcome.rejected(Rejection.MARKET_CLOSED);
-        }
-        String key = idempotencyKey("C", c.account(), c.idempotencyKey());
-        if (key != null && idempotency.containsKey(key)) {
-            return Outcome.ok(List.of(), idempotency.get(key));
         }
         Rejection invalid = Conditional.validate(c);
         if (invalid != null) {

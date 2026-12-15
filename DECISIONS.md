@@ -1698,3 +1698,7 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   deposit wrapped the balance negative and the next `Ledger.totalOf` threw. The check lives in `Exchange`, not
   `Ledger`: the ledger keeps throwing on overflow because there it means a programming error, while at the command
   boundary it is bad input. Since every balance is part of the total, no later sum of that asset can overflow.
+- LE-122: an Idempotency-Key is looked up right after the account check in all four keyed commands (orders, stops,
+  positions, deposits), so a retry returns the first id with no events whatever happened since — a halt, a fill, a
+  cancel, spent money, or different parameters (the key wins over the parameters). `placeConditional` used to check
+  `UNKNOWN_INSTRUMENT`/`MARKET_CLOSED` first and refused a retried stop after a halt.
