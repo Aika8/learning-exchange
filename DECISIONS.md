@@ -1722,3 +1722,9 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   A stroller spoken to stops, turns to the captain (`Villager.attend`) and he turns to them; it used to be frozen
   mid-stride facing wherever it walked. A standing body turns at 2.2 rad/s at most and its feet stay where they
   stand in the world, stepping round one at a time when they are 0.35 rad behind (`Walker._turn_feet`).
+- LE-127: `TradingFuzzTest` sends 2 000 trading commands that each break one rule (null field, qty/price ≤ 0 or
+  `Long.MIN_VALUE`, unknown account/instrument/id, a margin sub-account as the actor, another owner's id). One finding:
+  `PlaceOrder` with `type == null` was accepted, journalled `OrderAccepted` with a null type and matched as a market
+  order (and could stay "open" outside the book). `Exchange.placeInto` now refuses it with `INVALID_ORDER` before the
+  risk check, like its other malformed-order checks; since every generated order (stops, margin) passes there too,
+  one check covers them all. No other command broke the rule. Account names of `OpenAccount` were not touched.
