@@ -94,8 +94,9 @@ public final class Ledger {
         if (src[1] < amount) {
             throw new IllegalStateException("settle more than reserved: " + from + " " + asset);
         }
+        long[] dst = slot(to, asset); // before the debit: an unknown receiver must not destroy money
         src[1] -= amount;
-        slot(to, asset)[0] += amount;
+        dst[0] += amount;
     }
 
     /** Moves from {@code from}'s available balance to {@code to}'s available balance. */
@@ -108,8 +109,9 @@ public final class Ledger {
         if (src[0] < amount) {
             throw new IllegalStateException("transfer more than available: " + from + " " + asset);
         }
+        long[] dst = slot(to, asset); // before the debit: an unknown receiver must not destroy money
         src[0] -= amount;
-        slot(to, asset)[0] += amount;
+        dst[0] += amount;
     }
 
     public List<Balance> balances(String account) {
