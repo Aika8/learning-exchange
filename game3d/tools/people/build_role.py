@@ -220,7 +220,9 @@ for poly in body.data.polygons:
     for vi in poly.vertices:
         votes[vert_region[vi]] = votes.get(vert_region[vi], 0) + 1
     name = max(votes, key=votes.get)
-    if name == "skin":
+    if name == "skin" and "paint" in SPEC and all(kind(lead(VERTS[vi][1])) == "head" for vi in poly.vertices):
+        name = "face"  # the head is painted (below); its features are in the paint, not in the faces' colours
+    elif name == "skin":
         if all(vi in brows for vi in poly.vertices):
             name = "brow"
         elif sum(vi in lashes for vi in poly.vertices) >= len(poly.vertices) - 1:
@@ -228,10 +230,186 @@ for poly in body.data.polygons:
         elif sum(vi in lips for vi in poly.vertices) >= 2:
             name = "lips"
     if name not in slots:
-        body.data.materials.append(mat(name))
+        body.data.materials.append(mat("skin" if name == "face" else name) if name != "face" else bpy.data.materials.new("%s_face" % ROLE))
         slots[name] = len(body.data.materials) - 1
     poly.material_index = slots[name]
     poly.use_smooth = True
+
+
+def paint_face():
+    """The face as a drawing, after the comic's sheet: one small picture laid over the head, painted here from the
+    sheet's own colours (skin, shade, ink, blush, taken from its pixels) and with its shapes — thick tapering brows,
+    a dark line on the upper lid, the side of the nose, the line of the mouth and the lower lip's shade, a blush on
+    the cheeks. It is painted where this head's own features are (the lid's edge, where the lips meet, the brow
+    above the eye), so it sits on any build of head and moves with every expression."""
+    import numpy as np
+    cfg = SPEC["paint"]
+    # --- colours out of the sheet
+    sheet = bpy.data.images.load(os.path.join(HERE, "..", "..", "..", cfg["sheet"]))
+    w_px, h_px = sheet.size
+    pix = np.array(sheet.pixels[:], dtype=np.float32).reshape(h_px, w_px, 4)[::-1, :, :3]  # top row first
+    x0, y0, x1, y1 = cfg["face_box"]  # a face on the sheet, in its pixels
+    box = pix[y0:y1, x0:x1].reshape(-1, 3)
+    bright = box.mean(axis=1)
+    warm = (box[:, 0] > box[:, 1]) & (box[:, 1] > box[:, 2]) & (bright > 0.45)
+    skin_px = box[warm]
+    order = np.argsort(skin_px.mean(axis=1))
+    skin = np.median(skin_px[order[int(len(order) * 0.55):int(len(order) * 0.9)]], axis=0)  # the lit skin
+    shade = np.median(skin_px[order[int(len(order) * 0.05):int(len(order) * 0.25)]], axis=0)  # the skin in shade
+    ink = np.median(box[np.argsort(bright)[:max(8, len(box) // 40)]], axis=0)  # the pen's line
+    rosy = skin_px[(skin_px[:, 0] - skin_px[:, 2]) > np.percentile(skin_px[:, 0] - skin_px[:, 2], 90)]
+    blush = np.median(rosy, axis=0)
+    brow_colour = np.array(rgb_srgb(SPEC["colours"].get("brow", "#5e3b28")))
+    print("PAINT colours from the sheet:", {k: "#%02x%02x%02x" % tuple(int(round(c * 255)) for c in v) for k, v in dict(skin=skin, shade=shade, ink=ink, blush=blush).items()})
+    # --- the head's own unwrapping; the front of the face will be cut out of it and fill the picture
+    mesh = body.data
+    uv = mesh.uv_layers.active.data
+    head = [p for p in mesh.polygons if p.material_index == slots["face"]]
+    spots = {}  # vertex → every place it has on the unwrapping (a vertex on a seam has several)
+    for p in head:
+        for l, vi in zip(p.loop_indices, p.vertices):
+            spots.setdefault(vi, []).append(np.array(uv[l].uv[:]))
+    def stroke(points, widths, colour, strength=1.0, soft=0.0015):
+        """A line through `points` (picture coordinates), as wide as `widths` at each, laid over the canvas."""
+        best = np.full((size, size), 9.0, dtype=np.float32)
+        for (a, wa), (b, wb) in zip(zip(points[:-1], widths[:-1]), zip(points[1:], widths[1:])):
+            ab = b - a
+            t = np.clip(((px - a[0]) * ab[0] + (py - a[1]) * ab[1]) / max(1e-9, float(ab @ ab)), 0.0, 1.0)
+            d = np.hypot(px - (a[0] + ab[0] * t), py - (a[1] + ab[1] * t)) - (wa + (wb - wa) * t)
+            best = np.minimum(best, d)
+        cover = np.clip(-best / soft, 0.0, 1.0)[..., None] * strength
+        canvas[:] = canvas * (1 - cover) + np.array(colour, dtype=np.float32) * cover
+
+    def line_of(verts, bins):
+        """The middle line of a long patch of vertices, end to end, whichever way it lies on the picture."""
+        pts = np.array([at[v] for v in verts if v in at])
+        if len(pts) < 3:
+            return []
+        centre = pts.mean(axis=0)
+        _, _, axes = np.linalg.svd(pts - centre)
+        along = (pts - centre) @ axes[0]
+        across = (pts - centre) @ axes[1]
+        curve = np.polyfit(along, across, 2)  # a patch of vertices is ragged; its middle line is a smooth arc
+        lo_a, hi_a = np.percentile(along, 3), np.percentile(along, 97)
+        return [centre + axes[0] * t + axes[1] * np.polyval(curve, t) for t in np.linspace(lo_a, hi_a, bins)]
+
+    # --- where metres on the face are on the picture: fitted on the front of this face (eyes to mouth), the
+    # vertices that sit on another piece of the unwrapping thrown out and the fit made again
+    eye_z = EYES[0][0].z
+    front = [(VERTS[v][0], q) for v, places in spots.items() for q in places
+             if abs(VERTS[v][0].x) < 0.06 and VERTS[v][0].y < EYES[0][0].y + 0.01 and eye_z - 0.08 < VERTS[v][0].z < eye_z + 0.045]
+    fit = None
+    for again in range(4):
+        A = np.array([[p.x, p.z, 1.0] for p, _ in front])
+        B = np.array([q for _, q in front])
+        fit, *_ = np.linalg.lstsq(A, B, rcond=None)
+        miss = np.linalg.norm(A @ fit - B, axis=1)
+        keep = miss < max(0.01, np.percentile(miss, 80))
+        front = [f for f, k in zip(front, keep) if k]
+    print("PAINT fit: %d vertices, mean miss %.4f of the picture" % (len(front), float(miss[keep].mean())))
+    raw = lambda x, z: np.array([x, z, 1.0]) @ fit
+    # the faces of the front of the face: every corner where the fit expects it, between brow and chin
+    def on_front(p):
+        for l, vi in zip(p.loop_indices, p.vertices):
+            q = VERTS[vi][0]
+            if abs(q.x) > 0.075 or not (eye_z - 0.105 < q.z < eye_z + 0.06) or q.y > EYES[0][0].y + 0.035:
+                return False
+            if np.linalg.norm(np.array(uv[l].uv[:]) - raw(q.x, q.z)) > 0.02:
+                return False
+        return True
+    front_polys = [p for p in head if on_front(p)]
+    if "skin" not in slots:
+        body.data.materials.append(mat("skin"))
+        slots["skin"] = len(body.data.materials) - 1
+    chosen = {p.index for p in front_polys}
+    for p in head:
+        if p.index not in chosen:
+            p.material_index = slots["skin"]  # the rest of the head (scalp, ears, neck) is plain skin
+    corners = np.array([uv[l].uv[:] for p in front_polys for l in p.loop_indices])
+    lo = corners.min(axis=0)
+    span = float((corners.max(axis=0) - lo).max()) * 1.04
+    lo = lo - (span - (corners.max(axis=0) - lo)) / 2  # a square cut, the face in its middle
+    norm = lambda q: (np.array(q) - lo) / span
+    at = {}
+    for p in front_polys:
+        for l, vi in zip(p.loop_indices, p.vertices):
+            uv[l].uv = tuple(norm(uv[l].uv[:]))
+            at.setdefault(vi, np.array(uv[l].uv[:]))
+    place = lambda x, z: norm(raw(x, z))
+    print("PAINT the face is %d faces, cut %.3f of the unwrapping wide" % (len(front_polys), span))
+    size = cfg.get("size", 1024)
+    canvas = np.tile(skin, (size, size, 1)).astype(np.float32)
+    yy, xx = np.mgrid[0:size, 0:size]
+    px = (xx + 0.5) / size
+    py = (yy + 0.5) / size  # row 0 is v = 0: Blender's pictures start at the bottom
+    eye_l, eye_r = EYES[0][0], EYES[1][0]
+    unit = float(np.linalg.norm(place(eye_l.x, eye_l.z) - place(eye_r.x, eye_r.z)))  # the eyes' distance on the picture
+    r_eye = EYES[0][1]
+    # cheeks: a blush under each eye
+    for eye in (eye_l, eye_r):
+        c = place(eye.x * 1.25, eye.z - r_eye * 3.2)
+        stroke([c, c + np.array([1e-4, 0])], [unit * 0.2, unit * 0.2], blush, strength=0.45, soft=unit * 0.16)
+    # under the jaw and the brow's ridge: the sheet's shade
+    for eye in (eye_l, eye_r):
+        sign = 1 if eye.x > 0 else -1
+        stroke([place(eye.x - sign * r_eye * 1.3, eye.z + r_eye * 1.25), place(eye.x + sign * r_eye * 1.4, eye.z + r_eye * 1.35)], [unit * 0.05, unit * 0.03], shade, strength=0.55, soft=unit * 0.04)
+    # brows: thick by the nose, tapering out and a little up, as the comic draws them
+    lift = cfg.get("brow_lift", 1.9)
+    for eye in (eye_l, eye_r):
+        sign = 1 if eye.x > 0 else -1
+        pts = [place(eye.x - sign * r_eye * 1.25, eye.z + r_eye * (lift - 0.25)), place(eye.x - sign * r_eye * 0.3, eye.z + r_eye * (lift + 0.1)),
+               place(eye.x + sign * r_eye * 0.8, eye.z + r_eye * (lift + 0.15)), place(eye.x + sign * r_eye * 1.75, eye.z + r_eye * (lift - 0.2))]
+        stroke(pts, [unit * 0.062, unit * 0.058, unit * 0.045, unit * 0.014], brow_colour)
+    # lids: the pen's line along the upper lid's edge, a flick at the outer corner
+    for sign, unit_name in ((1, "eyeBlinkLeft"), (-1, "eyeBlinkRight")):
+        lid = [v for v in moved_by(unit_name, cfg.get("lid", 0.8)) if v in at]
+        pts = line_of(lid, 9)
+        if len(pts) >= 2:
+            stroke(pts, [unit * (0.016 + 0.016 * math.sin(math.pi * i / (len(pts) - 1))) for i in range(len(pts))], ink)
+    # the nose: its shaded side and the nostril's line, on the side away from the light
+    tip = min((VERTS[v][0] for v in at if abs(VERTS[v][0].x) < 0.012 and eye_z - 0.07 < VERTS[v][0].z < eye_z), key=lambda q: q.y)
+    stroke([place(-0.012, eye_l.z - r_eye * 0.6), place(-0.016, tip.z + 0.012), place(-0.013, tip.z - 0.004)], [unit * 0.012, unit * 0.018, unit * 0.012], shade, strength=0.9, soft=unit * 0.02)
+    stroke([place(-0.014, tip.z - 0.008), place(-0.003, tip.z - 0.013), place(0.008, tip.z - 0.009)], [unit * 0.012, unit * 0.014, unit * 0.008], ink, strength=0.85)
+    # the mouth: the line where the lips meet, and the lower lip's shade under it
+    pts = line_of(lips, 11)
+    if len(pts) >= 2:
+        middle = len(pts) // 2
+        stroke(pts, [unit * (0.008 + 0.014 * (1 - abs(i - middle) / max(1, middle))) for i in range(len(pts))], ink * 0.6 + shade * 0.4)
+        under = [q + (place(0, -0.011) - place(0, 0)) for q in pts[2:-2]]
+        if len(under) >= 2:
+            stroke(under, [unit * 0.03] * len(under), shade, strength=0.6, soft=unit * 0.03)
+    # --- the picture becomes the face's material
+    if os.environ.get("PAINT_DEBUG"):
+        dbg = bpy.data.images.new("dbg", size, size, alpha=False)
+        dbg.pixels = np.concatenate([canvas, np.ones((size, size, 1), dtype=np.float32)], axis=2).reshape(-1).tolist()
+        dbg.filepath_raw = os.environ["PAINT_DEBUG"]
+        dbg.file_format = "PNG"
+        dbg.save()
+    image = bpy.data.images.new("%s_face" % ROLE, size, size, alpha=False)
+    rgba = np.concatenate([canvas, np.ones((size, size, 1), dtype=np.float32)], axis=2)
+    image.pixels = rgba.reshape(-1).tolist()
+    image.pack()
+    m = body.data.materials[slots["face"]]
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = 0.8
+    tex = m.node_tree.nodes.new("ShaderNodeTexImage")
+    tex.image = image
+    m.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    return dict(skin="#%02x%02x%02x" % tuple(int(round(c * 255)) for c in skin))
+
+
+def rgb_srgb(h):
+    h = h.lstrip("#")
+    return [int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
+
+
+PAINTED = paint_face() if "paint" in SPEC and "face" in slots else {}
+if PAINTED:  # the hands and the neck are the colour the sheet's skin is
+    SPEC["colours"]["skin"] = PAINTED["skin"]
+    for m in body.data.materials:
+        if m.name == "%s_skin" % ROLE:
+            m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = rgb(PAINTED["skin"])
 
 # ---------------------------------------------------------------- measuring this body
 
@@ -592,22 +770,26 @@ def jabot():
 
 
 def cravat():
-    """A neckcloth tied at the throat (sheet 07): a band round the neck, a knot, two ends down the shirt front."""
+    """A neckcloth knotted loosely at the throat (sheet 07): folds of cloth in the coat's opening, a soft knot, two
+    ends that fall down the shirt front and under the coat."""
     piece = Piece("cravat")
-    c, rx, ry = section(NECK + 0.005, -0.1, 0.1)
-    rings = [ellipse(c + Vector((0, 0.008, dz)), rx + grow, ry + grow, 14) for dz, grow in ((-0.028, 0.014), (-0.012, 0.012), (0.004, 0.008))]
-    piece.band(rings, {"spine_03": 0.5, "neck_01": 0.5}, "sash")
-    front = Vector((0, c.y - ry - 0.022, NECK - 0.03))
-    piece.blob(front, 0.024, {"spine_03": 1.0}, "sash", squash=0.8, rings=4, segs=7)
-    for sx, long in ((-1, 0.17), (1, 0.13)):
+    c, rx, ry = section(NECK - 0.02, -0.1, 0.1)
+    front = Vector((0, c.y - ry - 0.012, NECK - 0.035))
+    w = {"spine_03": 1.0}
+    for dx, dz, r in ((-0.03, 0.02, 0.03), (0.03, 0.022, 0.03), (0.0, 0.03, 0.026)):  # the folds round the throat
+        piece.blob(front + Vector((dx, 0.012 + abs(dx) * 0.5, dz)), r, {"spine_03": 0.6, "neck_01": 0.4}, "sash", squash=0.7, rings=4, segs=7)
+    piece.blob(front, 0.027, w, "sash", squash=0.9, rings=4, segs=7)  # the knot
+    for sx, long, wide in ((-1, 0.2, 0.034), (1, 0.15, 0.03)):
         strip = []
-        for r in range(4):
-            f = r / 3
-            z = front.z - 0.015 - long * f
+        for r in range(5):
+            f = r / 4
+            z = front.z - 0.012 - long * f
             cc, rxx, ryy = section(z)
-            y = cc.y - ryy - 0.016
-            strip.append([Vector((sx * 0.004 + sx * 0.012 * f - 0.022, y, z)), Vector((sx * 0.004 + sx * 0.012 * f + 0.022, y - 0.004, z))])
-        piece.band(strip, {"spine_03": 1.0}, "sash", closed=False)
+            y = cc.y - ryy - 0.014 + 0.004 * math.sin(f * 7 + sx)
+            mid = sx * (0.006 + 0.022 * f)
+            half = wide * (0.7 + 0.5 * f)
+            strip.append([Vector((mid - half, y + 0.003, z)), Vector((mid, y - 0.006, z)), Vector((mid + half, y + 0.003, z))])
+        piece.band(strip, w, "sash", closed=False)
     piece.build(two_sided=True)
 
 
@@ -648,7 +830,7 @@ def tricorn():
     cfg = WEAR["tricorn"]
     piece = Piece("hat")
     head_c, rx, ry = section(TOP - 0.07, -0.2, 0.2)
-    base = TOP - 0.05
+    base = TOP - 0.032  # high on the brow: the forehead and the eyebrows show under the brim
     w = {"head": 1.0}
     crown = []
     for dz, k in ((0.0, 1.0), (0.04, 0.98), (0.075, 0.8), (0.092, 0.45)):
@@ -702,7 +884,7 @@ def hair():
         tuft(a, TOP - 0.035 - rnd.uniform(0.0, 0.05), reach * rnd.uniform(0.55, 1.0), rnd.uniform(0.0, 0.025), rnd.uniform(-0.035, 0.035), tone)
     for k in range(7):  # the fringe: short tufts swept across the top of the brow, out from under the brim
         a = math.radians(-58 + 116 * k / 6 + rnd.uniform(-5, 5))
-        tuft(a, TOP - 0.052, rnd.uniform(0.02, 0.038), 0.002, rnd.uniform(0.015, 0.03) * (1 if k % 2 else -1), "hair" if k % 2 else "hair_light")
+        tuft(a, TOP - 0.034, rnd.uniform(0.01, 0.02), 0.0, rnd.uniform(0.015, 0.03) * (1 if k % 2 else -1), "hair" if k % 2 else "hair_light")
     piece.build()
 
 
@@ -768,7 +950,7 @@ bpy.context.view_layer.objects.active = rig
 tris = sum(len(p.vertices) - 2 for o in objs if o.type == "MESH" for p in o.data.polygons)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", use_selection=True, export_yup=True, export_apply=False,
                           export_skins=True, export_animations=False, export_morph=True, export_morph_normal=False,
-                          export_image_format="JPEG", export_jpeg_quality=80)
+                          export_image_format="AUTO")
 print("BUILT", json.dumps(dict(role=ROLE, tris=tris, bytes=os.path.getsize(OUT), height=round(TOP, 3),
                                parts=[o.name for o in objs], keys=len(body.data.shape_keys.key_blocks) - 1 if body.data.shape_keys else 0,
                                lips=len(lips), bones=len(rig.data.bones))))

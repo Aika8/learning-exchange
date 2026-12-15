@@ -23,15 +23,18 @@ body towards the sheet — a larger head and eyes, the sheet's build —, the sh
 fingers; the bone names the game already uses), bakes the shape in, loads 31 ARKit-style face shape keys, and
 dresses it without any downloaded clothes: what lies on the body (shirt, breeches, boots) **is the body's surface**
 pushed out and coloured, so it bends exactly like the body; what stands off it (coat and skirt, cuffs, collar, sash,
-hat, hair, gear) is modelled from measurements of that body and weighted to its bones. **The face is drawn, not
-photographed**: MakeHuman's textured eyeballs and eyebrow cards are replaced by eyes built as geometry (a white ball,
-a clear iris, a pupil, a point of light), and the lash line, the eyebrows and the line of the mouth are colours of
-the body's own faces, found from what the face units move (the lid's edge, what the brow units lift, where the lips
-meet), so they move with every expression. The face units are files of vertex numbers of the whole base mesh:
+hat, hair, gear) is modelled from measurements of that body and weighted to its bones. **The face is drawn, not photographed** (Aika's choice of 15.12: «painted from the sheets»): MakeHuman's textured
+eyeballs and eyebrow cards are replaced by eyes built as geometry (a white ball, a clear iris, a pupil, a point of
+light), and the front of the head carries one small painted picture (1024², our own, made by the build script):
+its colours are taken from the pixels of the comic sheet (the lit skin, the skin in shade, the pen's ink, the
+blush), and its shapes are the sheet's — thick tapering brows above the eyes, the pen's line on the upper lid,
+the shaded side of the nose and the nostril, the line where the lips meet and the lower lip's shade, a blush on
+the cheeks — painted where this head's own features are (found from what the face units move and from the
+eyes' place), so the paint sits on any build of head and moves with every expression. The face units are files of vertex numbers of the whole base mesh:
 they are read while the mesh still has those numbers and attached at the very end by number (the first build
 attached them after deleting the bare feet, and the left half of the face moved the left hand instead; a test now
 checks that both sides move and nothing below the collar bones does). The comic's six moods are pushed past 1 on
-those keys so they read from across a wharf. Flat palette colours, **no textures at all**. Output:
+those keys so they read from across a wharf. Everything else is flat palette colour; the painted face is the only picture. Output:
 `game3d/people/<role>.glb`, committed (the captain: 31.0k triangles, 1.6 MB), so CI, cloud runs and Aika's checkout need no Blender.
 
 **Motion.** `tools/people/bake_clips.gd` bakes the libraries' clips onto our rig offline (the two rests differ: theirs
@@ -69,18 +72,15 @@ accepted the models show only with `-- --rigged` (`People.on`).
 - No runtime dependency: two committed files a role and a library.
 
 ## Risks and costs
-- **Where the captain still differs from sheets 01 and 07** (two independent judges' lists, after two rounds): the
-  face is a stylised 3D face with drawn features, not the comic's ink drawing — no ink hatching on the skin, a
-  softer jaw than sheet 07, no teeth in a smile or a snarl, eyes smaller than the comic's, and the eyebrows are a
-  coarse shape half hidden by the fringe; the moods read as a whole (mouth, eyes), but the brows do not carry them as
-  on the sheet; the hair is tousled tufts with hard facets, not soft waves; the shirt's edge under the coat is ragged
-  where the coat's shell was cut; the boots are simple with long toes; the sash, spyglass and pouch are plain
-  shapes; the neckcloth is sheet 07's (sheet 01 draws an open shirt — which sheet wins for the captain is Aika's
-  call); three colours are not swatches of the sheet (the mouth's line, the lash line, and the eyes' blue, which is
-  the palette's sky blue).
-- **The face is still the weakest part**: a judge's verdict on it was «a 3D doll, not sheet 07». What would close the
-  gap is not more tuning of MakeHuman's face but drawing: a painted face texture taken from our own sheets on this
-  mesh, or a simpler head built for the comic's shapes — a decision for Aika with the pictures.
+- **Where the captain still differs from sheets 01 and 07** (three independent judges' lists over three rounds):
+  the eyes are about half the size of the comic's; the jaw is softer; a smile or a snarl shows no teeth; the skin
+  has no hatching and the painted lines do not change with the island's technique beyond what the ink pass does to
+  everything; the hair is tousled tufts with hard facets, not soft waves; the shirt's edge under the coat is
+  ragged where the coat's shell was cut; the boots are simple with long toes; the sash, spyglass and pouch are
+  plain shapes; the neckcloth is after sheet 07 (sheet 01 draws an open shirt — which sheet wins for the captain
+  is Aika's call).
+- The painted face is fitted to the front of the head by a flat map from metres to picture, good between brow
+  and mouth; a very different head (a child, a broad old face) must be looked at before it is trusted.
 - An agent cannot sculpt a likeness: a person matches the sheet by hair, hat, build, dress and colour, not as a portrait.
 - Turning, starting, stopping, waving and pointing are procedural layers, not captured motion: correct and eased,
   plainer than a clip (no weight shift in the hips on a turn, an open hand when pointing, a lean of 6–12° on a start

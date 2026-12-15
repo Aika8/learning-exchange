@@ -13,8 +13,8 @@
       "head-scale-vert-incr": 0.3,
       "head-scale-horiz-incr": 0.3,
       "head-scale-depth-incr": 0.3,
-      "l-eye-scale-incr": 2.2,
-      "r-eye-scale-incr": 2.2,
+      "l-eye-scale-incr": 3.0,
+      "r-eye-scale-incr": 3.0,
       "nose-scale-vert-incr": 0.25,
       "chin-prominent-incr": 0.4,
       "nose-scale-depth-incr": 0.3,
@@ -23,11 +23,11 @@
       "l-cheek-bones-incr": 0.35,
       "r-cheek-bones-incr": 0.35,
       "head-square": 0.6,
-      "l-eye-height2-incr": 0.8,
-      "r-eye-height2-incr": 0.8
+      "l-eye-height2-incr": 1.2,
+      "r-eye-height2-incr": 1.2
     },
     "colours": {
-      "skin": "#f2c58a",
+      "skin": "#fdc893",
       "lips": "#cf9a6c",
       "shirt": "#f4ece4",
       "breeches": "#efe2c8",
@@ -87,6 +87,18 @@
       "lash": 0.72,
       "brow": 0.62,
       "mouth_width": 0.8
+    },
+    "paint": {
+      "sheet": "docs/design/concepts/07-faces-captain.jpg",
+      "face_box": [
+        300,
+        560,
+        560,
+        900
+      ],
+      "size": 1024,
+      "brow_lift": 1.4,
+      "lid": 0.8
     }
   }
 }

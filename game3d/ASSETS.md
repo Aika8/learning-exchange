@@ -125,7 +125,9 @@ itch.io has no stable download address, so the two files the baker reads are kep
 required: animations by **Quaternius** (and Gonzalo Furnier, named on the pack's page); face units by **Mika Suominen**;
 bodies from **MakeHuman** by the MakeHuman community.
 
-The models carry no textures (the eyes and brows are drawn as geometry and colours). Each walking clip's pace is
+The only picture a model carries is its painted face (`game3d/people/<role>_<role>_face.png`, written next to the
+model by Godot's import): our own work, painted by `tools/people/build_role.py` with colours taken from the pixels of
+our own sheet (`docs/design/concepts/07-faces-captain.jpg`); nothing of MakeHuman's textures is in it. Each walking clip's pace is
 measured on our own body when it is baked; `tools/people/clips.json` also carries the pace of the library's own
 root motion (`*_RM.glb`, in the same zips; not kept in the repo) as the cross-check.
 

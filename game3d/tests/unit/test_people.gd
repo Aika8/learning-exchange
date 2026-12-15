@@ -381,3 +381,36 @@ func test_both_sides_of_the_face_move_and_nothing_else_does() -> void:
 			assert_gt(on_right, on_left, key + " is on his right")
 		else:
 			assert_almost_eq(on_left, on_right, 0.35 * maxf(on_left, on_right), key + " moves both sides alike")
+
+
+## The face is painted: one small picture on the front of the head, in the sheet's colours, with the brows, the
+## lid lines, the nose and the mouth in it; everything else on him is flat colour.
+func test_his_face_is_painted_and_nothing_else_is() -> void:
+	var made := _captain()
+	var pictures: Array[Texture2D] = []
+	for mi: MeshInstance3D in (made[0] as Node3D).find_children("*", "MeshInstance3D", true, false):
+		for s in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(s) as BaseMaterial3D
+			if m.albedo_texture != null:
+				pictures.append(m.albedo_texture)
+				assert_string_contains(str(m.resource_name) + str(mi.name), "face", "only the face has a picture")
+	assert_eq(pictures.size(), 1, "one painted face")
+	var img := pictures[0].get_image()
+	if img.is_compressed():
+		img.decompress()
+	assert_lte(img.get_width(), 1024)
+	var skin := 0
+	var dark := 0
+	var brown := 0
+	for y in range(0, img.get_height(), 4):
+		for x in range(0, img.get_width(), 4):
+			var c := img.get_pixel(x, y)
+			if c.v < 0.25:
+				dark += 1  # the pen: lids, nostril
+			elif c.r > 0.2 and c.r < 0.55 and c.g < 0.4 and c.b < 0.3:
+				brown += 1  # the brows
+			elif c.r > 0.85 and c.g > 0.6:
+				skin += 1
+	assert_gt(skin, 40000, "mostly the sheet's skin")
+	assert_gt(brown, 300, "with eyebrows drawn on it")
+	assert_gt(dark, 60, "and the pen's lines")
