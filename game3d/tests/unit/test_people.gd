@@ -323,9 +323,61 @@ func test_he_waves_and_points() -> void:
 		w.step(1.0 / 60.0, 0.0)
 	var shoulder := _world(p, sk, "upperarm_r")
 	var along := (_world(p, sk, "hand_r") - shoulder).normalized()
-	assert_gt(along.dot((there - shoulder).normalized()), 0.96, "the arm points at the place")
+	assert_gt(along.dot((there - shoulder).normalized()), 0.995, "the arm points at the place, to a few degrees")
 	assert_gt(_world(p, sk, "hand_r").distance_to(shoulder), 0.45, "held out straight")
 	w.rest_arm()
 	for i in 60:
 		w.step(1.0 / 60.0, 0.0)
 	assert_lt(_world(p, sk, "hand_r").distance_to(down), 0.1)
+
+
+## The face moves where a face moves, on both sides: each mood shifts the lash line, the brow and the mouth on the
+## person's left as on the right, a blink closes both eyes, and nothing below the neck stirs (a shape key attached
+## to the wrong vertices warps a hand instead of an eyebrow).
+func test_both_sides_of_the_face_move_and_nothing_else_does() -> void:
+	var made := _captain()
+	var p: Node3D = made[0]
+	var w: Actor = made[1]
+	var sk: Skeleton3D = made[2]
+	var face: MeshInstance3D = w._face
+	var mesh := face.mesh as ArrayMesh
+	var chin := (Solid._relative(p, sk) * sk.get_bone_global_rest(sk.find_bone("neck_01")).origin).y  # the foot of the neck
+	var to_person := Solid._relative(p, face)
+	for key: String in ["eyeBlinkLeft", "eyeBlinkRight", "browDownLeft", "browDownRight", "browOuterUpLeft", "browOuterUpRight",
+			"mouthSmileLeft", "mouthSmileRight", "eyeWideLeft", "eyeWideRight", "jawOpen", "browInnerUp"]:
+		var shape := -1
+		for k in mesh.get_blend_shape_count():
+			if str(mesh.get_blend_shape_name(k)) == key:
+				shape = k
+		assert_gt(shape, -1, key)
+		var most := 0.0
+		var on_left := 0.0
+		var on_right := 0.0
+		var below := 0.0
+		var throat := 0.0
+		for surface in mesh.get_surface_count():
+			var rest: PackedVector3Array = mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+			var moved: PackedVector3Array = mesh.surface_get_blend_shape_arrays(surface)[shape][Mesh.ARRAY_VERTEX]
+			for i in rest.size():
+				var d := (moved[i] - rest[i]).length() * to_person.basis.get_scale().y
+				if d < 0.0005:
+					continue
+				var at := to_person * rest[i]
+				most = maxf(most, d)
+				if at.y < chin - 0.12:
+					below = maxf(below, d)
+				elif at.y < chin:
+					throat = maxf(throat, d)
+				elif at.x > 0.0:
+					on_left = maxf(on_left, d)  # +x is the person's left
+				else:
+					on_right = maxf(on_right, d)
+		assert_gt(most, 0.002, key + " moves the face by millimetres")
+		assert_lt(below, 0.0005, key + " moves nothing below the collar bones (%.1f mm)" % (below * 1000.0))
+		assert_lt(throat, 0.006, key + " hardly moves the throat (%.1f mm)" % (throat * 1000.0))
+		if key.ends_with("Left"):
+			assert_gt(on_left, on_right, key + " is on his left")
+		elif key.ends_with("Right"):
+			assert_gt(on_right, on_left, key + " is on his right")
+		else:
+			assert_almost_eq(on_left, on_right, 0.35 * maxf(on_left, on_right), key + " moves both sides alike")

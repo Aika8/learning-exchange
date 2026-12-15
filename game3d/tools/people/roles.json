@@ -13,16 +13,16 @@
       "head-scale-vert-incr": 0.3,
       "head-scale-horiz-incr": 0.3,
       "head-scale-depth-incr": 0.3,
-      "l-eye-scale-incr": 1.9,
-      "r-eye-scale-incr": 1.9,
+      "l-eye-scale-incr": 2.2,
+      "r-eye-scale-incr": 2.2,
       "nose-scale-vert-incr": 0.25,
       "chin-prominent-incr": 0.4,
       "nose-scale-depth-incr": 0.3,
-      "chin-width-incr": 0.5,
-      "chin-bones-incr": 0.5,
+      "chin-width-incr": 0.9,
+      "chin-bones-incr": 0.9,
       "l-cheek-bones-incr": 0.35,
       "r-cheek-bones-incr": 0.35,
-      "head-square": 0.3,
+      "head-square": 0.6,
       "l-eye-height2-incr": 0.8,
       "r-eye-height2-incr": 0.8
     },
@@ -60,6 +60,7 @@
         "buttons": 5
       },
       "collar": {},
+      "cravat": {},
       "sash": {
         "knot": 1
       },
@@ -68,9 +69,9 @@
         "brim": 0.13
       },
       "hair": {
-        "length": 0.14,
-        "locks": 34,
-        "curl": 1.0
+        "length": 0.13,
+        "locks": 30,
+        "curl": 1.25
       },
       "pouch": {
         "side": 1
@@ -81,10 +82,10 @@
     },
     "face": {
       "eye_size": 1.0,
-      "iris": 0.62,
+      "iris": 0.78,
       "mouth": 0.0045,
       "lash": 0.72,
-      "brow": 0.8,
+      "brow": 0.62,
       "mouth_width": 0.8
     }
   }

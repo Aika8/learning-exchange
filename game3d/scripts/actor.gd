@@ -18,14 +18,15 @@ extends Walker
 const CLIPS: AnimationLibrary = preload("res://people/clips.res")
 const UPPER: Array[String] = ["spine_02", "spine_03", "neck_01", "head", "clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r",
 	"lowerarm_l", "lowerarm_r", "hand_l", "hand_r"]
-## The comic's moods (ComicFaces.EMOTIONS) as face shape keys.
+## The comic's moods (ComicFaces.EMOTIONS) as face shape keys, pushed past 1 where the sheet's faces are bolder
+## than a real face: they have to read from across a wharf.
 const MOODS := {
 	"neutral": {},
-	"happy": {"mouthSmileLeft": 0.8, "mouthSmileRight": 0.8, "cheekSquintLeft": 0.5, "cheekSquintRight": 0.5, "eyeSquintLeft": 0.25, "eyeSquintRight": 0.25},
-	"surprised": {"eyeWideLeft": 1.0, "eyeWideRight": 1.0, "browInnerUp": 0.8, "browOuterUpLeft": 0.8, "browOuterUpRight": 0.8, "jawOpen": 0.35},
-	"sly": {"mouthSmileLeft": 0.7, "browDownRight": 0.6, "eyeSquintRight": 0.5, "browOuterUpLeft": 0.6},
-	"worried": {"browInnerUp": 1.0, "mouthFrownLeft": 0.5, "mouthFrownRight": 0.5, "eyeWideLeft": 0.2, "eyeWideRight": 0.2},
-	"angry": {"browDownLeft": 1.0, "browDownRight": 1.0, "noseSneerLeft": 0.6, "noseSneerRight": 0.6, "mouthPressLeft": 0.5, "mouthPressRight": 0.5, "eyeSquintLeft": 0.3, "eyeSquintRight": 0.3},
+	"happy": {"mouthSmileLeft": 1.3, "mouthSmileRight": 1.3, "cheekSquintLeft": 0.8, "cheekSquintRight": 0.8, "eyeSquintLeft": 0.4, "eyeSquintRight": 0.4, "browOuterUpLeft": 0.4, "browOuterUpRight": 0.4, "jawOpen": 0.15},
+	"surprised": {"eyeWideLeft": 1.6, "eyeWideRight": 1.6, "browInnerUp": 1.5, "browOuterUpLeft": 1.5, "browOuterUpRight": 1.5, "jawOpen": 0.6, "mouthFunnel": 0.4},
+	"sly": {"mouthSmileLeft": 1.1, "browDownRight": 1.2, "eyeSquintRight": 0.8, "browOuterUpLeft": 1.2, "eyeSquintLeft": 0.2},
+	"worried": {"browInnerUp": 1.7, "mouthFrownLeft": 1.0, "mouthFrownRight": 1.0, "eyeWideLeft": 0.5, "eyeWideRight": 0.5, "mouthStretchLeft": 0.4, "mouthStretchRight": 0.4},
+	"angry": {"browDownLeft": 1.8, "browDownRight": 1.8, "noseSneerLeft": 1.0, "noseSneerRight": 1.0, "mouthPressLeft": 0.6, "mouthPressRight": 0.6, "eyeSquintLeft": 0.6, "eyeSquintRight": 0.6, "mouthUpperUpLeft": 0.5, "mouthUpperUpRight": 0.5},
 }
 
 var tree: AnimationTree
@@ -156,8 +157,8 @@ func step(delta: float, speed: float, turning: float = 0.0) -> void:
 		skeleton.set_bone_pose_position(pelvis, skeleton.get_bone_pose_position(pelvis) * _hips)
 	_plant_turning_feet()
 	_lean_into(delta, speed)
-	_move_arm(delta)
 	_look(delta)
+	_move_arm(delta)  # after the look: the chest's turn is done, the arm is aimed last and stays on its mark
 	_show_face(delta)
 
 
@@ -186,7 +187,7 @@ func _plant_turning_feet() -> void:
 func _lean_into(delta: float, speed: float) -> void:
 	var push := (speed - _was_speed) / maxf(delta, 0.0001)
 	_was_speed = speed
-	_lean = lerpf(_lean, clampf(push * 0.006, -0.1, 0.14), minf(1.0, 6.0 * delta))
+	_lean = lerpf(_lean, clampf(push * 0.011, -0.16, 0.22), minf(1.0, 5.0 * delta))
 	if absf(_lean) > 0.001:
 		_turn("spine_01", _lean * 0.6)
 		_turn("spine_02", _lean * 0.4)
@@ -216,6 +217,8 @@ func _move_arm(delta: float) -> void:
 			_arm = ""
 	_arm_show = move_toward(_arm_show, 1.0 if _arm != "" else 0.0, delta / 0.28)
 	if _arm_show <= 0.0:
+		_arm_upper = Vector3.ZERO
+		_arm_lower = Vector3.ZERO
 		return
 	var w := smoothstep(0.0, 1.0, _arm_show)
 	var upper := skeleton.find_bone("upperarm_r")
@@ -226,19 +229,26 @@ func _move_arm(delta: float) -> void:
 	var shoulder := skeleton.get_bone_global_pose(upper).origin
 	var upper_to := (side * 0.8 + _up * 0.55 + _fwd * 0.2).normalized()
 	var lower_to := (side * (0.2 + 0.4 * sin(_time * 9.0)) + _up + _fwd * 0.15).normalized()
-	if _arm == "point" or (_arm == "" and _arm_at != Vector3.ZERO and _was_pointing):
+	if _arm == "point" or (_arm == "" and _was_pointing):
 		var at := (figure.global_transform * _to_body).affine_inverse() * _arm_at
 		var to := (at - shoulder).normalized()
-		if to.dot(_fwd) < 0.1:  # nobody points behind their back: as far round as the arm goes
-			to = (to - _fwd * to.dot(_fwd) + _fwd * 0.1).normalized()
+		if to.dot(_fwd) < -0.5:  # as far round as an arm goes (120° from ahead), no further
+			var flat := (to - _fwd * to.dot(_fwd)).normalized()
+			to = (flat * 0.866 - _fwd * 0.5).normalized()
 		upper_to = to
 		lower_to = to
 	_was_pointing = _arm == "point" or (_arm == "" and _was_pointing and _arm_show > 0.0)
-	_aim(upper, lower, upper_to, w)
-	_aim(lower, hand, lower_to, w)
-	_aim(hand, finger, lower_to, w)
+	# one business follows another without a jump: where the arm is going is eased too
+	var ease := 1.0 if _arm_upper == Vector3.ZERO else minf(1.0, 9.0 * delta)
+	_arm_upper = _arm_upper.lerp(upper_to, ease).normalized() if _arm_upper != Vector3.ZERO else upper_to
+	_arm_lower = _arm_lower.lerp(lower_to, ease).normalized() if _arm_lower != Vector3.ZERO else lower_to
+	_aim(upper, lower, _arm_upper, w)
+	_aim(lower, hand, _arm_lower, w)
+	_aim(hand, finger, _arm_lower, w)
 
 
+var _arm_upper := Vector3.ZERO
+var _arm_lower := Vector3.ZERO
 var _was_pointing := false
 
 

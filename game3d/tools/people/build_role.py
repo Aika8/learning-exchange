@@ -10,7 +10,7 @@
 #     bends exactly like the body and nothing pokes through;
 #   - what stands off the body (coat and its skirt, cuffs, collar, sash, hat, hair, gear) is modelled here from
 #     measurements of this body and weighted to its bones.
-# No textures except the eyes' and the eyebrows' own small ones.
+# No textures at all: the face is drawn as geometry and as colours of the body's own faces.
 import bpy, bmesh, sys, os, json, math, gzip
 from mathutils import Vector
 
@@ -72,8 +72,27 @@ TargetService.bake_targets(body)  # the build and the stylisation become the mes
 for m in list(body.modifiers):
     if m.type == "MASK":
         body.modifiers.remove(m)
+# The face units are files of vertex numbers of the whole base mesh, so they are read now, while the mesh still
+# has those numbers, and kept as offsets by number; the shape keys are made at the very end, when helper geometry
+# and bare feet are gone and vertices have new numbers (a key loaded after a deletion moves the wrong vertices).
+UNIT_DIR = os.path.join(LocationService.get_user_data(), "targets", "faceunits")
+FACE_OFFSETS = {}
+for key in FACE_KEYS:
+    path = os.path.join(UNIT_DIR, key + ".target")
+    if not os.path.exists(path):
+        continue
+    TargetService.load_target(body, path, weight=0.0, name="unit")
+    block = body.data.shape_keys.key_blocks["unit"]
+    basis = body.data.shape_keys.key_blocks[0]
+    FACE_OFFSETS[key] = {i: (block.data[i].co - basis.data[i].co).copy() for i in range(len(block.data)) if (block.data[i].co - basis.data[i].co).length > 1e-6}
+    body.shape_key_remove(block)
+if body.data.shape_keys:
+    body.shape_key_clear()
 bm = bmesh.new()
 bm.from_mesh(body.data)
+number = bm.verts.layers.int.new("number")  # each vertex's number in the whole base mesh, kept through every deletion
+for v in bm.verts:
+    v[number] = v.index
 layer = bm.verts.layers.deform.verify()
 keep = body.vertex_groups["body"].index
 bmesh.ops.delete(bm, geom=[v for v in bm.verts if v[layer].get(keep, 0.0) < 0.5], context="VERTS")  # helper geometry
@@ -160,7 +179,7 @@ def region(p, w):
     return "shirt" if p.z > WAIST else ("breeches" if "long_skirt" not in WEAR else "stockings")
 
 
-PUFF = dict(skin=0.0, shirt=0.007, breeches=0.02, boots=0.012, shoes=0.008, stockings=0.003)
+PUFF = dict(skin=0.0, shirt=0.007, breeches=0.02, boots=0.008, shoes=0.006, stockings=0.003)
 vert_region = [region(p, w) for p, w in VERTS]
 for i, v in enumerate(body.data.vertices):
     puff = PUFF[vert_region[i]]
@@ -177,17 +196,12 @@ VERTS = [(W @ v.co, VERTS[i][1]) for i, v in enumerate(body.data.vertices)]
 # mouth's line, the upper lid's edge the lash line, what the brow units move the eyebrow; each becomes a colour of
 # the body's own faces, so it moves with every expression.
 def moved_by(unit_name, share):
-    path = os.path.join(LocationService.get_user_data(), "targets", "faceunits", unit_name + ".target")
-    moved = {}
-    if os.path.exists(path):
-        for line in open(path):
-            part = line.split()
-            if len(part) == 4 and int(part[0]) < len(VERTS):  # the file counts the whole base mesh; the body's own vertices come first
-                moved[int(part[0])] = Vector((float(part[1]), float(part[2]), float(part[3]))).length
+    moved = {NOW[i]: d.length for i, d in FACE_OFFSETS.get(unit_name, {}).items() if i in NOW}
     most = max(moved.values()) if moved else 1.0
     return {i for i, d in moved.items() if d > share * most}
 
 
+NOW = {int(a.value): i for i, a in enumerate(body.data.attributes["number"].data)}  # base-mesh number → vertex now
 FACE = SPEC.get("face", {})
 lips = moved_by("mouthPucker", 0.45)
 if lips:  # the mouth is a line: of what puckers, only the band where the lips meet
@@ -429,10 +443,10 @@ def boot_feet():
         ankle = bone("foot" + s)[0]
         x0, x1 = min(p.x for p in pts), max(p.x for p in pts)
         y0, y1 = min(p.y for p in pts), max(p.y for p in pts)  # y0: the toes (the person faces −y)
-        cx, half = (x0 + x1) / 2, (x1 - x0) / 2 * 0.72 + 0.006
+        cx, half = (x0 + x1) / 2, (x1 - x0) / 2 * 0.66 + 0.005
         rings = []
         # from the heel to the toe: [how far along, half width, height of the top]
-        for t, wide, high in ((-0.06, 0.55, 0.11), (0.0, 0.8, 0.125), (0.22, 0.95, 0.125), (0.45, 1.0, 0.08), (0.72, 1.0, 0.052), (0.9, 0.8, 0.04), (0.97, 0.45, 0.028)):
+        for t, wide, high in ((-0.06, 0.55, 0.11), (0.0, 0.8, 0.125), (0.22, 0.95, 0.125), (0.45, 1.0, 0.07), (0.7, 0.95, 0.045), (0.86, 0.75, 0.034), (0.93, 0.4, 0.022)):
             y = (y1 + 0.006) + (y0 + 0.012 - (y1 + 0.006)) * max(0.0, t) + (0.012 if t < 0 else 0.0)
             w = half * wide
             top = ankle.z + 0.05 if t <= 0.22 else high
@@ -577,6 +591,26 @@ def jabot():
     piece.build()
 
 
+def cravat():
+    """A neckcloth tied at the throat (sheet 07): a band round the neck, a knot, two ends down the shirt front."""
+    piece = Piece("cravat")
+    c, rx, ry = section(NECK + 0.005, -0.1, 0.1)
+    rings = [ellipse(c + Vector((0, 0.008, dz)), rx + grow, ry + grow, 14) for dz, grow in ((-0.028, 0.014), (-0.012, 0.012), (0.004, 0.008))]
+    piece.band(rings, {"spine_03": 0.5, "neck_01": 0.5}, "sash")
+    front = Vector((0, c.y - ry - 0.022, NECK - 0.03))
+    piece.blob(front, 0.024, {"spine_03": 1.0}, "sash", squash=0.8, rings=4, segs=7)
+    for sx, long in ((-1, 0.17), (1, 0.13)):
+        strip = []
+        for r in range(4):
+            f = r / 3
+            z = front.z - 0.015 - long * f
+            cc, rxx, ryy = section(z)
+            y = cc.y - ryy - 0.016
+            strip.append([Vector((sx * 0.004 + sx * 0.012 * f - 0.022, y, z)), Vector((sx * 0.004 + sx * 0.012 * f + 0.022, y - 0.004, z))])
+        piece.band(strip, {"spine_03": 1.0}, "sash", closed=False)
+    piece.build(two_sided=True)
+
+
 def sash():
     cfg = WEAR["sash"]
     piece = Piece("sash")
@@ -659,11 +693,11 @@ def hair():
                root + away * (0.03 + out) + Vector((0, 0, -long * 0.25)) + side * 0.3,
                root + away * (0.035 + out * 1.3) + Vector((0, 0, -long * 0.65)) + side,
                root + away * (0.06 + out * 1.6) + Vector((0, 0, -long)) + side * 1.6]
-        piece.tube(pts, [thick * 0.9, thick, thick * 0.8, thick * 0.3], w, tone)
+        piece.tube(pts, [thick * 1.0, thick * 1.15, thick * 0.95, thick * 0.5], w, tone, sides=8)
 
     count = cfg.get("locks", 34)
     for k in range(count):
-        a = math.radians(70 + (360 - 140) * (k + rnd.uniform(-0.4, 0.4)) / (count - 1))  # round the back, ear to ear
+        a = math.radians(88 + (360 - 176) * (k + rnd.uniform(-0.4, 0.4)) / (count - 1))  # round the back, behind the ears: off the cheeks
         tone = "hair" if rnd.random() < 0.6 else "hair_light"
         tuft(a, TOP - 0.035 - rnd.uniform(0.0, 0.05), reach * rnd.uniform(0.55, 1.0), rnd.uniform(0.0, 0.025), rnd.uniform(-0.035, 0.035), tone)
     for k in range(7):  # the fringe: short tufts swept across the top of the brow, out from under the brim
@@ -697,7 +731,7 @@ eyes()
 for item in WEAR:
     if item in ("boots", "shoes"):
         boot_feet()
-    fn = {"boots": boot_tops, "cuffs": cuffs, "coat": coat, "collar": collar, "jabot": jabot, "sash": sash,
+    fn = {"boots": boot_tops, "cuffs": cuffs, "coat": coat, "collar": collar, "jabot": jabot, "cravat": cravat, "sash": sash,
           "tricorn": tricorn, "hair": hair, "pouch": gear}.get(item)
     if fn:
         fn()
@@ -714,13 +748,14 @@ if "boots" in WEAR or "shoes" in WEAR:  # the bare feet are inside the shoes tha
 
 # ---------------------------------------------------------------- the face: shape keys, eyes, brows
 
-units = os.path.join(LocationService.get_user_data(), "targets", "faceunits")
-for key in FACE_KEYS:
-    path = os.path.join(units, key + ".target")
-    if os.path.exists(path):
-        TargetService.load_target(body, path, weight=0.0, name=key)
-for kb in (body.data.shape_keys.key_blocks if body.data.shape_keys else []):
-    kb.value = 0.0
+NOW = {int(a.value): i for i, a in enumerate(body.data.attributes["number"].data)}
+body.shape_key_add(name="Basis")
+for key, offsets in FACE_OFFSETS.items():
+    block = body.shape_key_add(name=key)
+    block.value = 0.0
+    for number_was, offset in offsets.items():
+        if number_was in NOW:
+            block.data[NOW[number_was]].co = body.data.vertices[NOW[number_was]].co + offset
 
 # ---------------------------------------------------------------- out
 
