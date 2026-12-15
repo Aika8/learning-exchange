@@ -139,23 +139,23 @@ func test_a_foot_on_the_ground_stays_on_its_spot() -> void:
 		assert_gt(over_ground.size(), 40, "%.2f m/s: the feet come down" % speed)
 		var slide: float = over_ground[over_ground.size() / 2] if not over_ground.is_empty() else 99.0
 		gut.p("%.2f m/s: a foot on the ground moves over it at %.2f m/s (median of %d frames); the lowest a foot gets: %.3f m" % [speed, slide, over_ground.size(), floor_y])
-		assert_almost_eq(slide, 0.0, 0.2 * speed + 0.1, "%.2f m/s: a foot on the ground slides at %.2f m/s" % [speed, slide])
+		assert_almost_eq(slide, 0.0, 0.25, "%.2f m/s: a foot on the ground slides at %.2f m/s" % [speed, slide])
 		assert_between(floor_y, -0.03, 0.06, "%.2f m/s: the feet neither sink into the ground nor hang over it" % speed)
 
 
 func test_each_gait_is_one_clip_timed_to_the_ground() -> void:
 	var walk := 1.0
-	var jog := 5.5
-	var run := 8.4
+	var jog := 6.0
+	var run := 9.5
 	assert_eq(Actor.mix(0.0, walk, jog, run), Vector2(0.0, 1.0), "standing is the idle")
 	assert_eq(Actor.mix(1.5, walk, jog, run), Vector2(1.0, 1.5), "a stroll is the walk clip, quicker")
 	assert_eq(Actor.mix(4.2, walk, jog, run), Vector2(2.0, 4.2 / jog), "the captain's pace is the jog clip, a little slower")
-	assert_eq(Actor.mix(9.0, walk, jog, run), Vector2(3.0, 9.0 / run), "faster than the run clip: the run, quicker")
+	assert_eq(Actor.mix(10.0, walk, jog, run), Vector2(3.0, 10.0 / run), "faster than the run clip: the run, quicker")
 	assert_eq(Actor.mix(7.0, walk, jog, run), Vector2(2.0, 7.0 / jog), "the captain's run is the jog clip, quicker")
-	var between := Actor.mix(7.5, walk, jog, run)
+	var between := Actor.mix(8.2, walk, jog, run)
 	assert_between(between.x, 2.01, 2.99, "only in a short band are the jog and the run mixed")
 	var before := 0.0
-	for k in 90:  # no jump of the clips anywhere as the speed rises
+	for k in 110:  # no jump of the clips anywhere as the speed rises
 		var g := Actor.mix(k * 0.1, walk, jog, run)
 		assert_between(g.y, 0.5, 2.3, "%.1f m/s plays at a rate a body can move at" % (k * 0.1))
 		assert_gte(g.x, before, "the gait only goes up with the speed")
@@ -230,3 +230,102 @@ func test_talking_moves_the_hands_and_a_gesture_plays_once() -> void:
 	for i in 400:
 		w.step(1.0 / 60.0, 0.0)
 	assert_lt(_world(p, sk, "hand_r").distance_to(quiet), 0.08, "after the gesture he stands as before")
+
+
+## A turn on the spot, as he makes it to face somebody: a foot that is down stays on its spot, the feet step round.
+func test_turning_on_the_spot_his_feet_step_round_and_do_not_twist() -> void:
+	for half_turn: float in [PI, -1.6]:
+		var made := _captain()
+		var p: Node3D = made[0]
+		var w: Actor = made[1]
+		var sk: Skeleton3D = made[2]
+		var dt := 1.0 / 60.0
+		for i in 60:
+			w.step(dt, 0.0)
+		var floor_y := minf(_world(p, sk, "foot_l").y, _world(p, sk, "foot_r").y)
+		var last := {"foot_l": _world(p, sk, "foot_l"), "foot_r": _world(p, sk, "foot_r")}
+		var slid := {"foot_l": 0.0, "foot_r": 0.0}
+		var lifted := {"foot_l": 0.0, "foot_r": 0.0}
+		for i in 300:
+			var was := p.rotation.y
+			p.rotation.y = Walker.turned(was, half_turn, dt)
+			w.step(dt, 0.0, angle_difference(was, p.rotation.y) / dt)
+			for foot: String in last:
+				var now := _world(p, sk, foot)
+				var before: Vector3 = last[foot]
+				if now.y < floor_y + 0.008 and before.y < floor_y + 0.008:
+					slid[foot] += Vector2(now.x - before.x, now.z - before.z).length()
+				lifted[foot] = maxf(lifted[foot], now.y - floor_y)
+				last[foot] = now
+		assert_almost_eq(angle_difference(p.rotation.y, half_turn), 0.0, 0.01)
+		for foot: String in slid:
+			gut.p("a turn of %.1f rad: %s slid %.3f m on the ground, lifted %.3f m" % [half_turn, foot, slid[foot], lifted[foot]])
+			assert_lt(slid[foot], 0.06, "%s slid %.3f m on the ground in a turn of %.1f rad" % [foot, slid[foot], half_turn])
+			assert_gt(lifted[foot], 0.03, "%s stepped round" % foot)
+
+
+func test_he_leans_into_a_start_and_back_into_a_stop() -> void:
+	var made := _captain()
+	var p: Node3D = made[0]
+	var w: Actor = made[1]
+	var sk: Skeleton3D = made[2]
+	for i in 60:
+		w.step(1.0 / 60.0, 0.0)
+	var speed := 0.0
+	var most := 0.0
+	for i in 30:  # pushes off as Mover does: 22 m/s² up to his pace
+		speed = minf(Mover.WALK, speed + Mover.ACCEL / 60.0)
+		w.step(1.0 / 60.0, speed)
+		most = maxf(most, w._lean)
+	assert_gt(most, 0.05, "the body leans into the push-off")
+	for i in 90:
+		w.step(1.0 / 60.0, Mover.WALK)
+	assert_almost_eq(w._lean, 0.0, 0.01, "and rides upright at a steady pace")
+	var least := 0.0
+	for i in 30:
+		speed = maxf(0.0, speed - Mover.DECEL / 60.0)
+		w.step(1.0 / 60.0, speed)
+		least = minf(least, w._lean)
+	assert_lt(least, -0.04, "and leans back as he brakes")
+	for i in 90:
+		w.step(1.0 / 60.0, 0.0)
+	assert_almost_eq(w._lean, 0.0, 0.01)
+
+
+func test_he_waves_and_points() -> void:
+	var made := _captain()
+	var p: Node3D = made[0]
+	var w: Actor = made[1]
+	var sk: Skeleton3D = made[2]
+	for i in 60:
+		w.step(1.0 / 60.0, 0.0)
+	var down := _world(p, sk, "hand_r")
+	assert_lt(down.y, _world(p, sk, "spine_02").y, "his hand hangs by his side")
+	w.wave()
+	var high := 0.0
+	var swing_lo := 9.0
+	var swing_hi := -9.0
+	for i in 80:
+		w.step(1.0 / 60.0, 0.0)
+		var hand := _world(p, sk, "hand_r")
+		high = maxf(high, hand.y)
+		if i > 30:
+			swing_lo = minf(swing_lo, hand.x)
+			swing_hi = maxf(swing_hi, hand.x)
+	assert_gt(high, _world(p, sk, "head").y, "the hand goes up beside the head")
+	assert_gt(swing_hi - swing_lo, 0.1, "and waves")
+	for i in 120:
+		w.step(1.0 / 60.0, 0.0)
+	assert_lt(_world(p, sk, "hand_r").distance_to(down), 0.1, "then it is by his side again")
+	var there := w.head_world() + Vector3(-1.5, -0.4, 4.0)  # something ahead, to his right, lower than his eyes
+	w.point(there, 3.0)
+	for i in 60:
+		w.step(1.0 / 60.0, 0.0)
+	var shoulder := _world(p, sk, "upperarm_r")
+	var along := (_world(p, sk, "hand_r") - shoulder).normalized()
+	assert_gt(along.dot((there - shoulder).normalized()), 0.96, "the arm points at the place")
+	assert_gt(_world(p, sk, "hand_r").distance_to(shoulder), 0.45, "held out straight")
+	w.rest_arm()
+	for i in 60:
+		w.step(1.0 / 60.0, 0.0)
+	assert_lt(_world(p, sk, "hand_r").distance_to(down), 0.1)

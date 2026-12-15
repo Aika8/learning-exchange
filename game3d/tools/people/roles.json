@@ -1,23 +1,91 @@
 {
   "captain": {
     "sheet": "docs/design/concepts/01-captain.jpg",
-    "body": {"gender": 1.0, "age": 0.46, "muscle": 0.6, "weight": 0.45, "height": 0.6, "proportions": 0.65},
+    "body": {
+      "gender": 1.0,
+      "age": 0.42,
+      "muscle": 0.6,
+      "weight": 0.45,
+      "height": 0.6,
+      "proportions": 0.65
+    },
     "shape": {
-      "head-scale-vert-incr": 0.3, "head-scale-horiz-incr": 0.3, "head-scale-depth-incr": 0.3,
-      "l-eye-scale-incr": 0.6, "r-eye-scale-incr": 0.6,
-      "nose-scale-vert-incr": 0.25, "chin-prominent-incr": 0.3
+      "head-scale-vert-incr": 0.3,
+      "head-scale-horiz-incr": 0.3,
+      "head-scale-depth-incr": 0.3,
+      "l-eye-scale-incr": 1.9,
+      "r-eye-scale-incr": 1.9,
+      "nose-scale-vert-incr": 0.25,
+      "chin-prominent-incr": 0.4,
+      "nose-scale-depth-incr": 0.3,
+      "chin-width-incr": 0.5,
+      "chin-bones-incr": 0.5,
+      "l-cheek-bones-incr": 0.35,
+      "r-cheek-bones-incr": 0.35,
+      "head-square": 0.3,
+      "l-eye-height2-incr": 0.8,
+      "r-eye-height2-incr": 0.8
     },
     "colours": {
-      "skin": "#f2c58a", "lips": "#d98f6b", "shirt": "#f4ece4", "breeches": "#efe2c8", "stockings": "#f4ece4",
-      "boots": "#5e3b28", "boot_top": "#8a5a3c", "coat": "#22324f", "trim": "#d9a441", "sash": "#a8322a",
-      "leather": "#8a5a3c", "leather_light": "#b07a57", "hat": "#22324f", "hair": "#5e3b28", "hair_light": "#8a5a3c"
+      "skin": "#f2c58a",
+      "lips": "#cf9a6c",
+      "shirt": "#f4ece4",
+      "breeches": "#efe2c8",
+      "stockings": "#f4ece4",
+      "boots": "#5e3b28",
+      "boot_top": "#8a5a3c",
+      "coat": "#22324f",
+      "trim": "#d9a441",
+      "sash": "#a8322a",
+      "leather": "#8a5a3c",
+      "leather_light": "#b07a57",
+      "hat": "#22324f",
+      "hair": "#5e3b28",
+      "hair_light": "#8a5a3c",
+      "brow": "#5e3b28",
+      "lash": "#2b2422",
+      "ink": "#2b2422",
+      "eye_white": "#f4ece4",
+      "iris": "#3d6ea8"
     },
     "wear": {
-      "shirt": {}, "lace": {}, "boots": {}, "cuffs": {},
-      "coat": {"hem": -0.06, "flare": 0.11, "open": 0.05, "buttons": 5},
-      "collar": {}, "sash": {"knot": 1}, "belt": {},
-      "tricorn": {"brim": 0.13}, "hair": {"length": 0.17, "locks": 30, "curl": 1.0},
-      "pouch": {"side": 1}, "spyglass": {"side": -1}
+      "shirt": {},
+      "lace": {},
+      "boots": {},
+      "cuffs": {},
+      "coat": {
+        "hem": -0.06,
+        "flare": 0.11,
+        "open": 0.05,
+        "buttons": 5
+      },
+      "collar": {},
+      "sash": {
+        "knot": 1
+      },
+      "belt": {},
+      "tricorn": {
+        "brim": 0.13
+      },
+      "hair": {
+        "length": 0.14,
+        "locks": 34,
+        "curl": 1.0
+      },
+      "pouch": {
+        "side": 1
+      },
+      "spyglass": {
+        "side": -1
+      }
+    },
+    "face": {
+      "eye_size": 1.0,
+      "iris": 0.62,
+      "mouth": 0.0045,
+      "lash": 0.72,
+      "brow": 0.8,
+      "mouth_width": 0.8
     }
   }
 }

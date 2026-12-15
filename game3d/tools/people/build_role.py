@@ -62,7 +62,7 @@ hi = HumanService._create_default_human_info_dict()
 hi["phenotype"].update({k: v for k, v in SPEC["body"].items() if k != "race"})
 hi["phenotype"]["race"] = SPEC["body"].get("race", dict(asian=0.2, caucasian=0.7, african=0.1))
 hi.update(name=ROLE, rig="game_engine", proxy="", skin_mhmat="", skin_material_type="NONE",
-          eyes="low-poly/low-poly.mhclo", eyes_material_type="MAKESKIN", eyebrows=SPEC.get("eyebrows", "eyebrow001/eyebrow001.mhclo"),
+          eyes="low-poly/low-poly.mhclo", eyes_material_type="MAKESKIN", eyebrows="",
           eyelashes="", hair="", clothes=[], targets=[dict(target=t, value=v) for t, v in SPEC.get("shape", {}).items()])
 settings = HumanService.get_default_deserialization_settings()
 settings.update(subdiv_levels=0, load_clothes=True)
@@ -80,6 +80,21 @@ bmesh.ops.delete(bm, geom=[v for v in bm.verts if v[layer].get(keep, 0.0) < 0.5]
 bm.to_mesh(body.data)
 bm.free()
 body.data.update()
+
+# The face is drawn, not photographed: MakeHuman's textured eyeballs and eyebrow cards only say where the eyes are.
+EYES = []  # [centre, radius] of each eyeball, the person's left first
+for child in list(rig.children):
+    if child is body:
+        continue
+    if "low-poly" in child.name or "eye" in child.name and "brow" not in child.name:
+        pts = [child.matrix_world @ v.co for v in child.data.vertices]
+        for sign in (1, -1):
+            half = [q for q in pts if q.x * sign > 0]
+            xs = [q.x for q in half]
+            zs = [q.z for q in half]
+            radius = (max(xs) - min(xs)) / 2  # MakeHuman's eye is the front of a ball: as wide as the ball, its front at min y
+            EYES.append((Vector(((max(xs) + min(xs)) / 2, min(q.y for q in half) + radius, (max(zs) + min(zs)) / 2)), radius))
+    bpy.data.objects.remove(child)
 
 BONES = {b.name for b in rig.data.bones}
 GROUP = {g.index: g.name for g in body.vertex_groups}
@@ -158,19 +173,32 @@ for i, v in enumerate(body.data.vertices):
 body.data.update()
 VERTS = [(W @ v.co, VERTS[i][1]) for i, v in enumerate(body.data.vertices)]
 
-# lips: the vertices the «pucker» face unit moves most
-lips = set()
-unit = os.path.join(LocationService.get_user_data(), "targets", "faceunits", "mouthPucker.target")
-moved = {}
-if os.path.exists(unit):
-    for line in open(unit):
-        part = line.split()
-        if len(part) == 4:
-            moved[int(part[0])] = Vector((float(part[1]), float(part[2]), float(part[3]))).length
-# target files index the full base mesh; after deleting helpers the body's own vertices keep their order and come first
-if moved:
-    most = max(moved.values())
-    lips = {i for i, d in moved.items() if d > 0.62 * most and i < len(VERTS)}
+# The drawn face: which vertices a face unit moves most tells where a feature is. The inner ring of the lips is the
+# mouth's line, the upper lid's edge the lash line, what the brow units move the eyebrow; each becomes a colour of
+# the body's own faces, so it moves with every expression.
+def moved_by(unit_name, share):
+    path = os.path.join(LocationService.get_user_data(), "targets", "faceunits", unit_name + ".target")
+    moved = {}
+    if os.path.exists(path):
+        for line in open(path):
+            part = line.split()
+            if len(part) == 4 and int(part[0]) < len(VERTS):  # the file counts the whole base mesh; the body's own vertices come first
+                moved[int(part[0])] = Vector((float(part[1]), float(part[2]), float(part[3]))).length
+    most = max(moved.values()) if moved else 1.0
+    return {i for i, d in moved.items() if d > share * most}
+
+
+FACE = SPEC.get("face", {})
+lips = moved_by("mouthPucker", 0.45)
+if lips:  # the mouth is a line: of what puckers, only the band where the lips meet
+    ranked = sorted(moved_by("mouthPucker", 0.9), key=lambda i: VERTS[i][0].z)
+    meet = VERTS[ranked[len(ranked) // 2]][0].z if ranked else 0.0
+    wide = abs(EYES[0][0].x) * FACE.get("mouth_width", 0.8) if EYES else 0.03  # corners under the pupils, not on the cheeks
+    lips = {i for i in lips if abs(VERTS[i][0].z - meet) < FACE.get("mouth", 0.0045) and abs(VERTS[i][0].x) < wide}
+lashes = moved_by("eyeBlinkLeft", FACE.get("lash", 0.72)) | moved_by("eyeBlinkRight", FACE.get("lash", 0.72))
+brows = moved_by("browDownLeft", FACE.get("brow", 0.6)) | moved_by("browDownRight", FACE.get("brow", 0.6))
+brow_floor = max((p.z for p, r in EYES), default=0.0)
+brows = {i for i in brows if VERTS[i][0].z > brow_floor + (EYES[0][1] if EYES else 0.012) * 0.9}  # above the eye, not the lid
 
 slots = {}
 for poly in body.data.polygons:
@@ -178,8 +206,13 @@ for poly in body.data.polygons:
     for vi in poly.vertices:
         votes[vert_region[vi]] = votes.get(vert_region[vi], 0) + 1
     name = max(votes, key=votes.get)
-    if name == "skin" and all(vi in lips for vi in poly.vertices):
-        name = "lips"
+    if name == "skin":
+        if all(vi in brows for vi in poly.vertices):
+            name = "brow"
+        elif sum(vi in lashes for vi in poly.vertices) >= len(poly.vertices) - 1:
+            name = "lash"
+        elif sum(vi in lips for vi in poly.vertices) >= 2:
+            name = "lips"
     if name not in slots:
         body.data.materials.append(mat(name))
         slots[name] = len(body.data.materials) - 1
@@ -268,6 +301,33 @@ class Piece:
             for i in range(1, rings - 1):
                 self.face((row(i) + s, row(i + 1) + s, row(i + 1) + n, row(i) + n), material)
 
+    def tube(self, points, radii, weight, material, sides=6):
+        """A tapering lock along `points` (a list of Vectors), round, closed at both ends."""
+        rings = []
+        for i, p in enumerate(points):
+            along = (points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]).normalized()
+            u = along.cross(Vector((0, 0, 1)) if abs(along.z) < 0.9 else Vector((1, 0, 0))).normalized()
+            v = along.cross(u)
+            rings.append(circle(p, u, v, radii[i], sides))
+        first = len(self.verts)
+        self.band(rings, weight, material, flip=True)
+        a = self.vert(points[0], weight(0, 0, points[0]) if callable(weight) else weight)
+        b = self.vert(points[-1], weight(len(points) - 1, 0, points[-1]) if callable(weight) else weight)
+        last = first + (len(points) - 1) * sides
+        for i in range(sides):
+            self.face((a, first + i, first + (i + 1) % sides), material)
+            self.face((b, last + (i + 1) % sides, last + i), material)
+
+    def cap(self, centre, towards, radius, half_angle, lift, weight, material, segs=12):
+        """A round patch on a ball: the part of the sphere of `radius` round `centre` within `half_angle` of `towards`."""
+        towards = towards.normalized()
+        u = towards.cross(Vector((0, 0, 1))).normalized()
+        v = towards.cross(u)
+        mid = self.vert(centre + towards * radius * lift, weight)
+        rim = [self.vert(centre + (towards * math.cos(half_angle) + (u * math.cos(2 * math.pi * i / segs) + v * math.sin(2 * math.pi * i / segs)) * math.sin(half_angle)) * radius * lift, weight) for i in range(segs)]
+        for i in range(segs):
+            self.face((mid, rim[i], rim[(i + 1) % segs]), material)
+
     def box(self, c, size, weight, material, turn=0.0):
         first = len(self.verts)
         ca, sa = math.cos(turn), math.sin(turn)
@@ -335,6 +395,20 @@ def side_of(p):
 # ---------------------------------------------------------------- the wardrobe (each reads like its drawing)
 
 
+def eyes():
+    """Drawn eyes: a white ball, a clear iris, a pupil and a point of light, as the comic's faces have them."""
+    piece = Piece("eyes")
+    w = {"head": 1.0}
+    look = Vector((0, -1, 0))
+    for centre, radius in EYES:
+        r = radius * FACE.get("eye_size", 1.0)
+        piece.blob(centre, r, w, "eye_white", rings=6, segs=10)
+        piece.cap(centre, look, r, FACE.get("iris", 0.62), 1.012, w, "iris")
+        piece.cap(centre, look, r, FACE.get("iris", 0.62) * 0.48, 1.024, w, "ink")
+        piece.cap(centre, (look + Vector((0.22, 0, 0.26))).normalized(), r, 0.1, 1.04, w, "eye_white", segs=6)
+    piece.build()
+
+
 def boot_tops():
     piece = Piece("boot_tops")
     for s in ("_l", "_r"):
@@ -355,11 +429,11 @@ def boot_feet():
         ankle = bone("foot" + s)[0]
         x0, x1 = min(p.x for p in pts), max(p.x for p in pts)
         y0, y1 = min(p.y for p in pts), max(p.y for p in pts)  # y0: the toes (the person faces −y)
-        cx, half = (x0 + x1) / 2, (x1 - x0) / 2 * 0.82 + 0.008
+        cx, half = (x0 + x1) / 2, (x1 - x0) / 2 * 0.72 + 0.006
         rings = []
         # from the heel to the toe: [how far along, half width, height of the top]
-        for t, wide, high in ((-0.06, 0.55, 0.11), (0.0, 0.8, 0.125), (0.22, 0.95, 0.125), (0.45, 1.0, 0.085), (0.75, 1.0, 0.06), (0.95, 0.8, 0.05), (1.04, 0.45, 0.035)):
-            y = (y1 + 0.008) + (y0 - 0.004 - (y1 + 0.008)) * max(0.0, t) + (0.015 if t < 0 else 0.0)
+        for t, wide, high in ((-0.06, 0.55, 0.11), (0.0, 0.8, 0.125), (0.22, 0.95, 0.125), (0.45, 1.0, 0.08), (0.72, 1.0, 0.052), (0.9, 0.8, 0.04), (0.97, 0.45, 0.028)):
+            y = (y1 + 0.006) + (y0 + 0.012 - (y1 + 0.006)) * max(0.0, t) + (0.012 if t < 0 else 0.0)
             w = half * wide
             top = ankle.z + 0.05 if t <= 0.22 else high
             rings.append([Vector((cx - w, y, 0.012)), Vector((cx - w, y, top * 0.6)), Vector((cx - w * 0.6, y, top)), Vector((cx + w * 0.6, y, top)),
@@ -381,6 +455,11 @@ def cuffs():
             p, axis, u, v, r = limb("lowerarm" + s, t)
             rings.append(circle(p, u, v, r + grow, 12))
         piece.band(rings, {"lowerarm" + s: 1.0}, "coat", edge="trim", edge_rows=(2,))
+        for k in range(3):  # the turn-back is buttoned: three brass buttons along its outside
+            p, axis, u, v, r = limb("lowerarm" + s, 0.66 + 0.09 * k)
+            out = Vector((1 if s == "_l" else -1, -0.25, 0)).normalized()
+            out = (out - axis * out.dot(axis)).normalized()
+            piece.blob(p + out * (r + 0.034 + 0.007 * k), 0.01, {"lowerarm" + s: 1.0}, "trim", rings=3, segs=6)
         if "lace" in WEAR:
             rings = []
             for t, grow in ((0.86, 0.012), (0.97, 0.03), (1.04, 0.04)):
@@ -441,6 +520,27 @@ def coat():
         return {"pelvis": 1.0 - leg, "thigh" + side_of(p): leg}
 
     piece.band(rings, skirt_weight, "coat", closed=False, edge="trim", edge_rows=(rows - 2,))
+    # the facings: a clean edge down each front, from the collar to the waist, over where the shell was cut
+    for sx in (-1, 1):
+        rows_f = []
+        for k in range(9):
+            z = WAIST + 0.05 + (NECK - 0.06 - WAIST - 0.05) * k / 8
+            c2, rx2, ry2 = section(z)
+            spread_up = max(0.0, z - (NECK - 0.2)) * 0.25  # the fronts open into lapels towards the neck
+            row = []
+            for x in (gap - 0.014 + spread_up, gap + 0.004 + spread_up, gap + 0.04 + spread_up):
+                y = c2.y - ry2 * math.sqrt(max(0.0, 1.0 - min(1.0, x / max(rx2, 0.01)) ** 2)) - 0.03
+                row.append(Vector((sx * x, y, z)))
+            rows_f.append(row)
+        piece.band(rows_f, lambda r, i, p: nearest_weights(p), "coat", closed=False, flip=sx > 0)
+    # the half-belt across the small of the back, a brass button at each end
+    back = []
+    for dz in (0.0, 0.05):
+        c2, rx2, ry2 = section(WAIST + 0.01 + dz)
+        back.append(ellipse(c2, rx2 + 0.036, ry2 + 0.036, 9, math.pi - 0.62, math.pi + 0.62, closed=False))
+    piece.band(back, {"pelvis": 0.5, "spine_01": 0.5}, "coat", closed=False)
+    for end in (back[0][0].lerp(back[1][0], 0.5), back[0][-1].lerp(back[1][-1], 0.5)):
+        piece.blob(end + (end - Vector((0, section(WAIST)[0].y, end.z))).normalized() * 0.008, 0.013, {"pelvis": 0.5, "spine_01": 0.5}, "trim", rings=3, segs=6)
     piece.build(two_sided=True)
     # buttons down both fronts
     if cfg.get("buttons", 0):
@@ -448,7 +548,7 @@ def coat():
         for k in range(cfg["buttons"]):
             z = WAIST + 0.06 + (NECK - 0.22 - WAIST - 0.06) * k / max(1, cfg["buttons"] - 1)
             c, rx, ry = section(z)
-            for sx in (-1, 1):
+            for sx in (-1, 1, -1.9, 1.9):  # in pairs down each front, as on the sheet
                 x = sx * (gap + 0.022)
                 y = c.y - ry * math.sqrt(max(0.0, 1.0 - (x / max(rx, 0.01)) ** 2)) - 0.03
                 buttons.blob(Vector((x, y, z)), 0.011, nearest_weights(Vector((x, y, z))), "trim", rings=3, segs=6)
@@ -540,31 +640,35 @@ def tricorn():
 
 
 def hair():
-    """Hair as locks: long masses that hang from the crown over the back and sides of the head, down to `length`
-    below the crown, overlapping into one tousled shape; a few shorter ones over the brow under the hat."""
+    """Tousled hair: tapering tufts that spring from the scalp and fall each its own way — outwards, then down, the
+    ends flicking out — over the back and sides to `length` below the crown, and a fringe over the brow under the hat."""
     import random
     cfg = WEAR["hair"]
     rnd = random.Random(sum(ord(ch) for ch in ROLE))
     piece = Piece("hair")
     c, rx, ry = section(TOP - 0.09, -0.2, 0.2)
-    reach = cfg.get("length", 0.2)
-    count = cfg.get("locks", 30)
+    reach = cfg.get("length", 0.17)
+    thick = 0.03 * cfg.get("curl", 1.0)
+    w = {"head": 1.0}
+
+    def tuft(a, top, long, out, sway, tone):
+        root = Vector((c.x + math.sin(a) * rx * 0.86, c.y - math.cos(a) * ry * 0.86, top))
+        away = Vector((math.sin(a), -math.cos(a), 0))
+        side = Vector((math.cos(a), math.sin(a), 0)) * sway
+        pts = [root,
+               root + away * (0.03 + out) + Vector((0, 0, -long * 0.25)) + side * 0.3,
+               root + away * (0.035 + out * 1.3) + Vector((0, 0, -long * 0.65)) + side,
+               root + away * (0.06 + out * 1.6) + Vector((0, 0, -long)) + side * 1.6]
+        piece.tube(pts, [thick * 0.9, thick, thick * 0.8, thick * 0.3], w, tone)
+
+    count = cfg.get("locks", 34)
     for k in range(count):
-        a = math.radians(78 + (360 - 156) * (k + rnd.uniform(-0.3, 0.3)) / (count - 1))  # ear to ear round the back
-        long = reach * rnd.uniform(0.75, 1.0)
-        mid = TOP - 0.05 - long / 2
-        sc, sx, sy = section(max(mid, NECK + 0.06), -0.2, 0.2)
-        r = rnd.uniform(0.03, 0.04) * cfg.get("curl", 1.0)
-        p = Vector((sc.x + math.sin(a) * (sx + r * 0.1), sc.y - math.cos(a) * (sy + r * 0.1), mid))
-        tone = "hair" if k % 3 else "hair_light"
-        piece.blob(p, r, {"head": 1.0}, tone, squash=(long / 2) / r, rings=5, segs=6)
-        tip = Vector((p.x + math.sin(a) * 0.012, p.y - math.cos(a) * 0.012, mid - long / 2 + 0.01))  # the end of a lock turns out
-        piece.blob(tip, r * 0.85, {"head": 0.7, "neck_01": 0.3}, tone, squash=0.9, rings=4, segs=6)
-    for k in range(5):  # the brow: short locks under the hat's brim
-        a = math.radians(-50 + 25 * k)
-        sc, sx, sy = section(TOP - 0.075, -0.2, 0.2)
-        p = Vector((sc.x + math.sin(a) * (sx + 0.004), sc.y - math.cos(a) * (sy + 0.004), TOP - 0.075))
-        piece.blob(p, 0.026, {"head": 1.0}, "hair" if k % 2 else "hair_light", squash=1.3, rings=4, segs=6)
+        a = math.radians(70 + (360 - 140) * (k + rnd.uniform(-0.4, 0.4)) / (count - 1))  # round the back, ear to ear
+        tone = "hair" if rnd.random() < 0.6 else "hair_light"
+        tuft(a, TOP - 0.035 - rnd.uniform(0.0, 0.05), reach * rnd.uniform(0.55, 1.0), rnd.uniform(0.0, 0.025), rnd.uniform(-0.035, 0.035), tone)
+    for k in range(7):  # the fringe: short tufts swept across the top of the brow, out from under the brim
+        a = math.radians(-58 + 116 * k / 6 + rnd.uniform(-5, 5))
+        tuft(a, TOP - 0.052, rnd.uniform(0.02, 0.038), 0.002, rnd.uniform(0.015, 0.03) * (1 if k % 2 else -1), "hair" if k % 2 else "hair_light")
     piece.build()
 
 
@@ -589,6 +693,7 @@ def gear():
     piece.build(two_sided=True)
 
 
+eyes()
 for item in WEAR:
     if item in ("boots", "shoes"):
         boot_feet()
@@ -616,22 +721,6 @@ for key in FACE_KEYS:
         TargetService.load_target(body, path, weight=0.0, name=key)
 for kb in (body.data.shape_keys.key_blocks if body.data.shape_keys else []):
     kb.value = 0.0
-
-for child in rig.children:
-    if child is body or child in parts:
-        continue
-    for slot in child.material_slots:  # the eyes and the eyebrows keep their own drawing, small
-        m = slot.material
-        for n in m.node_tree.nodes:
-            if n.type == "TEX_IMAGE" and n.image and max(n.image.size) > 256:
-                n.image.scale(256, 256)
-        if "eyebrow" in child.name:
-            m.blend_method = "CLIP"
-            b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
-            if b:
-                for l in list(b.inputs["Base Color"].links):
-                    m.node_tree.links.remove(l)
-                b.inputs["Base Color"].default_value = rgb(SPEC["colours"]["hair"])
 
 # ---------------------------------------------------------------- out
 

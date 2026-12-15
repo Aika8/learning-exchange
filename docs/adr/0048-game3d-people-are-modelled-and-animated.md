@@ -23,17 +23,23 @@ body towards the sheet — a larger head and eyes, the sheet's build —, the sh
 fingers; the bone names the game already uses), bakes the shape in, loads 31 ARKit-style face shape keys, and
 dresses it without any downloaded clothes: what lies on the body (shirt, breeches, boots) **is the body's surface**
 pushed out and coloured, so it bends exactly like the body; what stands off it (coat and skirt, cuffs, collar, sash,
-hat, hair, gear) is modelled from measurements of that body and weighted to its bones. Flat palette colours, no
-textures but the eyes' and eyebrows' own. Output: `game3d/people/<role>.glb`, committed (the captain: 30.6k
-triangles, 1.65 MB), so CI, cloud runs and Aika's checkout need no Blender.
+hat, hair, gear) is modelled from measurements of that body and weighted to its bones. **The face is drawn, not
+photographed**: MakeHuman's textured eyeballs and eyebrow cards are replaced by eyes built as geometry (a white ball,
+a clear iris, a pupil, a point of light), and the lash line, the eyebrows and the line of the mouth are colours of
+the body's own faces, found from what the face units move (the lid's edge, what the brow units lift, where the lips
+meet), so they move with every expression. Flat palette colours, **no textures at all**. Output:
+`game3d/people/<role>.glb`, committed (the captain: 31.0k triangles, 1.6 MB), so CI, cloud runs and Aika's checkout need no Blender.
 
 **Motion.** `tools/people/bake_clips.gd` bakes the libraries' clips onto our rig offline (the two rests differ: theirs
 a T-pose with a straight back, ours arms down with a standing person's back; each bone gets the library bone's turn
 since rest, from the pose in which our body stands like theirs; the library's standing lean is taken off the trunk).
 Rotations and the hips' travel only, so one library (`game3d/people/clips.res`, 25 clips, 1.15 MB) fits every build.
 In the game `Actor` plays them through an AnimationTree: idle, walk, jog and run, each moving clip played faster
-or slower so that its feet match the ground (its pace is the travel of the root in the library's root-motion
-file, scaled to our legs; two clips are mixed only in the short bands where one gait becomes the next), talking on the
+or slower so that its feet match the ground (its pace is measured on our own body when it is baked: how fast a foot
+goes back while it is down; the library's root motion is the cross-check; two clips are mixed only in the short
+bands where one gait becomes the next). What the free libraries have no clip for is made over the clips: turning on
+the spot (planted feet stay, the legs step round by IK), a lean into the start and back into the stop, a wave and
+a pointing arm (the arm's bones aimed and eased). Also talking on the
 upper body, one-shot gestures, the look at somebody, the comic's six moods and blinking on the face.
 
 **Seams.** `Proc.figure` returns the model when a role has one (`People`), else the figure built in code; `Walker.attach`
@@ -59,21 +65,20 @@ accepted the models show only with `-- --rigged` (`People.on`).
 - No runtime dependency: two committed files a role and a library.
 
 ## Risks and costs
-- **Where the captain still differs from sheet 01** (a reviewer's list): the hair is hanging locks, not the sheet's
-  tousled waves; the cuffs have no buttoned turn-back and the coat's back no half-belt; one row of small buttons a
-  side where the sheet has pairs; the boots are blocky with long toes; the sash, spyglass and pouch are simple
-  shapes; the lips' colour is not one of the sheet's swatches.
-- **The face is the weakest part today**: MakeHuman's realistic face in flat colour reads as a mask close up (small
-  eyes, a patchy lip line). It needs its own stylisation pass (larger eyes, a drawn lash line, a cleaner mouth) before
-  roll-out; if that cannot be made to please, the fallback is to keep close-ups to the comic's drawn portraits.
+- **Where the captain still differs from sheets 01 and 07**: the face is a stylised 3D face with drawn features, not
+  the comic's ink drawing — readable eyes, brows and mouth, but smaller eyes and a softer jaw than sheet 07, no teeth
+  in a smile, and no hatching; the hair is tousled tufts with hard facets; the shirt's edge under the coat is ragged
+  where the coat's shell was cut; the boots are still simple; the sash, spyglass and pouch are plain shapes; three
+  colours are not swatches of the sheet (the mouth's line, the lash line, the eyes' blue is the palette's sky blue).
 - An agent cannot sculpt a likeness: a person matches the sheet by hair, hat, build, dress and colour, not as a portrait.
-- The free clip tiers have no turns on the spot, no start/stop, no pointing or waving, no 8-direction steps: turning
-  shuffles the walk in place; the rest are scripted or wait for a paid tier (9.99–14.99 USD each, still CC0).
-- Measured where it shows (a foot's lowest point while it is on the ground, the body moving over the ground): the
-  foot slides at 0.02–0.03 m/s walking (0.98 and 1.5 m/s), 0.41 m/s at the captain's 4.2 m/s and 0.69 m/s at his
-  7.0 m/s run (about 10 %: the jog clip plays that much too fast). A stroller's 1.5 m/s is the walk clip at 1.5×, the
-  captain's «walk» is a jog: the game's speeds are a mechanic and were not changed. Where two clips are mixed
-  (2.3–3.2 and 7.4–8.1 m/s on his body: no speed the game uses) the feet sink up to 8 cm. Feet are not yet put on
+- Turning, starting, stopping, waving and pointing are procedural layers, not captured motion: correct and eased,
+  plainer than a clip (no weight shift in the hips on a turn, an open hand when pointing). The paid tiers
+  (9.99–14.99 USD each, CC0) would add captured turns and 8-direction steps; not needed, not asked for.
+- Measured where it shows (a foot's lowest point while it is on the ground, the body moving over the ground): a
+  planted foot moves at 0.01 m/s at 0.98, 1.5, 4.2 and 7.0 m/s, and 1–2 cm in a half turn on the spot. A stroller's
+  1.5 m/s is the walk clip at 1.5×; the captain's «walk» (4.2 m/s) is the jog clip at 0.7×, his run (7.0) the jog at
+  1.15×: his speeds were **not** changed (that would be a gameplay change). Where two clips are mixed (about
+  2.2–3.4 and 7.9–8.6 m/s on his body: no speed the game uses) the feet are not timed. Feet are not yet put on
   slopes and stairs by IK (`Walker` does that; `Actor` does not).
 - Cloth is weighted, not simulated: the coat's skirt follows the thighs; spring bones are the next step.
 - ~41 roles to build; until each is done the crowd is mixed. ~1.5 MB a role in git (≈60–70 MB in the end).

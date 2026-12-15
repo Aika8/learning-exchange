@@ -5,7 +5,12 @@
 ## Locomotion is idle, walk, jog and run. Each moving clip knows the pace it was animated at (from the library's
 ## root motion, scaled to this body's legs), and is played faster or slower so that its feet keep step with the
 ## ground: a stroll is the walk clip a little quicker, the captain's pace the jog a little slower. Two clips are
-## mixed only in the narrow bands where one gait turns into the next (`mix`). Over it: talking (the upper body only), one-shot gestures (the whole body), the look at somebody (`look`,
+## mixed only in the narrow bands where one gait turns into the next (`mix`).
+##
+## What no clip of the free libraries has is made here, over the clips: turning on the spot (the feet stay where
+## they stand and step round one at a time, `Walker._turn_feet`, the legs set by IK), starting and stopping (the
+## body leans into the push-off and back as it brakes), a wave and a pointing arm (the arm's bones aimed where
+## they should go, eased in and out). Over it: talking (the upper body only), one-shot gestures (the whole body), the look at somebody (`look`,
 ## the same eased, limited turn as Walker's), a face (the comic's six moods on shape keys) and blinking.
 class_name Actor
 extends Walker
@@ -32,6 +37,12 @@ var _mood_to: Dictionary = {}
 var _talk := 0.0
 var _talking := false
 var _blink := 2.0
+var _lean := 0.0  ## forward lean from speeding up (+) or braking (−), radians
+var _was_speed := 0.0
+var _arm := ""  ## the arm's own business now: "wave", "point" or nothing
+var _arm_time := 0.0
+var _arm_show := 0.0  ## 0 .. 1 how much of it shows
+var _arm_at := Vector3.ZERO  ## what is pointed at, in the world
 
 const BRISK := 2.2  ## × the walk clip's pace: up to here a body walks faster rather than breaks into a jog
 const EASY := 0.56  ## × the jog clip's pace: from here on it is a jog
@@ -132,8 +143,8 @@ func bob() -> float:
 func step(delta: float, speed: float, turning: float = 0.0) -> void:
 	_time += delta
 	_speed = lerpf(_speed, speed, minf(1.0, 10.0 * delta))
-	# turning on the spot is a few small steps: a little of the walk, in place
-	var shown := maxf(_speed, 0.35 * float(_pace["walk"]) if absf(turning) > 0.4 and speed <= 0.25 else 0.0)
+	_turn_feet(delta, speed, turning)
+	var shown := _speed
 	var how := mix(shown, _pace["walk"], _pace["jog"], _pace["run"])
 	tree.set("parameters/move/blend_position", how.x)
 	tree.set("parameters/pace/scale", how.y)
@@ -143,6 +154,9 @@ func step(delta: float, speed: float, turning: float = 0.0) -> void:
 	var pelvis: int = _b["pelvis"]
 	if _hips != 1.0:  # the clips keep the hips' travel for the reference body
 		skeleton.set_bone_pose_position(pelvis, skeleton.get_bone_pose_position(pelvis) * _hips)
+	_plant_turning_feet()
+	_lean_into(delta, speed)
+	_move_arm(delta)
 	_look(delta)
 	_show_face(delta)
 
@@ -150,6 +164,92 @@ func step(delta: float, speed: float, turning: float = 0.0) -> void:
 ## The ground speed, m/s, at which this body's `clip` (walk, jog, run) keeps step with the ground when played as it is.
 func pace(clip: String) -> float:
 	return _pace.get(clip, 0.0)
+
+
+## A turn on the spot over the idle: a foot the turn has left behind stays where it stood (the leg reaches back
+## to it), and the one stepping round is lifted on its way.
+func _plant_turning_feet() -> void:
+	var axis := _to_body.affine_inverse() * Vector3.ZERO
+	for s in LEGS:
+		var lag: float = _lag[s]
+		var stride: float = _stride[s]
+		if lag == 0.0 and stride < 0.0:
+			continue
+		var target := skeleton.get_bone_global_pose(_b["foot_" + s]).origin
+		target = axis + Basis(_up, lag) * (target - axis)
+		if stride >= 0.0:
+			target += _up * sin(PI * stride) * TURN_LIFT * _unit
+		_leg(s, target, 0.0, lag)
+
+
+## Starting and stopping: the trunk leans into a push-off and back against a brake, and settles.
+func _lean_into(delta: float, speed: float) -> void:
+	var push := (speed - _was_speed) / maxf(delta, 0.0001)
+	_was_speed = speed
+	_lean = lerpf(_lean, clampf(push * 0.006, -0.1, 0.14), minf(1.0, 6.0 * delta))
+	if absf(_lean) > 0.001:
+		_turn("spine_01", _lean * 0.6)
+		_turn("spine_02", _lean * 0.4)
+
+
+## Waves the right hand: raised beside the head, the forearm swinging; about two seconds.
+func wave() -> void:
+	_arm = "wave"
+	_arm_time = 0.0
+
+
+## Points the right arm at a place in the world until `rest_arm` (or for `seconds`).
+func point(at: Vector3, seconds: float = 1.8) -> void:
+	_arm = "point"
+	_arm_at = at
+	_arm_time = -maxf(0.0, seconds - 1.8)
+
+
+func rest_arm() -> void:
+	_arm = ""
+
+
+func _move_arm(delta: float) -> void:
+	if _arm != "":
+		_arm_time += delta
+		if _arm_time > 1.8:
+			_arm = ""
+	_arm_show = move_toward(_arm_show, 1.0 if _arm != "" else 0.0, delta / 0.28)
+	if _arm_show <= 0.0:
+		return
+	var w := smoothstep(0.0, 1.0, _arm_show)
+	var upper := skeleton.find_bone("upperarm_r")
+	var lower := skeleton.find_bone("lowerarm_r")
+	var hand := skeleton.find_bone("hand_r")
+	var finger := skeleton.find_bone("middle_01_r")
+	var side := -_right  # the person's right
+	var shoulder := skeleton.get_bone_global_pose(upper).origin
+	var upper_to := (side * 0.8 + _up * 0.55 + _fwd * 0.2).normalized()
+	var lower_to := (side * (0.2 + 0.4 * sin(_time * 9.0)) + _up + _fwd * 0.15).normalized()
+	if _arm == "point" or (_arm == "" and _arm_at != Vector3.ZERO and _was_pointing):
+		var at := (figure.global_transform * _to_body).affine_inverse() * _arm_at
+		var to := (at - shoulder).normalized()
+		if to.dot(_fwd) < 0.1:  # nobody points behind their back: as far round as the arm goes
+			to = (to - _fwd * to.dot(_fwd) + _fwd * 0.1).normalized()
+		upper_to = to
+		lower_to = to
+	_was_pointing = _arm == "point" or (_arm == "" and _was_pointing and _arm_show > 0.0)
+	_aim(upper, lower, upper_to, w)
+	_aim(lower, hand, lower_to, w)
+	_aim(hand, finger, lower_to, w)
+
+
+var _was_pointing := false
+
+
+## Turns a bone so that the next one lies in direction `to` (skeleton space), by `weight`; the bones below follow.
+func _aim(bone: int, child: int, to: Vector3, weight: float) -> void:
+	var pose := skeleton.get_bone_global_pose(bone)
+	var now := (skeleton.get_bone_global_pose(child).origin - pose.origin).normalized()
+	if now.length() < 0.5 or now.dot(to) > 0.9999:
+		return
+	var turn := Quaternion.IDENTITY.slerp(Quaternion(now, to), weight)
+	skeleton.set_bone_global_pose(bone, Transform3D(Basis(turn) * pose.basis, pose.origin))
 
 
 ## Starts or stops talking: the upper body gestures while the legs stand.

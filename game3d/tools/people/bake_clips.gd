@@ -71,9 +71,16 @@ func _run() -> void:
 				continue
 			var spec: Dictionary = wanted[source]
 			var clip: Animation = _bake(player, source, theirs, ours, pairs, bool(spec.get("loop", source.ends_with("_Loop"))), bool(spec.get("face", false)))
-			if spec.has("speed"):  # longer legs cover more ground with the same turn of the hips
+			if spec.has("speed"):
+				# The library's own pace (root motion) scaled to our legs is the expectation; what the clip really
+				# walks at on our body is measured where it shows: how fast a foot goes back while it is down.
 				var their_hips := theirs.get_bone_global_rest(theirs.find_bone("pelvis")).origin.y
-				clip.set_meta("speed", snappedf(float(spec["speed"]) * ours.get_bone_global_rest(ours.find_bone("pelvis")).origin.y / their_hips, 0.01))
+				var expected := float(spec["speed"]) * ours.get_bone_global_rest(ours.find_bone("pelvis")).origin.y / their_hips
+				var measured := _contact_pace(clip, ours)
+				if absf(measured / expected - 1.0) > 0.3:
+					push_error("bake_clips: '%s' walks at %.2f m/s on our body, %.2f was expected from the library's root motion" % [source, measured, expected])
+				clip.set_meta("speed", snappedf(measured, 0.01))
+				clip.set_meta("speed_expected", snappedf(expected, 0.01))
 			library.add_animation(str(spec["as"]), clip)
 			report[str(spec["as"])] = {"from": source, "length": snappedf(clip.length, 0.01), "speed": clip.get_meta("speed", 0.0)}
 		scene.queue_free()
@@ -192,3 +199,38 @@ func _bake(player: AnimationPlayer, source: String, theirs: Skeleton3D, ours: Sk
 		clip.position_track_insert_key(hips, time, ours.get_bone_global_rest(above).affine_inverse() * at if above >= 0 else at)
 	player.stop()
 	return clip
+
+
+## The pace a walking clip keeps step with on our body, m/s: the median speed at which a foot's lowest point (ankle
+## or ball) goes back under the body while that point is within 3 cm of the lowest it ever gets — while it is down.
+func _contact_pace(clip: Animation, ours: Skeleton3D) -> float:
+	var sides: Array[Array] = [[ours.find_bone("foot_l"), ours.find_bone("ball_l")], [ours.find_bone("foot_r"), ours.find_bone("ball_r")]]
+	var steps := maxi(8, int(round(clip.length * 240.0)))
+	var dt := clip.length / steps
+	var track: Array[Array] = [[], []]
+	var floor_y := 9.0
+	for f in steps + 1:
+		var time := f * dt
+		for t in clip.get_track_count():
+			var bone := ours.find_bone(str(clip.track_get_path(t)).get_slice(":", 1))
+			if clip.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+				ours.set_bone_pose_rotation(bone, clip.rotation_track_interpolate(t, time))
+			else:
+				ours.set_bone_pose_position(bone, clip.position_track_interpolate(t, time))
+		ours.force_update_all_bone_transforms()
+		for side in 2:
+			var a := ours.get_bone_global_pose(sides[side][0]).origin
+			var b := ours.get_bone_global_pose(sides[side][1]).origin
+			var low := a if a.y < b.y else b
+			track[side].append(low)
+			floor_y = minf(floor_y, low.y)
+	ours.reset_bone_poses()
+	var back: Array[float] = []
+	for side in 2:
+		for f in range(1, steps + 1):
+			var now: Vector3 = track[side][f]
+			var was: Vector3 = track[side][f - 1]
+			if now.y < floor_y + 0.03 and was.y < floor_y + 0.03:
+				back.append((was.z - now.z) / dt)  # people face +z: a foot that is down goes towards −z under the body
+	back.sort()
+	return back[back.size() / 2] if not back.is_empty() else 0.0
