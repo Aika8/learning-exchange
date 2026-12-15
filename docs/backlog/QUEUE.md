@@ -9759,3 +9759,20 @@ instead of the owner, and decide in `DECISIONS.md` how it is shown (e.g. `badDeb
 new field, or the leftover is reported as a partial repayment). Mind replay: journals carry `MarginPositionClosed`
 with the old amounts, so the event values must be what the engine produces again (check the replay rule in M2a).
 `MarginClosingTest` only bounds the leftover (`< price + fee`), so it stays green either way.
+
+### AUTO-20261215-3 — Check the receiving account before a ledger transfer or settle moves money
+- status: todo
+- size: S
+- paths: `backend/engine/src/main/java/engine/Ledger.java`, `backend/engine/src/test/java/engine/LedgerUnknownReceiverTest.java`
+- verify: `./gradlew :backend:engine:test --tests 'engine.LedgerUnknownReceiverTest'`
+- expect: the new test failed before the fix; after it, a settle or transfer to an unopened account throws `IllegalStateException` and leaves the source's available, reserved and `totalOf` unchanged
+- source: docs/backlog/tech-debt/2026-12-15-LE-129-1.md#1
+- added: 2026-12-15
+- priority: bug
+
+Why: `backend/engine/src/main/java/engine/Ledger.java:96-111` — `settleFromReserved` and `transferAvailable` subtract from `from` and only then call `slot(to, asset)`, which throws "unknown account" for an unopened `to`: the money is gone from the source and `totalOf` drops, breaking invariant 1 (money is never destroyed). Found by the independent review of LE-129 and confirmed by LE-129, executor, 2026-12-15
+
+In both methods take `long[] dst = slot(to, asset);` after the balance check and before the two `+=`/`-=` lines (the
+order `engine.ledger.RefLedger` already uses). New test: open `alice` only, deposit and reserve, call each method with
+`to = "nobody"`, expect `IllegalStateException` and the same balances and `totalOf` as before the call. Once fixed,
+`LedgerDifferentialTest` may also pick unopened receivers (a new task: existing tests are not edited by a fix).

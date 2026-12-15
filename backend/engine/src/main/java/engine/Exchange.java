@@ -407,6 +407,9 @@ public final class Exchange {
         if (m == null) {
             return new Placed(0, Rejection.UNKNOWN_INSTRUMENT);
         }
+        if (c.type() == null) {
+            return new Placed(0, Rejection.INVALID_ORDER); // LE-127: was taken as a market order and left "open"
+        }
         Order order;
         try {
             order = c.type() == Order.Type.LIMIT

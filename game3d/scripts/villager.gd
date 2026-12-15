@@ -1,9 +1,12 @@
 ## A villager on a stroll: picks a spot near home, walks there over the navmesh, stands a while, picks another.
 ## Steers round other people (avoidance) and never through walls: it is a body like the captain (Mover).
+## It notices `watch` (the captain) when he is near and looks at him; `attend(whom)` stops it and turns it to face
+## somebody for a talk, `release()` lets it stroll on.
 class_name Villager
 extends CharacterBody3D
 
 const PACE := 1.5
+const NOTICE := 5.0  ## metres: nearer than this the villager looks at whom it watches
 
 var home := Vector3.ZERO
 var roam := 6.0
@@ -13,6 +16,8 @@ var coat := Color.WHITE
 var agent: NavigationAgent3D
 var body: Node3D
 var walker: Walker
+var watch: Node3D  ## whom this villager notices when near (the captain); may be null
+var _attend: Node3D  ## whom it stands and faces now (a talk), or null
 var _rng := RandomNumberGenerator.new()
 var _pause := 0.5
 var _placed := false
@@ -50,6 +55,21 @@ func _ready() -> void:
 	agent.velocity_computed.connect(func(v: Vector3) -> void: _safe = v)
 
 
+## Stops and turns to face `whom` (the talk begins). The feet step round; the head looks at them.
+func attend(whom: Node3D) -> void:
+	_attend = whom
+
+
+## The talk is over: a moment more, then the stroll goes on.
+func release() -> void:
+	_attend = null
+	_pause = maxf(_pause, 1.0)
+
+
+func attending() -> bool:
+	return _attend != null
+
+
 func _physics_process(delta: float) -> void:
 	if not _placed:
 		if not Nav.ready(self):
@@ -59,6 +79,10 @@ func _physics_process(delta: float) -> void:
 			return  # the navmesh is not in the map yet: wait where we stand
 		_placed = true
 		_mark = global_position
+	if is_instance_valid(_attend):
+		_face(delta)
+		return
+	walker.look(Walker.head_of(watch) if is_instance_valid(watch) and watch.global_position.distance_to(global_position) < NOTICE else null)
 	var wish := Vector3.ZERO
 	if _pause > 0.0:
 		_pause -= delta
@@ -82,5 +106,18 @@ func _physics_process(delta: float) -> void:
 	if flat.length() > 0.2:
 		body.rotation.y = lerp_angle(body.rotation.y, atan2(flat.x, flat.z), minf(1.0, 6.0 * delta))
 	walker.step(delta, flat.length())
+	if not walker.animated():
+		body.position.y = walker.bob() * 2.0
+
+
+## Standing for a talk: no stroll, the body turns to face `_attend`, the gait steps on the spot while it turns.
+func _face(delta: float) -> void:
+	Mover.step(self, Vector3.ZERO, delta, PACE)
+	var to := _attend.global_position - global_position
+	var was := body.rotation.y
+	if Vector2(to.x, to.z).length() > 0.05:
+		body.rotation.y = Walker.turned(was, atan2(to.x, to.z), delta)
+	walker.look(Walker.head_of(_attend))
+	walker.step(delta, Vector3(velocity.x, 0, velocity.z).length(), angle_difference(was, body.rotation.y) / maxf(delta, 0.0001))
 	if not walker.animated():
 		body.position.y = walker.bob() * 2.0
