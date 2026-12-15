@@ -1,6 +1,7 @@
 ## Procedural gait with foot IK for the MakeHuman people (game-engine rig: pelvis, thigh_l, calf_l, foot_l,
 ## upperarm_l, …). No downloaded animation: the cycle is computed — each foot is planted while it carries the body
-## (it moves back exactly as fast as the body moves forward, so it does not slide), swings forward in an arc, and
+## (it moves back exactly as fast as the body moves forward, so it does not slide: `gait` shortens the time on the
+## ground and then the cycle when the leg could not reach that far), swings forward in an arc, and
 ## is put on the ground it finds under it (stairs, slopes). A two-bone IK bends the knee; the pelvis drops and
 ## sways, the spine leans into a run, the arms swing against the legs. Standing still it breathes and shifts weight.
 ## Walk, run and idle are one cycle blended by speed. Our own code (game3d/ASSETS.md).
@@ -9,6 +10,10 @@ class_name Walker
 extends RefCounted
 
 const LEGS: Array[String] = ["l", "r"]
+const REACH := 0.62  ## the furthest a planted foot goes ahead of or behind the hip, as a share of the leg
+const MIN_STANCE := 0.34  ## a sprinter's foot is still on the ground a third of the cycle
+const WALK_STANCE := 0.55  ## a walk keeps both feet down part of the time, whatever the leg
+const LEG := 0.85  ## metres hip to ankle, until a skeleton says otherwise
 
 var skeleton: Skeleton3D
 var figure: Node3D
@@ -26,6 +31,7 @@ var _amount := 0.0  ## 0 standing .. 1 moving
 var _speed := 0.0
 var _time := 0.0
 var _feet: Dictionary = {"l": 0.0, "r": 0.0}  ## smoothed ground offset under each foot, metres
+var _leg_len := LEG  ## this person's leg, metres
 
 
 static func attach(person: Node3D) -> Walker:
@@ -50,6 +56,8 @@ static func attach(person: Node3D) -> Walker:
 	w._fwd = inv * Vector3.BACK  # the people face +z
 	w._right = inv * Vector3.RIGHT
 	w._unit = 1.0 / maxf(0.001, w._to_body.basis.get_scale().y)
+	if w._rest.has("thigh_l") and w._rest.has("foot_l"):
+		w._leg_len = (w._rest["thigh_l"] as Transform3D).origin.distance_to((w._rest["foot_l"] as Transform3D).origin) / w._unit
 	return w
 
 
@@ -72,7 +80,7 @@ func step(delta: float, speed: float) -> void:
 	_speed = lerpf(_speed, speed, minf(1.0, 10.0 * delta))
 	_amount = lerpf(_amount, 1.0 if speed > 0.25 else 0.0, minf(1.0, 7.0 * delta))
 	if _speed > 0.1:
-		_phase = fposmod(_phase + delta / period(_speed), 1.0)
+		_phase = fposmod(_phase + delta / gait(_speed, _leg_len).x, 1.0)
 	if animated():
 		_pose(delta)
 
@@ -85,6 +93,25 @@ static func period(speed: float) -> float:
 ## Share of the cycle a foot spends on the ground: more than half walking (double support), less running (flight).
 static func stance(speed: float) -> float:
 	return lerpf(0.62, 0.4, smoothstep(2.6, 5.6, speed))
+
+
+## The cycle a leg of `leg` metres can really walk at a speed: [seconds per cycle, stance share]. While planted the
+## foot travels speed × stance × period under the body; when that is more than the leg reaches (a short person, a
+## fast pace) the foot spends less of the cycle on the ground, then the cadence quickens. Never a slide. Below the
+## pace where a body of that leg breaks into a run it stays a walk: quicker steps, both feet still down in between.
+static func gait(speed: float, leg: float) -> Vector2:
+	var t := period(speed)
+	var share := stance(speed)
+	var most := 2.0 * REACH * maxf(leg, 0.05)
+	if speed * share * t > most:
+		share = maxf(WALK_STANCE if speed < run_from(leg) else MIN_STANCE, most / (speed * t))
+		t = minf(t, most / (speed * share))
+	return Vector2(t, share)
+
+
+## The pace, m/s, at which a body with a leg of `leg` metres changes from walking to running (Froude number 0.5).
+static func run_from(leg: float) -> float:
+	return sqrt(0.5 * 9.81 * leg)
 
 
 ## Where a foot is in its cycle at phase `p` (0 = heel strike): [forward offset −1..1 of the half stride, lift 0..1].
@@ -101,9 +128,9 @@ func _pose(delta: float) -> void:
 		sk.reset_bone_pose(_b[n])
 	var a := _amount
 	var run := smoothstep(2.6, 5.6, _speed)
-	var share := stance(_speed)
-	var leg_len := ((_rest["thigh_l"] as Transform3D).origin.distance_to((_rest["foot_l"] as Transform3D).origin)) / _unit
-	var half := minf(_speed * share * period(_speed) * 0.5, 0.62 * leg_len) * a
+	var cycle := gait(_speed, _leg_len)
+	var share := cycle.y
+	var half := _speed * share * cycle.x * 0.5 * a
 	var breath := sin(_time * 1.7)
 	# the ground under each foot, relative to the body's feet
 	var lowest := 0.0
