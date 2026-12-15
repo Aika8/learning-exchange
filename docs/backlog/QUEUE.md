@@ -9727,3 +9727,35 @@ Why: `game3d/scripts/core/goal_line.gd` and seven other scripts have no `.gd.uid
 Run `make test` on a clean main, then commit the `.gd.uid` files Godot generated (goal_line, lesson_goals and the
 test scripts test_captain_glossary_edges, test_first_week, test_goal_line, test_lesson_goals, test_monkey_mind_edges,
 test_report_season_edges), as the repository already does for the other scripts.
+
+### AUTO-20261215-1 — Show a squeezed short's AMBER bad debt in the position view
+- status: todo
+- size: S
+- paths: `backend/engine/src/main/java/engine/Exchange.java`, `backend/engine/src/test/java/engine/MarginClosingTest.java`
+- verify: `./gradlew :backend:engine:test --tests 'engine.MarginClosingTest'`
+- expect: a new assertion fails before the fix. After the fix, a closed short with `badDebtBase > 0` shows that bad debt in `MarginView` (e.g. a base-asset field, or a documented quote valuation), and DECISIONS.md says which
+- source: issue#531#1
+- added: 2026-12-15
+- priority: bug
+
+Why: `Exchange.java` `settle` sets `p.badDebt = p.loanQuote - repayQuote`, which is always 0 for a short (`loanQuote = 0`). In LE-120's squeeze, `MarginPositionClosed.badDebtBase` = 38 and the bank's AMBER is 38 lower, yet `ex.position(id).badDebt()` (and the API `badDebt`, `api/openapi.yaml:1018`) is 0. DECISIONS.md:139 says the bank's loss is "shown as `badDebt`". Found by the LE-120 deep review, 2026-12-15
+
+Mind the contract: a new field goes into `api/openapi.yaml` first. Mind replay: `MarginPositionClosed` already carries `badDebtBase`, so the view can be rebuilt from it with no change to the journal.
+
+### AUTO-20261215-2 — Give a short's leftover cash to the bank when the stop-out leaves AMBER bad debt
+- status: todo
+- size: S
+- paths: `backend/engine/src/main/java/engine/Exchange.java`, `backend/engine/src/test/java/engine/MarginBadDebtCashTest.java`
+- verify: `./gradlew :backend:engine:test --tests 'engine.MarginBadDebtCashTest'`
+- expect: the new test failed before the fix; after it, a squeezed short with `badDebtBase > 0` has `returnedQuote == 0` and the bank's SPARK rose by the leftover
+- source: docs/backlog/tech-debt/2026-12-14-LE-120-1.md#1
+- added: 2026-12-15
+- priority: bug
+
+Why: `backend/engine/src/main/java/engine/Exchange.java` `settle` — for a short, `repayQuote = min(loanQuote = 0, quote)`, so the SPARK left after buying back what it could (44 400 in `MarginClosingTest`'s squeeze: less than one more AMBER plus fee) goes to the owner while the bank carries 38 AMBER of bad debt. A borrower who has not repaid keeps cash; found by LE-120, executor, 2026-12-14
+
+In `settle`, when a short still owes AMBER (`loanBase > base`), move the remaining quote to `Ledger.BANK_ACCOUNT`
+instead of the owner, and decide in `DECISIONS.md` how it is shown (e.g. `badDebtQuote` stays 0 and the event gains no
+new field, or the leftover is reported as a partial repayment). Mind replay: journals carry `MarginPositionClosed`
+with the old amounts, so the event values must be what the engine produces again (check the replay rule in M2a).
+`MarginClosingTest` only bounds the leftover (`< price + fee`), so it stays green either way.
