@@ -5,6 +5,8 @@
 ## is put on the ground it finds under it (stairs, slopes). A two-bone IK bends the knee; the pelvis drops and
 ## sways, the spine leans into a run, the arms swing against the legs. Standing still it breathes and shifts weight.
 ## Walk, run and idle are one cycle blended by speed. Our own code (game3d/ASSETS.md).
+## `look(point)` turns the head, neck and chest to a point in the world (somebody's face) as far as a neck goes;
+## turning on the spot (`step`'s third argument) lifts the feet in small steps instead of twisting them on the ground.
 ## Without a skeleton (the procedural figure) it does nothing and `bob()` stands in.
 class_name Walker
 extends RefCounted
@@ -14,6 +16,10 @@ const REACH := 0.62  ## the furthest a planted foot goes ahead of or behind the 
 const MIN_STANCE := 0.34  ## a sprinter's foot is still on the ground a third of the cycle
 const WALK_STANCE := 0.55  ## a walk keeps both feet down part of the time, whatever the leg
 const LEG := 0.85  ## metres hip to ankle, until a skeleton says otherwise
+const GAZE_YAW := 1.15  ## how far the head turns to a side, radians (chest, neck and head together)
+const GAZE_PITCH := 0.45
+const GAZE_BEHIND := 2.1  ## past this the point is behind the back: nobody twists round, the head goes back
+const GAZE_SHARE := {"spine_02": 0.15, "neck_01": 0.35, "head": 0.5}
 
 var skeleton: Skeleton3D
 var figure: Node3D
@@ -32,6 +38,9 @@ var _speed := 0.0
 var _time := 0.0
 var _feet: Dictionary = {"l": 0.0, "r": 0.0}  ## smoothed ground offset under each foot, metres
 var _leg_len := LEG  ## this person's leg, metres
+var _gaze_at: Variant = null  ## the world point looked at (Vector3), or null: straight ahead
+var _gaze := Vector2.ZERO  ## the head's turn now: x to the side, y up, radians
+var _shuffle := 0.0  ## 0 .. 1: stepping on the spot while the body turns
 
 
 static func attach(person: Node3D) -> Walker:
@@ -42,7 +51,7 @@ static func attach(person: Node3D) -> Walker:
 		return w
 	w.skeleton = found[0]
 	var sk := w.skeleton
-	for n: String in ["pelvis", "spine_01", "spine_02", "neck_01", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r",
+	for n: String in ["pelvis", "spine_01", "spine_02", "neck_01", "head", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r",
 			"upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r"]:
 		var i := sk.find_bone(n)
 		if i < 0:
@@ -74,13 +83,34 @@ func animated() -> bool:
 	return skeleton != null and _b.has("thigh_l") and _b.has("calf_l") and _b.has("foot_l") and _b.has("pelvis")
 
 
-## Advances the cycle. `speed` in m/s (0 = stand); call every frame.
-func step(delta: float, speed: float) -> void:
+## Looks at a point in the world (a Vector3) from now on; null looks straight ahead again.
+func look(at: Variant) -> void:
+	_gaze_at = at
+
+
+## Where this person's head is in the world: what somebody else looks at.
+func head_world() -> Vector3:
+	if skeleton != null and _b.has("head"):
+		return figure.global_transform * (_to_body * skeleton.get_bone_global_pose(_b["head"]).origin)
+	return figure.global_position + Vector3(0, 1.55, 0)
+
+
+## The head of whoever `node` is: its `walker`'s, or a point at head height above it.
+static func head_of(node: Node3D) -> Vector3:
+	var w: Variant = node.get("walker")
+	return (w as Walker).head_world() if w is Walker else node.global_position + Vector3(0, 1.55, 0)
+
+
+## Advances the cycle. `speed` in m/s (0 = stand), `turning` in rad/s (the body turning on the spot); call every frame.
+func step(delta: float, speed: float, turning: float = 0.0) -> void:
 	_time += delta
 	_speed = lerpf(_speed, speed, minf(1.0, 10.0 * delta))
 	_amount = lerpf(_amount, 1.0 if speed > 0.25 else 0.0, minf(1.0, 7.0 * delta))
+	_shuffle = lerpf(_shuffle, 1.0 if absf(turning) > 0.4 and speed <= 0.25 else 0.0, minf(1.0, 8.0 * delta))
 	if _speed > 0.1:
 		_phase = fposmod(_phase + delta / gait(_speed, _leg_len).x, 1.0)
+	elif _shuffle > 0.05:
+		_phase = fposmod(_phase + delta / 0.7, 1.0)
 	if animated():
 		_pose(delta)
 
@@ -155,6 +185,7 @@ func _pose(delta: float) -> void:
 	_turn("spine_01", lerpf(0.05, 0.2, run) * a + breath * 0.012)
 	_turn_about("spine_02", _up, -sin(_phase * TAU) * 0.12 * a)
 	_turn("neck_01", -lerpf(0.02, 0.1, run) * a)
+	_look(delta)
 	# legs
 	for s in LEGS:
 		var cyc := foot_cycle(fposmod(_phase + (0.0 if s == "l" else 0.5), 1.0), share)
@@ -162,7 +193,7 @@ func _pose(delta: float) -> void:
 		var side := rest.dot(_right)
 		var target := rest - _right * side * 0.3 * run * a  # a runner's feet land nearer the middle line
 		target += _fwd * cyc.x * half * _unit
-		target += _up * (cyc.y * lerpf(0.1, 0.3, run) * a + float(_feet[s])) * _unit
+		target += _up * (cyc.y * (lerpf(0.1, 0.3, run) * a + 0.06 * _shuffle * (1.0 - a)) + float(_feet[s])) * _unit
 		var pitch := 0.0  # toes down as the foot pushes off and trails, up for the heel strike
 		if cyc.y > 0.0:
 			pitch = lerpf(0.55, -0.3, smoothstep(0.0, 1.0, (cyc.x + 1.0) * 0.5)) * a * lerpf(0.6, 1.0, run)
@@ -175,6 +206,24 @@ func _pose(delta: float) -> void:
 	_turn("upperarm_r", -swing - sin(_time * 0.8) * 0.02)
 	_turn("lowerarm_l", -lerpf(0.2, 1.25, run) * a - 0.12 * maxf(0.0, -swing))
 	_turn("lowerarm_r", -lerpf(0.2, 1.25, run) * a - 0.12 * maxf(0.0, swing))
+
+
+## The head follows `_gaze_at`: the turn is shared by chest, neck and head, eased, and never past what a neck does.
+func _look(delta: float) -> void:
+	var want := Vector2.ZERO
+	if _gaze_at != null and _b.has("head"):
+		var head := skeleton.get_bone_global_pose(_b["head"]).origin
+		var to := (figure.global_transform * _to_body).affine_inverse() * (_gaze_at as Vector3) - head
+		var side := to.dot(_right)
+		var ahead := to.dot(_fwd)
+		var yaw := atan2(side, ahead)
+		if absf(yaw) < GAZE_BEHIND and to.length() > 0.05:
+			want = Vector2(clampf(yaw, -GAZE_YAW, GAZE_YAW), clampf(atan2(to.dot(_up), Vector2(side, ahead).length()), -GAZE_PITCH, GAZE_PITCH))
+	_gaze = _gaze.lerp(want, minf(1.0, 5.0 * delta))
+	for bone: String in GAZE_SHARE:
+		_turn_about(bone, _up, _gaze.x * float(GAZE_SHARE[bone]))
+	_turn_about("neck_01", _right, -_gaze.y * 0.4)
+	_turn_about("head", _right, -_gaze.y * 0.6)
 
 
 ## Two-bone IK: puts the ankle of leg `s` at `target` (skeleton space), the knee bending forward.

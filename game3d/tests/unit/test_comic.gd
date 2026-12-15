@@ -178,7 +178,14 @@ func test_talking_to_a_stroller_opens_a_page_and_gives_the_captain_back() -> voi
 	var page: ComicPage = scene.call("comic")
 	assert_true(page.is_open())
 	assert_false(captain.controlled, "the captain listens")
-	assert_false(who.is_physics_processing(), "and so does the stroller")
+	assert_true(who.attending(), "and so does the stroller")
+	var stood := who.global_position
+	await wait_physics_frames(90)
+	var to := captain.global_position - who.global_position
+	assert_lt(absf(angle_difference(who.body.rotation.y, atan2(to.x, to.z))), 0.15, "who has turned to face the captain")
+	assert_lt(who.global_position.distance_to(stood), 0.3, "and stands there, no stroll during the talk")
+	var back := who.global_position - captain.global_position
+	assert_lt(absf(angle_difference(captain.body.rotation.y, atan2(back.x, back.z))), 0.15, "the captain faces the stroller")
 	assert_eq(scene.get("_target"), "", "nothing else can be started under an open page")
 	var frames := page.frames()
 	assert_gt(frames.size(), 0)
@@ -194,7 +201,8 @@ func test_talking_to_a_stroller_opens_a_page_and_gives_the_captain_back() -> voi
 		guard += 1
 	assert_false(page.is_open())
 	assert_true(captain.controlled)
-	assert_true(who.is_physics_processing())
+	assert_false(who.attending(), "the stroller is free to walk on")
+	assert_null(captain.facing)
 
 
 func test_mara_talks_once_and_then_gets_to_the_plan() -> void:
