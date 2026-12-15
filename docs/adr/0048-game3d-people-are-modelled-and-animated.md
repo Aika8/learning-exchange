@@ -27,7 +27,11 @@ hat, hair, gear) is modelled from measurements of that body and weighted to its 
 photographed**: MakeHuman's textured eyeballs and eyebrow cards are replaced by eyes built as geometry (a white ball,
 a clear iris, a pupil, a point of light), and the lash line, the eyebrows and the line of the mouth are colours of
 the body's own faces, found from what the face units move (the lid's edge, what the brow units lift, where the lips
-meet), so they move with every expression. Flat palette colours, **no textures at all**. Output:
+meet), so they move with every expression. The face units are files of vertex numbers of the whole base mesh:
+they are read while the mesh still has those numbers and attached at the very end by number (the first build
+attached them after deleting the bare feet, and the left half of the face moved the left hand instead; a test now
+checks that both sides move and nothing below the collar bones does). The comic's six moods are pushed past 1 on
+those keys so they read from across a wharf. Flat palette colours, **no textures at all**. Output:
 `game3d/people/<role>.glb`, committed (the captain: 31.0k triangles, 1.6 MB), so CI, cloud runs and Aika's checkout need no Blender.
 
 **Motion.** `tools/people/bake_clips.gd` bakes the libraries' clips onto our rig offline (the two rests differ: theirs
@@ -65,14 +69,22 @@ accepted the models show only with `-- --rigged` (`People.on`).
 - No runtime dependency: two committed files a role and a library.
 
 ## Risks and costs
-- **Where the captain still differs from sheets 01 and 07**: the face is a stylised 3D face with drawn features, not
-  the comic's ink drawing — readable eyes, brows and mouth, but smaller eyes and a softer jaw than sheet 07, no teeth
-  in a smile, and no hatching; the hair is tousled tufts with hard facets; the shirt's edge under the coat is ragged
-  where the coat's shell was cut; the boots are still simple; the sash, spyglass and pouch are plain shapes; three
-  colours are not swatches of the sheet (the mouth's line, the lash line, the eyes' blue is the palette's sky blue).
+- **Where the captain still differs from sheets 01 and 07** (two independent judges' lists, after two rounds): the
+  face is a stylised 3D face with drawn features, not the comic's ink drawing — no ink hatching on the skin, a
+  softer jaw than sheet 07, no teeth in a smile or a snarl, eyes smaller than the comic's, and the eyebrows are a
+  coarse shape half hidden by the fringe; the moods read as a whole (mouth, eyes), but the brows do not carry them as
+  on the sheet; the hair is tousled tufts with hard facets, not soft waves; the shirt's edge under the coat is ragged
+  where the coat's shell was cut; the boots are simple with long toes; the sash, spyglass and pouch are plain
+  shapes; the neckcloth is sheet 07's (sheet 01 draws an open shirt — which sheet wins for the captain is Aika's
+  call); three colours are not swatches of the sheet (the mouth's line, the lash line, and the eyes' blue, which is
+  the palette's sky blue).
+- **The face is still the weakest part**: a judge's verdict on it was «a 3D doll, not sheet 07». What would close the
+  gap is not more tuning of MakeHuman's face but drawing: a painted face texture taken from our own sheets on this
+  mesh, or a simpler head built for the comic's shapes — a decision for Aika with the pictures.
 - An agent cannot sculpt a likeness: a person matches the sheet by hair, hat, build, dress and colour, not as a portrait.
 - Turning, starting, stopping, waving and pointing are procedural layers, not captured motion: correct and eased,
-  plainer than a clip (no weight shift in the hips on a turn, an open hand when pointing). The paid tiers
+  plainer than a clip (no weight shift in the hips on a turn, an open hand when pointing, a lean of 6–12° on a start
+or stop; the arm points up to 120° round from ahead and no further). The paid tiers
   (9.99–14.99 USD each, CC0) would add captured turns and 8-direction steps; not needed, not asked for.
 - Measured where it shows (a foot's lowest point while it is on the ground, the body moving over the ground): a
   planted foot moves at 0.01 m/s at 0.98, 1.5, 4.2 and 7.0 m/s, and 1–2 cm in a half turn on the spot. A stroller's
