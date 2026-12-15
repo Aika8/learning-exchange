@@ -301,4 +301,6 @@ func _show_face(delta: float) -> void:
 		var want := float(_mood_to.get(key, 0.0))
 		if key.begins_with("eyeBlink"):
 			want = maxf(want, shut)
-		_face.set_blend_shape_value(i, move_toward(_face.get_blend_shape_value(i), want, (14.0 if key.begins_with("eyeBlink") else 5.0) * delta))
+		elif key.begins_with("eyeWide"):
+			want *= 1.0 - shut  # a blink shuts the eyes whatever the mood holds them open to
+		_face.set_blend_shape_value(i, move_toward(_face.get_blend_shape_value(i), want, (14.0 if key.begins_with("eyeBlink") or (shut > 0.0 and key.begins_with("eyeWide")) else 5.0) * delta))

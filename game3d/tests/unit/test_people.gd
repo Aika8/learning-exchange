@@ -499,3 +499,24 @@ func test_a_blink_closes_over_the_eyeballs() -> void:
 		var lid: float = depths[depths.size() / 2] if not depths.is_empty() else -9.0
 		gut.p("%s: the shut lid lies %.1f mm in front of the eyeball" % [side[0], (lid - front) * 1000.0])
 		assert_gt(lid, front - 0.0005, "%s: the eyeball stands %.1f mm in front of the shut lid" % [side[0], (front - lid) * 1000.0])
+
+
+func test_a_blink_shuts_surprised_eyes_too() -> void:
+	var made := _captain()
+	var w: Actor = made[1]
+	w.emote("surprised")
+	for i in 90:
+		w.step(1.0 / 60.0, 0.0)
+	assert_gt(w.face_value("eyeWideLeft"), 1.0, "surprised: the eyes are wide")
+	var least := 9.0
+	var shut := 0.0
+	for i in 600:
+		w.step(1.0 / 60.0, 0.0)
+		if w.face_value("eyeBlinkLeft") > 0.9:
+			least = minf(least, w.face_value("eyeWideLeft"))
+			shut = maxf(shut, w.face_value("eyeBlinkRight"))
+	assert_gt(shut, 0.9, "he blinks while surprised")
+	assert_lt(least, 0.35, "and the blink lets go of the wide eyes while the lids are down")
+	for i in 60:
+		w.step(1.0 / 60.0, 0.0)
+	assert_gt(w.face_value("eyeWideLeft"), 0.8, "then they are wide again")

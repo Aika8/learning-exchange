@@ -90,6 +90,10 @@ accepted the models show only with `-- --rigged` (`People.on`).
   stern; neutral and sly are the closest pair; the iris is the palette's blue, not sampled from the sheet; the hair is wavy tufts, still with hard edges;
   the shirt's edge under the coat is ragged where the coat's shell was cut; the boots are simple with long toes;
   the sash, spyglass and pouch are plain shapes.
+- Known and not fixed in the prototype (the last independent check): a wide-open mouth (surprised, angry) shows
+  grey beside the small dark of the mouth; under the comic panels' filter his eyes go dark, so «happy» can look
+  sinister and «worried» barely reads; the wave and the pointing arm play as a page or the chart opens, mostly
+  behind them; specks show in the hair and at the temples; the pen lines on the nose are stair-stepped.
 - The painted face is fitted to the front of the head by a flat map from metres to picture, good between brow
   and mouth; a very different head (a child, a broad old face) must be looked at before it is trusted.
 - An agent cannot sculpt a likeness: a person matches the sheet by hair, hat, build, dress and colour, not as a portrait.
