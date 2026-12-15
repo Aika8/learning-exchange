@@ -1702,3 +1702,10 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   positions, deposits), so a retry returns the first id with no events whatever happened since — a halt, a fill, a
   cancel, spent money, or different parameters (the key wins over the parameters). `placeConditional` used to check
   `UNKNOWN_INSTRUMENT`/`MARKET_CLOSED` first and refused a retried stop after a halt.
+- G3D gait: a planted foot never travels further than the leg reaches (`Walker.gait`). The old cycle capped the
+  stride at 0.62 × leg but kept the slow cadence, so at the captain's 4.2 m/s the planted ankle slid 0.40 m a step
+  (0.60 m for a child). Now the foot first spends less of the cycle on the ground (down to a third), then the cadence
+  quickens; a stroll (1.4 m/s, adult) keeps its cycle, and below the pace where a body of that leg would run
+  (Froude 0.5: 2.0 m/s for an adult, 1.7 m/s for a child) it stays a walk with quicker steps. Left as it is: a
+  straight leg cannot reach the ground point far ahead or behind, so over the whole time on the ground the ankle
+  still drifts 4–13 cm and lifts 3–4 cm (under 3 cm in the middle 60 %) — the computed gait has no foot roll; clips will.
