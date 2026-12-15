@@ -9759,3 +9759,121 @@ instead of the owner, and decide in `DECISIONS.md` how it is shown (e.g. `badDeb
 new field, or the leftover is reported as a partial repayment). Mind replay: journals carry `MarginPositionClosed`
 with the old amounts, so the event values must be what the engine produces again (check the replay rule in M2a).
 `MarginClosingTest` only bounds the leftover (`< price + fee`), so it stays green either way.
+
+### AUTO-20261215-3 — Check the receiving account before a ledger transfer or settle moves money
+- status: todo
+- size: S
+- paths: `backend/engine/src/main/java/engine/Ledger.java`, `backend/engine/src/test/java/engine/LedgerUnknownReceiverTest.java`
+- verify: `./gradlew :backend:engine:test --tests 'engine.LedgerUnknownReceiverTest'`
+- expect: the new test failed before the fix; after it, a settle or transfer to an unopened account throws `IllegalStateException` and leaves the source's available, reserved and `totalOf` unchanged
+- source: docs/backlog/tech-debt/2026-12-15-LE-129-1.md#1
+- added: 2026-12-15
+- priority: bug
+
+Why: `backend/engine/src/main/java/engine/Ledger.java:96-111` — `settleFromReserved` and `transferAvailable` subtract from `from` and only then call `slot(to, asset)`, which throws "unknown account" for an unopened `to`: the money is gone from the source and `totalOf` drops, breaking invariant 1 (money is never destroyed). Found by the independent review of LE-129 and confirmed by LE-129, executor, 2026-12-15
+
+In both methods take `long[] dst = slot(to, asset);` after the balance check and before the two `+=`/`-=` lines (the
+order `engine.ledger.RefLedger` already uses). New test: open `alice` only, deposit and reserve, call each method with
+`to = "nobody"`, expect `IllegalStateException` and the same balances and `totalOf` as before the call. Once fixed,
+`LedgerDifferentialTest` may also pick unopened receivers (a new task: existing tests are not edited by a fix).
+
+### AUTO-20261215-4 — Pin the drain order: prices FIFO, conditionals before positions on the same tick
+- status: todo
+- size: S
+- paths: `backend/engine/src/test/java/engine/DrainOrderTest.java`
+- verify: `./gradlew :backend:engine:test --tests 'engine.DrainOrderTest'`
+- expect: green. Each of these mutations makes it fail: `pendingPrices.pollFirst()` → `pollLast()` in `Exchange.drain`, and swapping the conditionals loop with the positions loop in `Exchange.drain`.
+- source: issue#552#1
+- added: 2026-12-15
+
+Why: `backend/engine/src/main/java/engine/Exchange.java:480-512`. ADR-0008 / DECISIONS.md M2a say trade prices are drained in order, shown to conditionals by id and then to positions. Both mutations above keep the whole `:backend:engine:test` suite green (CascadeTest from LE-130 included), so a regression would silently reorder cascade events and fills. Found by LE-130, reviewer, 2026-12-15.
+
+Write an engine test with two scenarios. (1) One tick fires a sell stop and stops out a long at the same price: assert that `ConditionalTriggered` comes before `MarginStopOut`. (2) A conditional's order prints two prices, where the first one (not the second) fires a second conditional whose order changes what the second price triggers: assert the FIFO outcome. Check by hand that each listed mutation turns the test red. Test only, no engine change.
+
+### AUTO-20261215-5 — Fund fee: a large fund or a long gap gets the exact fee, never a wrapped one
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/economy/Funds.java`, `backend/application/src/main/java/application/ExchangeService.java`, `backend/application/src/test/java/application/economy/FundFeeMathTest.java`, `DECISIONS.md`
+- verify: `./gradlew :backend:application:test --tests 'application.economy.FundFeeMathTest' --tests 'application.economy.EconomyTest'`
+- expect: green. `Funds.feeFor(1_000_000, 20, 1)` is 5. `Funds.feeFor(1_000_000_000_000_000L, 200, 36_500)` is `2_000_000_000_000_000` (the old formula wraps there). `Funds.feeFor(Long.MAX_VALUE, 10_000, 36_500)` returns `Long.MAX_VALUE` and does not throw. For 1 000 random triples (nav 0..10^12, ter 0..500, days 1..36 500, seeded), `feeFor` equals the old `nav * ter * days / 10_000 / 365`.
+- source: docs/backlog/proposals/2026-12-15-analyst.md#1
+- added: 2026-12-15
+- priority: bug
+
+Why: `ExchangeService.chargeFundFees` (`backend/application/src/main/java/application/ExchangeService.java:342`) computes `Math.multiplyExact(view.nav(), f.terBps()) * days / 10_000 / 365`. The `* days` (up to 36 500, `:333`) is a plain `*`. A large NAV after a long gap wraps silently and can turn negative. The engine then refuses the negative amount (`Exchange.chargeFundFee`, `amount < 0`). `lastChargeAt` does not move, so every later charge wraps the same way, and the fund is never charged again. A NAV × TER above `Long.MAX_VALUE` makes `multiplyExact` throw instead. That throw stops the rest of the daily job that `accrueInterest()` runs (`:490`). This is the same bug class that AUTO-20261214-3 fixed in `Exchange.accrueInterest`. Open issue #527 describes it. The intake turned that issue down only because of its format (`intake-log.md`, 2026-12-14).
+
+1. In `Funds`, add `public static long feeFor(long nav, long terBps, int days)`: the value of
+   `floor(nav × terBps × days / (10_000 × 365))`, computed with `java.math.BigInteger`, and `Long.MAX_VALUE` when the
+   result does not fit. A negative `nav` gives 0. Javadoc: one line saying it equals the old formula wherever that
+   fitted.
+2. In `chargeFundFees`, replace the expression with `Math.min(view.cash(), Funds.feeFor(view.nav(), f.terBps(), days))`.
+   Change nothing else.
+3. New `FundFeeMathTest` with the cases in `expect`. Do not change existing tests.
+4. `DECISIONS.md`, under `## Backlog run (December 2026)`: «решено без Айки: what fee does a fund pay when NAV × TER ×
+   days does not fit a long? Options: (a) compute it exactly (BigInteger), capped by the custody's cash as before;
+   (b) skip the charge; (c) cap the days. Chosen (a): the same number wherever the old formula worked, and the cap by
+   cash already exists. Undo: restore the old expression in `chargeFundFees` and delete `feeFor`.»
+
+### AUTO-20261215-6 — Engine: a fund fee with no fund, or with a negative NAV or basket value, is refused
+- status: todo
+- size: S
+- paths: `backend/engine/src/main/java/engine/Exchange.java`, `backend/engine/src/test/java/engine/FundFeeMalformedTest.java`, `DECISIONS.md`
+- verify: `./gradlew :backend:engine:test --tests 'engine.FundFeeMalformedTest' --tests 'engine.model.exchange.MoneyFuzzTest'`
+- expect: green. Before the fix, the new test fails: `ChargeFundFee` with `fund == null`, `fund == ""`, `nav == -1` or `basketValue == -1` is accepted and journals `FundFeeCharged`. After the fix, each is refused with `INVALID_AMOUNT`, with no events and an unchanged `fingerprint()`. A well-formed fee (`fund "IDX-SPARK"`, nav 0 and basket 0 included) is still accepted.
+- source: docs/backlog/proposals/2026-12-15-analyst.md#2
+- added: 2026-12-15
+- priority: bug
+
+Why: `Exchange.chargeFundFee` (`backend/engine/src/main/java/engine/Exchange.java:1123-1125`) checks custody, asset, manager, amount and days, but not `fund`, `nav` or `basketValue`. These are then journalled in `FundFeeCharged` (`:1136`), and the fund projection (`backend/application/src/main/java/application/economy/FundProjection.java`) reads them back. LE-128 (merged today) left `fund` unchecked because that task did not list it (its `DECISIONS.md` bullet). Issue #551 asks for this fix, but its `paths` name the existing `MoneyFuzzTest`, which an agent may not change (`APPEND_ONLY`). So it goes into a new test file here.
+
+Read `chargeFundFee` and `MoneyFuzzTest` (for the setup and the "refused without a trace" assertions) first.
+
+1. Add `c.fund() == null || c.fund().isBlank() || c.nav() < 0 || c.basketValue() < 0` to the first `INVALID_AMOUNT`
+   check of `chargeFundFee`. Do not require that `fund` is a known instrument: the engine's instrument list and the
+   application's fund list are separate, and that check is easy to add later.
+2. New plain JUnit test `engine.FundFeeMalformedTest`, one test per malformed field and one accepted case, written
+   first and failing before step 1.
+3. `DECISIONS.md` bullet: «решено без Айки: which ChargeFundFee fields must be present? Chosen: fund not blank, nav ≥ 0,
+   basketValue ≥ 0, refused with `INVALID_AMOUNT` like the other fields. Not taken: checking that the fund is a known
+   instrument. Undo: remove the added conditions.»
+
+### AUTO-20261215-7 — Engine: the fingerprint also covers idempotency keys and account names
+- status: todo
+- size: S
+- paths: `backend/engine/src/main/java/engine/Exchange.java`, `backend/engine/src/test/java/engine/FingerprintCoversKeysTest.java`, `DECISIONS.md`, `docs/backlog/tech-debt/*-fingerprint-1.md`
+- verify: `./gradlew :backend:engine:test`
+- expect: green, all engine tests. The new test shows that two exchanges with the same state except one stored idempotency key, or one account name, have different fingerprints. After `Exchange.replay` of a journal with an idempotent order, savings and margin, the fingerprints are equal.
+- source: docs/backlog/proposals/2026-12-15-analyst.md#3
+- added: 2026-12-15
+
+Why: `Exchange.fingerprint()` (`backend/engine/src/main/java/engine/Exchange.java:317-336`) is what every "replay gives the same state" check (intent 02, invariant 4) and every "a refusal changes nothing" check (`RejectedCommandsTest`, `TradingFuzzTest`, `MoneyFuzzTest`) compares. It skips `idempotency` (`:45`) and `names` (`:46`). So a refusal that stored a key, or a replay that lost one (a client's retry would then place a second order), goes unseen. Issue #508 asks for this. The intake turned it down only because of its format (`intake-log.md`, 2026-12-14).
+
+1. In `fingerprint()`, append `"keys " + new java.util.TreeMap<>(idempotency)` and `"names " + new java.util.TreeMap<>(names)`,
+   each on its own line, before the id counters. Do **not** add `Market.trades`. The fingerprint already grows with
+   the state, and AUTO-20261214-1 found that FlowGen's memory is quadratic in it. A trade's effects are already covered
+   by balances, orders and `nextTradeId`.
+2. New test `engine.FingerprintCoversKeysTest` as in `expect`.
+3. If an existing test goes red, that is a real replay or refusal bug. Do not change the test. Revert step 1, write one
+   tech-debt note (`docs/backlog/TECH-DEBT.md` format) naming the test and the seed, and finish with only the new
+   test, which then documents the gap with `@Disabled("see tech-debt …")`.
+4. `DECISIONS.md` bullet: «решено без Айки: the fingerprint includes idempotency keys and names, not the trade
+   history (memory, AUTO-20261214-1). Undo: remove the two appended lines.»
+
+### AUTO-20261215-8 — Engine: a query never changes what a later query returns
+- status: todo
+- size: S
+- paths: `backend/engine/src/test/java/engine/model/exchange/QueryIsolationTest.java`
+- verify: `./gradlew :backend:engine:test --tests 'engine.model.exchange.QueryIsolationTest'`
+- expect: green over 40 seeds × 300 FlowGen steps. As a check during the work only (revert it): changing `Exchange.openOf` so that it also removes closed orders from `byAccount` makes the test fail and print the seed, the account and both answers.
+- source: docs/backlog/proposals/2026-12-15-analyst.md#4
+- added: 2026-12-15
+
+Why: `ExchangeDeterminismTest` (`backend/engine/src/test/java/engine/model/exchange/ExchangeDeterminismTest.java:36-55`) compares only command outcomes and fingerprints. The fingerprint reads `orders`, not the per-account indexes `byAccount` and `openByAccount`. `ordersOf(…, true, …)` already prunes `openByAccount` as it reads (`Exchange.java:191-197`), so a read that wrongly pruned another index would erase the order history a user sees, and both checks would still pass. Issue #513 asks for this. The intake turned it down only because of its format.
+
+New test, without changing `ExchangeDeterminismTest`. For each seed, take `FlowGen.run(seed, 300, false, null).commands()`
+and run them on exchange A (no reads) and on exchange B. Before every command, call on B every read that
+`ExchangeDeterminismTest.queryEverything` calls (copy that list; it is private). After the last command, build one string
+`snapshot(ex)` from the *results* of the same reads: `ordersOf` with both flags and `Integer.MAX_VALUE`, `ordersOf`
+with limit 1, `conditionalsOf`, `positionsOf`, `savingsOf`, `reservedByOpenOrders`, `bids`/`asks` at depth 10,
+`lastPrice`, `recentTrades(…, 50)`, `pendingDividends()`. Build `snapshot(A)` first, then `snapshot(B)`, and assert
+that they are equal. On failure, print the seed and the first line that differs.
