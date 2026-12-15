@@ -9776,3 +9776,16 @@ In both methods take `long[] dst = slot(to, asset);` after the balance check and
 order `engine.ledger.RefLedger` already uses). New test: open `alice` only, deposit and reserve, call each method with
 `to = "nobody"`, expect `IllegalStateException` and the same balances and `totalOf` as before the call. Once fixed,
 `LedgerDifferentialTest` may also pick unopened receivers (a new task: existing tests are not edited by a fix).
+
+### AUTO-20261215-4 — Pin the drain order: prices FIFO, conditionals before positions on the same tick
+- status: todo
+- size: S
+- paths: `backend/engine/src/test/java/engine/DrainOrderTest.java`
+- verify: `./gradlew :backend:engine:test --tests 'engine.DrainOrderTest'`
+- expect: green. Each of these mutations makes it fail: `pendingPrices.pollFirst()` → `pollLast()` in `Exchange.drain`, and swapping the conditionals loop with the positions loop in `Exchange.drain`.
+- source: issue#552#1
+- added: 2026-12-15
+
+Why: `backend/engine/src/main/java/engine/Exchange.java:480-512`. ADR-0008 / DECISIONS.md M2a say trade prices are drained in order, shown to conditionals by id and then to positions. Both mutations above keep the whole `:backend:engine:test` suite green (CascadeTest from LE-130 included), so a regression would silently reorder cascade events and fills. Found by LE-130, reviewer, 2026-12-15.
+
+Write an engine test with two scenarios. (1) One tick fires a sell stop and stops out a long at the same price: assert that `ConditionalTriggered` comes before `MarginStopOut`. (2) A conditional's order prints two prices, where the first one (not the second) fires a second conditional whose order changes what the second price triggers: assert the FIFO outcome. Check by hand that each listed mutation turns the test red. Test only, no engine change.

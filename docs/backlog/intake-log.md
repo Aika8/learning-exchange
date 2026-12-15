@@ -365,3 +365,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261215-2 ← docs/backlog/tech-debt/2026-12-14-LE-120-1.md#1 «Give a short's leftover cash to the bank when the stop-out leaves AMBER bad debt»
 - not taken (not a small checkable task): issue#551#1 «ChargeFundFee journals a fee with a null fund or a negative NAV/basket value»: description empty or longer than ~1500 tokens
 - accepted: AUTO-20261215-3 ← docs/backlog/tech-debt/2026-12-15-LE-129-1.md#1 «Check the receiving account before a ledger transfer or settle moves money»
+- accepted: AUTO-20261215-4 ← issue#552#1 «Pin the drain order: prices FIFO, conditionals before positions on the same tick»
