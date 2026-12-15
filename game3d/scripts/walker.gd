@@ -51,11 +51,20 @@ var _stride: Dictionary = {"l": -1.0, "r": -1.0}  ## 0 .. 1 through a step round
 
 
 static func attach(person: Node3D) -> Walker:
+	if person.has_meta("rigged"):  # a modelled person is played from clips, behind the same calls (Actor)
+		return (load("res://scripts/actor.gd") as GDScript).call("rig", person)
 	var w := Walker.new()
+	w._bind(person)
+	return w
+
+
+## Finds the skeleton, the bones the gait and the look use, and the person's axes in the skeleton's space.
+func _bind(person: Node3D) -> void:
+	var w := self
 	w.figure = person
 	var found := person.find_children("*", "Skeleton3D", true, false)
 	if found.is_empty():
-		return w
+		return
 	w.skeleton = found[0]
 	var sk := w.skeleton
 	for n: String in ["pelvis", "spine_01", "spine_02", "neck_01", "head", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r",
@@ -74,7 +83,6 @@ static func attach(person: Node3D) -> Walker:
 	w._unit = 1.0 / maxf(0.001, w._to_body.basis.get_scale().y)
 	if w._rest.has("thigh_l") and w._rest.has("foot_l"):
 		w._leg_len = (w._rest["thigh_l"] as Transform3D).origin.distance_to((w._rest["foot_l"] as Transform3D).origin) / w._unit
-	return w
 
 
 ## A ground probe for `walker.ground`: a ray straight down through the world, ignoring `body` itself.

@@ -465,6 +465,9 @@ static func ship() -> Node3D:
 static func figure(coat: Color, hat: Color, who: String = "", role: String = "") -> Node3D:
 	if role == "chronicler":  # not a human: built whole in code (docs/design/concepts/05-chronicler.jpg)
 		return Costume.stand_in(role, coat)
+	var part: String = role if not role.is_empty() else {"oldman": "townsman"}.get(who, who)
+	if People.has(part):  # a modelled person (`-- --rigged`, until ADR-0048 is accepted)
+		return People.build(part)
 	if not who.is_empty():
 		var dress: String = role if not role.is_empty() else {"oldman": "townsman"}.get(who, who)
 		var p := Assets.person(who)

@@ -102,3 +102,35 @@ are the same cycle blended by speed. No animation files are downloaded; nothing 
 G3D polish pass. `street_lamp_02` is a wall lantern: it now hangs on our own timber post and by house doors.
 
 `ship_pinnace` is the hero's ship «Попутчик» (ADR-0036, amended): `scripts/wayfarer.gd` loads it, scales it and adds the wing sails, crystal, flag and figures. `dutch_ship_medium` is no longer used for her.
+
+## Modelled people (ADR-0048, Proposed) — tools and inputs, 2026-12-15
+
+Aika said yes to these on 15.12.2026. What is committed is our own output (`game3d/people/*.glb`, `people/clips.res`)
+and the two source clip files below; the tools and the MakeHuman packs are needed only to rebuild.
+
+| What | Source | Licence | Size | Checksum (SHA-256) |
+|---|---|---|---|---|
+| Blender 4.5.9 LTS (macOS arm64), a tool, not shipped | https://download.blender.org/release/Blender4.5/blender-4.5.9-macos-arm64.dmg | GPL (what it makes is ours) | 308 MB | `e3a3d7aac381fb4e4d05197f99cd8899484d7e8bc4497c134066e6733f372238` (as published in `blender-4.5.9.sha256`) |
+| MPFB 2 (build 20261010), a Blender extension, not shipped | Blender's extension repository (`blender --command extension install mpfb`) | GPLv3 code; what it makes from CC0 assets is CC0 | 83 MB | — (installed by Blender) |
+| MakeHuman system assets | https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | CC0 (every asset listed CC0 on the pack's page) | 281 MB | `b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107` |
+| MakeHuman `hair01` (not used yet: the captain's hair is modelled) | https://files.makehumancommunity.org/asset_packs/hair01/hair01_cc0.zip | CC0 (every asset listed CC0) | 228 MB | `49445d69848a313ec41a9970f6a0fe4bcf925c9f1c6ef40a76f119c2e07940c9` |
+| MakeHuman `faceunits01` (ARKit-style face units, by Mika Suominen) | https://files.makehumancommunity.org/functional/faceunits01.zip | CC0 (stated per target in `packs/faceunits01.json`) | 0.26 MB | `d113107bd7eb59f3af4df6fc0ec29bfcc593f496d0b336aec14f086a80ce7146` |
+| MakeHuman `visemes02` (by Mika Suominen; not used yet) | https://files.makehumancommunity.org/functional/visemes02.zip | CC0 (stated per target in `packs/visemes02.json`) | 0.13 MB | `a69ab6fb95ddd5f56f70acc7e859f5f9c6ae613c527d577ea1571eff2183d29e` |
+| Universal Animation Library, Standard (free tier), by Quaternius | https://quaternius.itch.io/universal-animation-library | CC0 1.0 (`License.txt` in the zip; the page: "Free to use in personal, educational and commercial projects. (CC0 License)") | 15.9 MB zip | zip `cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724` |
+| Universal Animation Library 2, Standard (free tier), by Quaternius | https://quaternius.itch.io/universal-animation-library-2 | CC0 1.0 (as above) | 18.7 MB zip | zip `4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68` |
+
+itch.io has no stable download address, so the two files the baker reads are kept in the repo:
+`game3d/tools/people/vendor/quaternius/UAL1_Standard.glb`, `UAL2_Standard.glb`, their `License.txt` and `SHA256SUMS`
+(15 MB; the folder is not imported by Godot). Nothing was paid, no account was made. Credits, though none is
+required: animations by **Quaternius** (and Gonzalo Furnier, named on the pack's page); face units by **Mika Suominen**;
+bodies from **MakeHuman** by the MakeHuman community.
+
+The only picture a model carries is its painted face (`game3d/people/<role>_<role>_face.png`, written next to the
+model by Godot's import): our own work, painted by `tools/people/build_role.py` with colours taken from the pixels of
+our own sheet (`docs/design/concepts/07-faces-captain.jpg`); nothing of MakeHuman's textures is in it. Each walking clip's pace is
+measured on our own body when it is baked; `tools/people/clips.json` also carries the pace of the library's own
+root motion (`*_RM.glb`, in the same zips; not kept in the repo) as the cross-check.
+
+Rebuild a person: `BLENDER -b --python game3d/tools/people/build_role.py -- captain game3d/people/captain.glb`
+(the packs unpacked into MPFB's user data folder). Rebake the clips:
+`godot --headless --path game3d -s tools/people/bake_clips.gd -- --body=<abs>/game3d/people/captain.glb --out=<abs>/game3d/people/clips.res --clips=<abs>/game3d/tools/people/clips.json <abs>/…/UAL1_Standard.glb <abs>/…/UAL2_Standard.glb`.

@@ -702,10 +702,25 @@ func talk(id: String, vars: Dictionary = {}) -> void:
 	_dialog.visible = false
 	_captain.controlled = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_talking(true)
 	await _comic.finished
 
 
+## While a page is open the modelled people in the talk speak with their hands (`Actor`; nothing for a figure
+## built in code): seen as the page opens and closes, and by anything that looks at the world meanwhile.
+func _talking(on: bool) -> void:
+	var people: Array = [_captain.walker]
+	if _talker != null:
+		people.append(_talker.walker)
+	for w in people:
+		if w is Actor:
+			(w as Actor).talk(on)
+			if not on:
+				(w as Actor).emote("neutral")
+
+
 func _on_talk_over(_id: String) -> void:
+	_talking(false)
 	_captain.controlled = not _flying and not _plan.visible and not _post.visible
 	_captain.facing = null
 	if _talker != null:
@@ -731,10 +746,15 @@ func interact() -> void:
 		_talker = _villagers[int(_target.substr(5))]
 		_talker.attend(_captain)  # stops, turns to the captain and listens
 		_captain.facing = _talker.global_position
+		if _captain.walker is Actor:
+			(_captain.walker as Actor).wave()  # a modelled captain greets whom he walks up to
 		var role: String = _talker.role if not _talker.role.is_empty() else {"oldman": "townsman"}.get(_talker.who, _talker.who)
 		await talk(str(_talker.get_meta("talk", "stroll_" + role)))
 		return
 	if _target == "ship":
+		var ship := get_node_or_null("Wayfarer") as Node3D
+		if _captain.walker is Actor and ship != null:
+			(_captain.walker as Actor).point(ship.global_position)  # «there she lies», as the chart opens
 		await open_chart()
 		return
 	if _amber() or _shorts() or _crypto() or _index() or _race() or _pyramid():

@@ -240,6 +240,8 @@ static func _panel(scene: Node3D, page: ComicPage, cast: Dictionary, panel: Dict
 	if shot in drawn and who.size() <= 2:
 		for w: String in who:
 			var face := str(cast[w].get("face", ""))
+			if People.has(str(cast[w].get("role", ""))):
+				continue  # a modelled person has a face of its own: it plays the line's mood itself (`-- --rigged`)
 			if ComicFaces.has(face) and ComicFaces.texture(face, "neutral") != null:
 				face_of[w] = true
 	var faces := not face_of.is_empty()
@@ -282,6 +284,12 @@ static func _panel(scene: Node3D, page: ComicPage, cast: Dictionary, panel: Dict
 		body.rotation.y = float(spots[i]["yaw"])
 		var w := Walker.attach(body)
 		w.step(0.016, 0.0)
+		if w is Actor:  # the line's mood on the face, the speaker's hands talking; settled before the picture
+			var actor := w as Actor
+			actor.emote(str(mood.get(who[i], "neutral")))
+			actor.talk(who[i] == first and not lines.is_empty())
+			for k in 45:
+				actor.step(1.0 / 30.0, 0.0)
 		bodies.append(body)
 		heads.append(_mouth(body))
 	if not bodies.is_empty():
