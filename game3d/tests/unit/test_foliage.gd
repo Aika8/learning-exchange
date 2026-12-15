@@ -117,3 +117,28 @@ func test_the_islands_trees_are_these_trees() -> void:
 		autofree(t)
 		assert_not_null(t.get_node_or_null("Trunk"))
 		assert_gt(t.find_children("Crown*", "MeshInstance3D", true, false).size(), 0)
+
+
+func test_a_conifer_is_as_tall_and_as_wide_as_the_cones_it_replaced() -> void:
+	var rng := RandomNumberGenerator.new()
+	for seed_value in 6:
+		rng.seed = seed_value
+		var twin := RandomNumberGenerator.new()
+		twin.seed = seed_value
+		var h := twin.randf_range(2.2, 4.0)
+		var t := Proc.tree(rng)
+		autofree(t)
+		var box := AABB()
+		for mi: MeshInstance3D in t.find_children("*", "MeshInstance3D", true, false):
+			box = box.merge(mi.get_aabb()) if box.size != Vector3.ZERO else mi.get_aabb()
+		assert_almost_eq(box.end.y, h * 1.06, 0.05, "as tall as before")
+		assert_between(maxf(box.size.x, box.size.z) * 0.5, h * 0.3, h * 0.52, "its skirts reach about as far as the widest cone did (0.42 h)")
+		twin.randf()  # the second draw of the old tree: its green
+		assert_eq(rng.randf(), twin.randf(), "and it took two draws from the shared generator, as ever")
+
+
+func test_ashore_the_wind_is_calm_whatever_the_voyage_was() -> void:
+	Wind.blow(Wind.STORM)
+	var scene: Node3D = (load("res://scenes/harbour.tscn") as PackedScene).instantiate()
+	add_child_autofree(scene)
+	assert_almost_eq(Wind.strength, Wind.CALM, 0.001)

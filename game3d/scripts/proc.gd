@@ -285,11 +285,12 @@ static func crystals(parent: Node3D, radius: float, depth: float, count: int, se
 		parent.add_child(c)
 
 
-## A conifer for the islands (`Foliage`): the same draws from `rng` as ever, so what is placed after it stays put.
+## A conifer for the islands (`Foliage`): the same draws from `rng` and the same height and reach as the three cones
+## it replaces (1.06 h tall, 0.42 h wide), so what is placed after it stays put and walkers pass where they did.
 static func tree(rng: RandomNumberGenerator) -> Node3D:
 	var h := rng.randf_range(2.2, 4.0)
 	var green := GRASS_DARK.lerp(Color("9cc46b"), rng.randf())
-	return Foliage.conifer(hash([h, green]), h * 1.25, [green, green.lightened(0.06), green.lightened(0.12)], TIMBER)
+	return Foliage.conifer(hash([h, green]), h * 1.06, [green, green.lightened(0.06), green.lightened(0.12)], TIMBER)
 
 
 ## Round leafy tree for the harbour (`Foliage`): a bent trunk with boughs and a crown of several masses.

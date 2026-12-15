@@ -91,6 +91,7 @@ static func _end(st: SurfaceTool, name: String) -> MeshInstance3D:
 	mi.name = name
 	mi.mesh = st.commit()
 	mi.material_override = Wind.material(SHADER)
+	mi.extra_cull_margin = 0.7  # the sway carries the top further than the mesh's own box in a storm
 	return mi
 
 

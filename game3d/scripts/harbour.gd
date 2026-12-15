@@ -154,6 +154,7 @@ func _shown(key: String) -> String:
 
 
 func _ready() -> void:
+	Wind.blow(Wind.CALM)  # ashore it is an ordinary day, whatever the voyage's storm was
 	if _pyramid() and not Session.tooling():
 		Game.visits["pyramid"] = int(Game.visits.get("pyramid", 0)) + 1  # each landing ages the fair a stage
 	Archipelago.sky(self)
