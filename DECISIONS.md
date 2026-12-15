@@ -1486,6 +1486,14 @@ Build and CI
   отменяется так: remove the `multiplyExact` check in `Exchange.dividendExDate` and the dividend case of
   `OverflowRefusalTest`.
 - LE-100: what a "step" of `FlowGen` counts — chosen: setup commands are steps too (indices from 0, setup first; `FlowGen.SETUP_STEPS` of them), the hook sees them, and `commands()` includes rejected commands (they are input). Person accounts are `p-aru`, `p-bek`, `p-dana`, `p-erzhan`; issuers `issuer-silk|forge|hbnd|gbnd` as in M2b/M2c tests. Not taken: indexing only the random steps (later tasks would need two numberings). «решено без Айки — отменяется так: a new generator version in a new class; FlowGen itself is frozen after merge».
+- AUTO-20261214-3: решено без Айки: what interest does a deposit get when its compounding no longer fits a long?
+  Options: (a) skip that deposit, the way a bank-short deposit is skipped; (b) cap the balance at `Long.MAX_VALUE`;
+  (c) refuse large deposits at `OpenSavings`, which cannot stop compounding over many days. Chosen (a): smallest
+  change, no new code path, and the bank could never pay such a sum anyway. The day's interest is now computed as
+  `(balance / D) × rate + (balance % D) × rate / D` with `D = 10 000 × 365`, which equals the old
+  `floor(balance × rate / D)` whenever that product fitted, so every journal replays the same; only a sum that no
+  longer fits (`Math.addExact`) skips the deposit (no event, `lastAccrualTs` kept). Отменяется так: restore the
+  `multiplyExact` line and remove the catch.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 

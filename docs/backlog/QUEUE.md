@@ -9710,3 +9710,20 @@ capital — cut the size or move the Anchor (stop) closer to the entry.". No `%s
 `test_plan_goal_texts.gd` forbids it). Do not touch `GOAL_SET_ANCHOR`, `FLOW_NEED_ANCHOR` or `MARA_APPROVED` (queued
 tasks rewrite them). New GUT test in the style of `test_plan_goal_texts.gd`. Log the copy in `DECISIONS.md` as "copy
 draft, Aika reviews".
+
+### AUTO-20261214-11 — Commit the Godot .uid files that make test generates
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/*.gd.uid`, `game3d/tests/unit/*.gd.uid`
+- verify: `make test && git status --porcelain game3d`
+- expect: `git status` shows nothing untracked under `game3d/` after a clean `make test`
+- source: docs/backlog/tech-debt/2026-12-14-LE-110-1.md#1
+- added: 2026-12-14
+
+Why: `game3d/scripts/core/goal_line.gd` and seven other scripts have no `.gd.uid` in git, so every `make test`
+
+  leaves eight untracked `.uid` files that a careless `git add -A` sweeps into an unrelated PR; found by LE-110, executor, 2026-12-14
+
+Run `make test` on a clean main, then commit the `.gd.uid` files Godot generated (goal_line, lesson_goals and the
+test scripts test_captain_glossary_edges, test_first_week, test_goal_line, test_lesson_goals, test_monkey_mind_edges,
+test_report_season_edges), as the repository already does for the other scripts.
