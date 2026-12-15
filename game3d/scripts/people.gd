@@ -29,7 +29,7 @@ static func build(role: String) -> Node3D:
 		for surface in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(surface) as BaseMaterial3D
 			if m != null and m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
-				# eyes and eyebrows are cut out, not blended: the island's ink pass paints over anything blended
+				# nothing may be blended: the island's ink pass paints over it (today the models carry no textures at all)
 				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 				m.alpha_scissor_threshold = 0.5
 	return person
