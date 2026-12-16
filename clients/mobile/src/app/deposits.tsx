@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useErrorText } from '../components/errorText';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, call } from '../api/client';
+import { api, call } from '../api/client';
 import { refetchAccount, useAccountNudges, useMe, useSavings } from '../hooks';
 import { bpsToPercent, ruleOf72Tenths } from '../finance';
 import { formatMinor, parseToMinor } from '../money';
@@ -18,6 +19,7 @@ import { TabBar } from '../components/TabBar';
 export default function Deposits() {
   const c = useColors();
   const { t, i18n } = useTranslation();
+  const errText = useErrorText();
   const qc = useQueryClient();
   useAccountNudges();
   const savings = useSavings();
@@ -29,7 +31,7 @@ export default function Deposits() {
   const cash = availableOf(me?.balances, 'SPARK');
   const dec = i18n.language.startsWith('ru') ? ',' : '.';
   const fmt = (m: number) => `${formatMinor(m, 2, i18n.language)} SPARK`;
-  const err = (e: unknown) => setMsg({ ok: false, text: t(`errors.${e instanceof ApiError ? e.code : 'NETWORK'}`, { defaultValue: t('errors.BAD_REQUEST') }) });
+  const err = (e: unknown) => setMsg({ ok: false, text: errText(e) });
 
   const openDeposit = useMutation({
     mutationFn: (minor: number) => call(api.POST('/savings', { params: { header: { 'Idempotency-Key': newIdempotencyKey() } }, body: { amount: minor } })),

@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useErrorText } from '../components/errorText';
 import { useAccountNudges, useMe } from '../hooks';
 import { formatMinor } from '../money';
 import { scaleOf } from '../statement';
@@ -14,6 +15,7 @@ import { TabBar } from '../components/TabBar';
 export default function Home() {
   const c = useColors();
   const { t, i18n } = useTranslation();
+  const errText = useErrorText();
   const me = useMe();
   useAccountNudges();
   const balances = me.data?.balances;
@@ -25,7 +27,7 @@ export default function Home() {
   return (
     <Screen footer={<TabBar />}>
       <Title>{t('home.hello', { name: me.data?.name ?? '…' })}</Title>
-      {me.error && <Caption color={c.negative}>{t(`errors.${(me.error as Error).message}`, { defaultValue: t('errors.NETWORK') })}</Caption>}
+      {me.error && <Caption color={c.negative}>{errText(me.error)}</Caption>}
       <Card style={{ backgroundColor: c.primary, gap: spacing.xs }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Caption color={c.onPrimary}>{t('home.total')}</Caption>

@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useErrorText } from '../components/errorText';
 import { useCandles, useClock, useCompanyCard, useInstrument } from '../hooks';
 import { showGapWarning } from '../m2b';
 import { useColors } from '../theme/theme';
@@ -15,6 +16,7 @@ import { dividendMarks, dividendStatus, insiderSide, localName, orDash, pastRepo
 export default function CompanyScreen() {
   const c = useColors();
   const { t } = useTranslation();
+  const errText = useErrorText();
   const f = useFmt();
   const { id = 'SILK-SPARK' } = useLocalSearchParams<{ id?: string }>();
   const card = useCompanyCard(id);
@@ -28,7 +30,7 @@ export default function CompanyScreen() {
     return (
       <Screen footer={<TabBar />}>
         <Title>{t('company.title')}</Title>
-        <Caption color={card.error ? c.negative : undefined}>{card.error ? t('errors.NETWORK') : '…'}</Caption>
+        <Caption color={card.error ? c.negative : undefined}>{card.error ? errText(card.error) : '…'}</Caption>
       </Screen>
     );
   }

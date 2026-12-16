@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useErrorText } from './errorText';
 import { newIdempotencyKey } from '../m2b';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, call, type Instrument, type Schemas } from '../api/client';
+import { api, call, type Instrument, type Schemas } from '../api/client';
 import { refetchAccount } from '../hooks';
 import { parseToMinor } from '../money';
 import { conditionalBody, kindFor, type Mode, type Side, type SlKind } from '../stopTicket';
@@ -15,6 +16,7 @@ import { Field } from './Field';
 export function StopTicket({ instrument, initial, onClose }: { instrument: Instrument; initial?: { qty?: string; trigger?: string; side?: Side }; onClose: () => void }) {
   const c = useColors();
   const { t } = useTranslation();
+  const errText = useErrorText();
   const qc = useQueryClient();
   const [mode, setMode] = useState<Mode>('SL');
   const [slKind, setSlKind] = useState<SlKind>('STOP_MARKET');
@@ -37,7 +39,7 @@ export function StopTicket({ instrument, initial, onClose }: { instrument: Instr
       setResult({ ok: true, text: t('stops.placed', { id: o.conditionalId, state: t(`cstate.${o.state}`) }) });
       refetchAccount(qc);
     },
-    onError: (e) => setResult({ ok: false, text: t(`errors.${e instanceof ApiError ? e.code : 'NETWORK'}`, { defaultValue: t('errors.BAD_REQUEST') }) }),
+    onError: (e) => setResult({ ok: false, text: errText(e) }),
   });
 
   const submit = () => {

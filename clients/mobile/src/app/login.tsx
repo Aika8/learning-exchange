@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useErrorText } from '../components/errorText';
 import { useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, call } from '../api/client';
+import { api, call } from '../api/client';
 import { useSession } from '../store/session';
 import { APP_NAME } from '../config';
 import { spacing, useColors } from '../theme/theme';
@@ -13,10 +14,11 @@ import { LanguageSwitch } from '../components/LanguageSwitch';
 export default function Login() {
   const c = useColors();
   const { t } = useTranslation();
+  const errText = useErrorText();
   const qc = useQueryClient();
   const setToken = useSession((s) => s.setToken);
   const [name, setName] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   const submit = async () => {
     setError(null);
@@ -26,7 +28,7 @@ export default function Login() {
       setToken(res.token);
       router.replace('/home');
     } catch (e) {
-      setError(e instanceof ApiError ? e.code : 'NETWORK');
+      setError(e);
     }
   };
 
@@ -46,7 +48,7 @@ export default function Login() {
           <Button testID="login-submit" title={t('login.submit')} onPress={submit} disabled={!name.trim()} />
         </ButtonRow>
         <Caption>{t('login.hint')}</Caption>
-        {error && <Caption color={c.negative}>{t(`errors.${error}`)}</Caption>}
+        {error != null && <Caption color={c.negative}>{errText(error)}</Caption>}
       </Card>
       <LanguageSwitch />
     </Screen>
