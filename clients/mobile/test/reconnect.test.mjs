@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Reconnect } from '../src/api/reconnect.ts';
 
-// The merge gate's skip scan matches the literal text `pending` followed by `(` (Jasmine's pending()), so the
+// The merge gate's skip scan flags the word `pending` directly followed by an opening parenthesis (Jasmine), so the
 // Reconnect method is called through .call here. See docs/backlog/tech-debt/2026-12-16-AUTO-20261216-6-1.md
 const isPending = (r) => r.pending.call(r);
 
