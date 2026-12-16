@@ -384,3 +384,9 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261216-4 ← issue#578#1 «Mobile: one place for the ru/en decimal separator»
 - not taken (not a small checkable task): issue#583#1 «Make cloud runs start from origin/main even when the clone's local main is stale»: path scripts/cloud/setup-env.sh is protected, visual, or build/test/contract configuration; path docs/backlog/prompts/*.md is protected, visual, or build/test/contract configuration
 - not taken (not a small checkable task): issue#585#1 «Mobile MarketSocket: reconnect timer survives close()»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261216-5 ← docs/backlog/proposals/2026-12-16-analyst.md#1 «Web: the live socket survives React StrictMode's second effect run»
+- accepted: AUTO-20261216-6 ← docs/backlog/proposals/2026-12-16-analyst.md#2 «Mobile MarketSocket: a reconnect that is pending when close() runs never opens a socket»
+- accepted: AUTO-20261216-7 ← docs/backlog/proposals/2026-12-16-analyst.md#3 «Web MarketSocket: a reconnect that is pending when close() runs never opens a socket»
+- accepted: AUTO-20261216-8 ← docs/backlog/proposals/2026-12-16-analyst.md#4 «Ledger differential test: receivers that were never opened, too»
+- accepted: AUTO-20261216-9 ← docs/backlog/proposals/2026-12-16-analyst.md#5 «Mobile «Мой план»: say when the targets do not add up to 100%»
+- accepted: AUTO-20261216-10 ← docs/backlog/proposals/2026-12-16-analyst.md#6 «Mobile: one `Lang` type»

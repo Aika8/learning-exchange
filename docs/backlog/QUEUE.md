@@ -10064,3 +10064,124 @@ Export a `heldBalances(balances)` helper from `src/planView.ts` (still free of r
 Why: `clients/mobile/src/components/PositionSize.tsx:26`, `OrderBook.tsx:25`, `app/deposits.tsx:30`, `app/fx.tsx:35` each have their own copy of `i18n.language.startsWith('ru') ? ',' : '.'`, and `components/format.ts:10` (`useFmt().dec`) has it too. That is five copies of one locale rule, and one can change without the others (e.g. if a new language is added), so screens would show different separators. Found by LE-259, reviewer, 2026-12-16
 
 Put the locale → decimal separator rule in one pure function (in a module with no runtime imports, e.g. `src/finance.ts` or a new one) with a node test (ru, ru-RU, en, kk, ""). `useFmt` and the four screens should call it, or use `useFmt().dec`. Do not change styles or what any screen shows.
+
+### AUTO-20261216-5 — Web: the live socket survives React StrictMode's second effect run
+- status: todo
+- size: S
+- paths: `clients/web/src/App.tsx`, `clients/web/src/api/socketEffect.ts`, `clients/web/src/api/socketEffect.test.ts`, `DECISIONS.md`
+- verify: `cd clients/web && npm ci && npx vitest run src/api/socketEffect.test.ts && npm test`
+- expect: green. The new test runs the effect the way StrictMode does in dev (setup → cleanup → setup, same token) with a fake socket factory, and the socket the app holds at the end is open (not closed). A token change closes the old socket and holds a new one. `null` token holds `null`. `grep -n "useMemo(() => (token ? new MarketSocket" clients/web/src/App.tsx` prints nothing.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#1
+- added: 2026-12-16
+- priority: bug
+
+Why: `clients/web/src/App.tsx:25-26` creates the socket in `useMemo` and closes it in an effect cleanup. `clients/web/src/main.tsx:11` wraps the app in `<StrictMode>`. In dev, React 19 runs every effect as setup → cleanup → setup and keeps the memoised value. So the cleanup calls `socket.close()` (`clients/web/src/api/socket.ts:36-38` sets `closed = true`), the second setup creates nothing, and the dev web client (which the e2e test also runs, `clients/web/playwright.config.ts:24`) is left holding a closed socket. Live trades and book pushes then stop and only react-query polling is left. The production build has no double run, so the bug shows only in dev and in e2e.
+
+Read `App.tsx`, `api/socket.ts` and `main.tsx` first.
+
+1. New `src/api/socketEffect.ts`. It imports `MarketSocket` with `import type` only, because `socket.ts` reads config at import. Export
+   `socketEffect(token: string | null, make: (token: string) => { close(): void }, hold: (s: … | null) => void): () => void`.
+   With a token it calls `make(token)`, then `hold(s)`, and returns a cleanup that calls `s.close()` and `hold(null)`. With
+   `null` it calls `hold(null)` and returns a no-op.
+2. In `App.tsx`, replace the `useMemo` plus the cleanup effect with `const [socket, setSocket] = useState<MarketSocket | null>(null)`
+   and `useEffect(() => socketEffect(token, (t) => new MarketSocket(t), setSocket), [token])`. Change nothing else. `useMarket(socket, …)`
+   already accepts `null`.
+3. New test as in `expect`, with a fake socket that records `close()`. Do not touch `socket.ts`: LE-276 owns it.
+4. `DECISIONS.md` bullet: «решено без Айки: the web socket is created in an effect, not in `useMemo`, so StrictMode's
+   second run gets a fresh one. Undo: restore the two lines in `App.tsx` and delete `socketEffect.ts`.»
+
+### AUTO-20261216-6 — Mobile MarketSocket: a reconnect that is pending when close() runs never opens a socket
+- status: todo
+- size: S
+- paths: `clients/mobile/src/api/socket.ts`, `clients/mobile/src/api/reconnect.ts`, `clients/mobile/test/reconnect.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/reconnect.test.mjs && npm test && grep -n "reconnect.stop" src/api/socket.ts`
+- expect: green. The new test, with fake timers passed in, shows that `schedule` then `stop` never runs the callback, that `stop` then `schedule` schedules nothing, that two `schedule` calls leave one pending timer, and that the callback runs once after the delay. The grep prints the line in `close()`.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#2
+- added: 2026-12-16
+- priority: bug
+- depends: LE-262
+
+Why: `clients/mobile/src/api/socket.ts:51` (`ws.onclose`) calls `setTimeout(() => this.open(), 1000)` and keeps no handle. Say the connection drops and `close()` (`:36`) runs within that second. That happens on logout or a token change: `src/app/_layout.tsx:15-16` closes the old socket when the token changes. The timer still fires, and `open()` does not check `closed`. It then creates a WebSocket nobody closes, under the old token, and re-subscribes every channel. Open issue #585 describes this. The intake turned it down only for its format: no paragraph after the fields (`intake-log.md`, 2026-12-16).
+
+Do this after LE-262 merges. LE-262 rewrites `socket.ts` (channel bookkeeping moves to `src/api/channels.ts`), so read the merged file first.
+
+1. New `src/api/reconnect.ts` with no runtime imports and only erasable TS, because `node --test` loads it directly. So no
+   constructor parameter properties and no enums: assign fields in the constructor body. Export
+   `class Reconnect { constructor(timers: { set(fn: () => void, ms: number): unknown; clear(id: unknown): void }, delayMs = 1000) }`
+   with `schedule(fn)` (no-op after `stop`; replaces a pending timer), `stop()` (clears the pending timer, and every later
+   `schedule` is a no-op) and `pending(): boolean`.
+2. In `socket.ts`, add the field `private reconnect = new Reconnect({ set: (f, ms) => setTimeout(f, ms), clear: (id) => clearTimeout(id as ReturnType<typeof setTimeout>) })`.
+   `onclose` calls `this.reconnect.schedule(() => this.open())`. `close()` calls `this.reconnect.stop()` before
+   `this.ws?.close()`. `open()` returns at once when `this.closed`.
+3. The new test only. Do not change `channels.test.mjs` or any other existing test.
+
+### AUTO-20261216-7 — Web MarketSocket: a reconnect that is pending when close() runs never opens a socket
+- status: todo
+- size: S
+- paths: `clients/web/src/api/socket.ts`, `clients/web/src/api/socketClose.test.ts`
+- verify: `cd clients/web && npm ci && npx vitest run src/api/socketClose.test.ts && npm test`
+- expect: green. Write the new test first; it fails before the fix. With a fake `WebSocket` (`vi.stubGlobal`) and `vi.useFakeTimers()`: fire `onclose` on the first socket, call `close()` 500 ms later, advance 2 s, and no second `WebSocket` was constructed. Without `close()`, exactly one second socket is constructed after 1 s.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#3
+- added: 2026-12-16
+- priority: bug
+- depends: LE-276
+
+Why: `clients/web/src/api/socket.ts:51` has the same `setTimeout(() => this.open(), 1000)` with no handle as the mobile socket (issue #585). `close()` (`:36-38`) only sets `closed` and closes the current socket. A timer that is already pending still calls `open()`. `App.tsx:25-26` closes the socket on every token change (logout, new login), so a drop just before logout leaves a connection open under the old token. LE-276 tests "after `close()` no reconnect" only for a socket that is open.
+
+Do this after LE-276 merges. It owns `socket.ts` and `socket.test.ts`. Copy its fake `WebSocket` into the new test file;
+do not change `socket.test.ts`. Fix: keep the timer id in a field, clear it in `close()`, and return at once from `open()`
+when `closed`. Change nothing else in the class.
+
+### AUTO-20261216-8 — Ledger differential test: receivers that were never opened, too
+- status: todo
+- size: S
+- paths: `backend/engine/src/test/java/engine/ledger/LedgerUnknownReceiverDifferentialTest.java`
+- verify: `./gradlew :backend:engine:test --tests 'engine.ledger.LedgerUnknownReceiverDifferentialTest' --tests 'engine.ledger.LedgerDifferentialTest'`
+- expect: green over 500 seeds × 500 operations. At least one settle or transfer to an unopened receiver throws in each seed; assert it with a counter, or the test is vacuous. After every operation, both ledgers have the same balances and the same `totalOf` per asset, and that total equals the sum of the accepted deposits. As a check during the work only (revert it): moving `slot(to, asset)` in `Ledger.transferAvailable` back after the debit makes the test fail and print the seed.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#4
+- added: 2026-12-16
+
+Why: AUTO-20261215-3 fixed `Ledger.settleFromReserved` and `Ledger.transferAvailable` (`backend/engine/src/main/java/engine/Ledger.java:97,112`), which used to debit the source before they found an unopened receiver. Its PR (#553) and its task text (`QUEUE.md`, AUTO-20261215-3, last line) both leave a follow-up: the random check never picks such a receiver. `LedgerDifferentialTest.java:101` draws `to` only from `opened`. So only one hand-written case guards intent 02 invariant 1 on this path (`LedgerUnknownReceiverTest`).
+
+Copy `LedgerDifferentialTest` (its `Outcome` record, the per-operation balance and total checks, and `RefLedger`) into
+the new class in the same package. The one change: in the settle/transfer branch, draw `to` from `ACCOUNTS` plus
+`"nobody"`, not from `opened`, so it is sometimes an account that was never opened. Count the operations whose `to` was not opened and
+that threw, and assert that the count is > 0 per seed. Do not change `LedgerDifferentialTest`. If the two ledgers throw different
+exception classes for an unopened receiver, that is a real difference. Then write one tech-debt note (`docs/backlog/TECH-DEBT.md`
+format) with the seed, and finish with the test `@Disabled("see tech-debt …")`.
+
+### AUTO-20261216-9 — Mobile «Мой план»: say when the targets do not add up to 100%
+- status: todo
+- size: S
+- paths: `clients/mobile/src/planView.ts`, `clients/mobile/src/app/plan.tsx`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/plan-targets-total.test.mjs`, `DECISIONS.md`
+- verify: `cd clients/mobile && npm ci && node --test test/plan-targets-total.test.mjs && npm test`
+- expect: green. `targetsTotalBps({})` is 0. `targetsTotalBps({ SPARK: 5000, SILK: 3000 })` is 8000, and so is `{ SPARK: 5000, SILK: 3000, GONE: 0 }`. `targetsOff(8000)`, `targetsOff(12000)` and `targetsOff(0)` are true; `targetsOff(10000)` is false. The new keys `plan.targetsTotal` exist in ru and en with the same `{{pct}}` placeholder; the existing i18n tests stay green.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#5
+- added: 2026-12-16
+
+Why: `drifts` (`clients/mobile/src/m4.ts:27`) counts an asset without a target as a target of 0%. The target field (`src/app/plan.tsx`, `parseTargetPercent`) accepts any 0–100 per asset, and nothing adds the targets up. So targets of 50% + 30% make the remaining 20% show as "drifted" at every check, and targets that add up to 150% can never all be met. The screen says neither (`plan.tsx:84-91`). The reminder is a teaching tool (M4, intent 02), and that silent case teaches the wrong thing.
+
+1. In `planView.ts` (keep it free of runtime imports), add `targetsTotalBps(targets: Record<string, number>): number` (the sum)
+   and `targetsOff(totalBps: number): boolean` (`totalBps !== 10_000`).
+2. In `plan.tsx`, when `hasTargets && targetsOff(total)`, show one `<Caption testID="targets-total">` under the rows with
+   `t('plan.targetsTotal', { pct: f.pct(totalBps) })`. Add no colours and no styles.
+3. Copy (drafts, marked in `DECISIONS.md`). ru: «Сумма целей — {{pct}}, а не 100%: актив без цели считается целью 0%.»
+   en: «Your targets add up to {{pct}}, not 100%: an asset without a target counts as 0%.» It describes, never advises.
+4. `DECISIONS.md` bullet: «решено без Айки: the plan screen says when the targets do not add up to 100%. Options: (a) a
+   caption, (b) refuse to save, (c) normalise the targets. Chosen (a): it changes no stored data and is one line to remove.
+   Undo: delete the caption and the two keys.»
+
+### AUTO-20261216-10 — Mobile: one `Lang` type
+- status: todo
+- size: S
+- paths: `clients/mobile/src/store/transitions.ts`, `clients/mobile/test/one-lang-type.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/one-lang-type.test.mjs && npm test`
+- expect: green. The new test reads every `.ts`/`.tsx` file under `src/` and finds exactly one `type Lang =` declaration (in `src/i18n/pick.ts`). On failure it prints each file that declares one.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#6
+- added: 2026-12-16
+
+Why: LE-260 and LE-261 merged on the same day, and each declares `export type Lang = 'ru' | 'en'`: `clients/mobile/src/store/transitions.ts:9` and `clients/mobile/src/i18n/pick.ts:4`. The store (`src/store/session.ts:4`) saves one and `i18n.ts` reads the other. A third language added to one of them would type-check on one side and break the other at runtime, with stored values that `effectiveLang` does not know.
+
+In `transitions.ts`, replace the declaration with `export type { Lang } from '../i18n/pick';`. It is a type-only re-export, so
+it is erased and `node --test` still loads the file. `session.ts` keeps importing `Lang` from `./transitions`. Add the new test.
+Change no other file.
