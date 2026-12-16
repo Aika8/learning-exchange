@@ -1537,6 +1537,11 @@ Build and CI
   `BAD_REQUEST`; `errorKey` takes the known codes from the caller (a Set or an array) so the module stays free of the
   i18n catalogues, and call sites are not switched to it in this task. решено без Айки — отменяется так: edit the two
   catalogue lines, or drop the status branch in `codeOf` (`clients/mobile/src/api/result.ts`).
+- AUTO-20261216-5 (web live socket): решено без Айки: the web socket is created in an effect
+  (`socketEffect` in `clients/web/src/api/socketEffect.ts`, held in `useState`), not in `useMemo`, so StrictMode's
+  second effect run in dev gets a fresh socket instead of keeping the one its cleanup closed. An empty token counts as
+  no token, as the old `token ? … : null` did. Отменяется так: restore the two lines in `App.tsx` and delete
+  `socketEffect.ts`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
