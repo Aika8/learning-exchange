@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Instrument } from '../api/client';
 import { atrPositionSize, bpsToPercent, positionSize, stopFromDistance } from '../finance';
 import { useAtr } from '../hooks';
+import { sizeFor } from '../positionSizeView';
 import { formatMinor, parseToMinor } from '../money';
 import { useColors } from '../theme/theme';
 import { Body, Button, Caption, Card, Segmented, Title } from './ui';
@@ -45,22 +46,15 @@ export function PositionSize({ instrument, capital, lastPrice, onUse, onRisk }: 
   const a = atr.data;
   const atrReady = !!a?.ready && a.atr != null;
 
-  let r: { qty: number; riskBudget: number; atRisk: number; distance: number } | null = null;
-  let stopMinor: number | null = null;
-  let useSide: Side = side;
-  if (mode === 'PRICE') {
-    const s = parseToMinor(stop, ps) ?? 0;
-    const p = positionSize(capMinor, riskBps, entryMinor, s);
-    r = p && { ...p, distance: Math.abs(entryMinor - s) };
-    stopMinor = s || null;
-    useSide = s < entryMinor ? 'SELL' : 'BUY';
-  } else if (atrReady) {
-    r = atrPositionSize(capMinor, riskBps, a.atr, parseToMinor(k, 2) ?? 0);
-    stopMinor = r ? stopFromDistance(entryMinor, r.distance, side) : null;
-    // The protective stop closes the position: a long is protected by a SELL stop.
-    useSide = side === 'BUY' ? 'SELL' : 'BUY';
-  }
-  const riskMoney = r && r.riskBudget > 0 ? r.riskBudget : null;
+  const view = sizeFor(
+    mode,
+    { capital: capMinor, riskBps, entry: entryMinor, stop: parseToMinor(stop, ps) ?? 0, atr: atrReady ? (a.atr ?? null) : null, kX100: parseToMinor(k, 2) ?? 0, side },
+    { positionSize, atrPositionSize, stopFromDistance },
+  );
+  const r = view.result;
+  const stopMinor = view.stop;
+  const useSide = view.side;
+  const riskMoney = view.riskMoney;
   useEffect(() => {
     onRisk?.(riskMoney);
   }, [riskMoney, onRisk]);
