@@ -396,3 +396,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261216-14 ← docs/backlog/proposals/2026-12-16-user.md#4 «Web order book: the two halves say who is selling and who is buying»
 - accepted: AUTO-20261216-15 ← docs/backlog/proposals/2026-12-16-user.md#5 «Web trades tape: ▲ and ▼ are explained once, under the title»
 - accepted: AUTO-20261216-16 ← docs/backlog/proposals/2026-12-16-user.md#6 «Web session review: the summary says what «результат» counts and uses «средний R», like the mobile app»
+- not taken (not a small checkable task): issue#595#1 «Web account nudges: drop the subscription made after the effect's cleanup»: description empty or longer than ~1500 tokens
