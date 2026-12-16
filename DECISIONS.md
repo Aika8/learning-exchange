@@ -1562,6 +1562,15 @@ Build and CI
   mobile one. Решено без Айки — отменяется так: change the two `errors.SERVER` strings, or drop the status rules in
   `failureCode` to get the old "everything without a code is BAD_REQUEST".
 
+- LE-271 (web order form, test against mobile): `src/orderForm.test.ts` loads mobile's `finance.ts` and `ticket.ts`
+  through Node's own loader (`createRequire` from `process.getBuiltinModule('module')`, require of ESM with type
+  stripping), not with a plain `import`. A plain import goes through vite, which reads `clients/mobile/tsconfig.json`;
+  that extends `expo/tsconfig.base` and fails when mobile's `node_modules` are missing — and `make test` runs the web
+  tests before it installs mobile's in a clean clone. Types still come from `import type`, so web's `tsc` checks the
+  signatures. Not taken: changing `vite.config.ts` or the Makefile order (outside the task's paths), or copying
+  mobile's code into the test. Решено без Айки — отменяется так: replace the two `nodeRequire` lines with plain
+  imports once mobile's dependencies are always installed before the web tests.
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
