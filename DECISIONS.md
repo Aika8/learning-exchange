@@ -1522,6 +1522,15 @@ Build and CI
   The task's random check (nav up to 10^12, ter up to 500, days up to 36 500) reaches products above `Long.MAX_VALUE`
   where the old formula itself wraps; `FundFeeMathTest` compares only the triples whose product fits (the
   "wherever that fitted" of the task) and asserts that more than 900 of the 1 000 are compared.
+- LE-253 (mobile stop ticket body): решено без Айки: the task names `conditionalBody(kind, side, texts, scales)`,
+  but the body also needs the instrument id and a parser, and new mobile modules have no runtime imports. Chosen:
+  `conditionalBody(kind, side, texts, scales, instrument, parse)` — the component passes `instrument.id` and
+  `parseToMinor` from `src/money.ts`, the test passes the same `parseToMinor`; parsing stays in one place. The test
+  loads the web `fieldsFor` by `await import(new URL('../../web/src/m2a.ts', import.meta.url).href)`, not a static
+  import: a static one makes the mobile `tsc --noEmit` follow `m2a.ts` into the web client, whose `openapi-fetch` and
+  Vite types are not installed in mobile. Отменяется так: give `src/stopTicket.ts` its own parser or a static import,
+  and turn the test's dynamic import back into `import { fieldsFor } from '../../web/src/m2a.ts'` (with web types
+  excluded from the mobile tsconfig).
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
