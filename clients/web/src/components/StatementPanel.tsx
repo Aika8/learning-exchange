@@ -4,8 +4,8 @@ import type { Clock } from '../api/client';
 import { useStatement } from '../hooks';
 import { formatMinor } from '../money';
 import { bpsPercent } from '../m2a';
+import { SPARK_SCALE, assetScale } from '../assets';
 
-const SCALE = 2; // statement money is in the quote currency (SPARK)
 const PERIODS = { all: null, hour: 3_600_000, day: 86_400_000 } as const;
 type Period = keyof typeof PERIODS;
 
@@ -16,7 +16,7 @@ export function StatementPanel({ clock }: { clock: Clock | null }) {
   const span = PERIODS[period];
   const from = span !== null && anchor !== undefined ? anchor - span : undefined;
   const st = useStatement(from, undefined).data;
-  const money = (v: number | null | undefined) => (v == null ? '—' : formatMinor(v, SCALE, i18n.language));
+  const money = (v: number | null | undefined) => (v == null ? '—' : formatMinor(v, SPARK_SCALE, i18n.language));
   const time = (ts: number) => new Date(ts).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'medium' });
   const choose = (p: Period) => {
     setPeriod(p);
@@ -95,7 +95,7 @@ export function StatementPanel({ clock }: { clock: Clock | null }) {
                     <td>{l.price != null ? `${money(l.price)} × ${l.qty}` : l.qty ?? '—'}</td>
                     <td>{money(l.mid)}</td>
                     <td className={l.amount < 0 ? 'error' : 'ok'}>
-                      {formatMinor(l.amount, l.asset === 'SPARK' ? SCALE : 0, i18n.language)} {l.asset}
+                      {formatMinor(l.amount, assetScale(l.asset), i18n.language)} {l.asset}
                     </td>
                     <td>{l.fee ? money(l.fee) : '—'}</td>
                     <td>{l.spreadPaid ? money(l.spreadPaid) : '—'}</td>
