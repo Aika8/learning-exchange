@@ -1543,6 +1543,16 @@ Build and CI
   (noise on a phone, nothing the user can do). Решено без Айки — отменяется так: drop the `try/catch` in
   `clients/mobile/src/api/channels.ts` `dispatch` and the broken-message case of `test/channels.test.mjs`.
 
+- LE-265 (web API errors): `ApiError`, `unwrap`, `call`, `errorKey` and `failureCode` now live in
+  `clients/web/src/api/result.ts` (type imports only) and are re-exported from `client.ts`; no call site changed
+  (LE-266). Rules, the same as mobile's LE-263: a Problem code always wins; without one a 401 is `UNAUTHORIZED`, a 5xx
+  `SERVER`, anything else `BAD_REQUEST`; a thrown fetch is `NETWORK`; `errorKey` maps a code in `known` to
+  `errors.<CODE>`, an unknown code to `errors.BAD_REQUEST`, a non-`ApiError` to `errors.NETWORK`. `known` is a plain
+  string list (callers pass `Object.keys(<catalogue>.errors)`). New copy, a draft for Aika: `errors.SERVER` —
+  «Сервер не смог ответить — попробуйте ещё раз» / «The server could not answer — try again», the same text as the
+  mobile one. Решено без Айки — отменяется так: change the two `errors.SERVER` strings, or drop the status rules in
+  `failureCode` to get the old "everything without a code is BAD_REQUEST".
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
