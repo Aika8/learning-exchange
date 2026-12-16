@@ -73,12 +73,14 @@ export function equityPercent(equity: number, collateral: number): number {
   return Math.max(0, Math.min(100, Math.floor((equity * 100) / collateral)));
 }
 
-/** Basis points as a percent string: 1000 → "10", 1450 → "14.5" (decimal separator from the locale). */
+/** Basis points as a percent string: 1000 → "10", 1450 → "14.5", −50 → "−0.5" (decimal separator from the locale). */
 export function bpsPercent(bps: number, locale: string): string {
   const v = Math.trunc(bps); // a fraction of a basis point is dropped toward zero, never printed as a second decimal
-  const whole = Math.trunc(v / 100);
-  const frac = Math.abs(v % 100).toString().padStart(2, '0').replace(/0+$/, '');
-  if (!frac) return String(whole);
+  const sign = v < 0 ? '−' : ''; // U+2212, like every other helper; from the sign, so −50 does not become "0.5"
+  const abs = Math.abs(v);
+  const whole = Math.floor(abs / 100);
+  const frac = (abs % 100).toString().padStart(2, '0').replace(/0+$/, '');
+  if (!frac) return `${sign}${whole}`;
   const decimal = new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === 'decimal')?.value ?? '.';
-  return `${whole}${decimal}${frac}`;
+  return `${sign}${whole}${decimal}${frac}`;
 }
