@@ -4,11 +4,11 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useAccountNudges, useMe } from '../hooks';
 import { formatMinor } from '../money';
+import { scaleOf } from '../statement';
+import { amberPieces, cashTotal, findBalance, showsInOrders, silkPieces } from '../home';
 import { spacing, useColors } from '../theme/theme';
 import { BigNumber, Body, Button, ButtonRow, Caption, Card, Divider, PracticeChip, Screen, Title } from '../components/ui';
 import { TabBar } from '../components/TabBar';
-
-const SCALE: Record<string, number> = { SPARK: 2, SILK: 0, AMBER: 0 };
 
 /** Design S01 (home), skeleton: greeting, cash balance with the practice badge, accounts, one quick action. */
 export default function Home() {
@@ -16,9 +16,11 @@ export default function Home() {
   const { t, i18n } = useTranslation();
   const me = useMe();
   useAccountNudges();
-  const cash = me.data?.balances.find((b) => b.asset === 'SPARK');
-  const silk = me.data?.balances.find((b) => b.asset === 'SILK');
-  const fmt = (v: number, asset: string) => formatMinor(v, SCALE[asset] ?? 0, i18n.language);
+  const balances = me.data?.balances;
+  const cash = findBalance(balances, 'SPARK');
+  const silk = findBalance(balances, 'SILK');
+  const silkCount = silkPieces(balances);
+  const fmt = (v: number, asset: string) => formatMinor(v, scaleOf(asset), i18n.language);
 
   return (
     <Screen footer={<TabBar />}>
@@ -30,16 +32,16 @@ export default function Home() {
           <PracticeChip />
         </View>
         <BigNumber testID="cash-total" color={c.onPrimary}>
-          {cash ? `${fmt(cash.available + cash.reserved, 'SPARK')} SPARK` : '—'}
+          {cash ? `${fmt(cashTotal(cash), 'SPARK')} SPARK` : '—'}
         </BigNumber>
       </Card>
       <Caption>{t('home.accounts')}</Caption>
       <Card style={{ gap: spacing.sm }}>
-        <Row title={t('home.current')} value={cash ? `${fmt(cash.available, 'SPARK')} SPARK` : '—'} sub={cash && cash.reserved > 0 ? t('home.inOrders', { amount: fmt(cash.reserved, 'SPARK') }) : undefined} testID="balance-SPARK" />
+        <Row title={t('home.current')} value={cash ? `${fmt(cash.available, 'SPARK')} SPARK` : '—'} sub={cash && showsInOrders(cash) ? t('home.inOrders', { amount: fmt(cash.reserved, 'SPARK') }) : undefined} testID="balance-SPARK" />
         <Divider />
-        <Row title={t('home.fxAccount')} value={`AMBER · ${t('home.pcs', { count: me.data?.balances.find((b) => b.asset === 'AMBER')?.available ?? 0 })}`} testID="balance-AMBER" />
+        <Row title={t('home.fxAccount')} value={`AMBER · ${t('home.pcs', { count: amberPieces(balances) })}`} testID="balance-AMBER" />
         <Divider />
-        <Row title={t('home.broker')} value={silk ? `SILK · ${t('home.pcs', { count: silk.available })}` : '—'} sub={silk && silk.reserved > 0 ? t('home.inOrders', { amount: fmt(silk.reserved, 'SILK') }) : undefined} testID="balance-SILK" />
+        <Row title={t('home.broker')} value={silkCount === '—' ? '—' : `SILK · ${t('home.pcs', { count: silkCount })}`} sub={silk && showsInOrders(silk) ? t('home.inOrders', { amount: fmt(silk.reserved, 'SILK') }) : undefined} testID="balance-SILK" />
       </Card>
       <ButtonRow>
         <Button testID="go-ask" title={t('home.ask')} color={c.accent} onPress={() => router.push('/ask')} />

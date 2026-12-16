@@ -1121,7 +1121,8 @@ public final class Exchange {
     }
 
     private Outcome chargeFundFee(Command.ChargeFundFee c, long ts) {
-        if (!ledger.exists(c.custody()) || c.asset() == null || c.manager() == null || c.amount() < 0 || c.days() <= 0) {
+        if (!ledger.exists(c.custody()) || c.asset() == null || c.manager() == null || c.amount() < 0 || c.days() <= 0
+                || c.fund() == null || c.fund().isBlank() || c.nav() < 0 || c.basketValue() < 0) {
             return Outcome.rejected(Rejection.INVALID_AMOUNT);
         }
         if (ledger.available(c.custody(), c.asset()) < c.amount()) {

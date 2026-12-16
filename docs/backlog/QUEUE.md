@@ -10008,3 +10008,33 @@ Read `game3d/scripts/harbour.gd` near line 873 (how both rows are filled) and `d
 New test `GlossaryHasRevenueTest` modelled on `GlossaryHasToolTermsTest`. Do not change `harbour.gd`, the comic
 layout or any existing test; if `make check-game3d-data` complains about line length, shorten the ru/en words, not
 the meaning.
+
+### AUTO-20261216-1 — Commit the Godot .uid files that make test generates for six game3d unit tests
+- status: todo
+- size: S
+- paths: `game3d/tests/unit/test_captain_glossary_edges.gd.uid`, `game3d/tests/unit/test_first_week.gd.uid`, `game3d/tests/unit/test_goal_line.gd.uid`, `game3d/tests/unit/test_lesson_goals.gd.uid`, `game3d/tests/unit/test_monkey_mind_edges.gd.uid`, `game3d/tests/unit/test_report_season_edges.gd.uid`
+- verify: `make test && git status --short game3d`
+- expect: `git status --short game3d` prints nothing after a full `make test`
+- source: docs/backlog/tech-debt/2026-12-15-LE-135-1.md#1
+- added: 2026-12-16
+
+Why: `game3d/tests/unit/` — six test scripts have no committed `.uid` file, so every `make test` leaves them untracked in a fresh clone, and executor runs cannot commit them because they fall outside their task paths; found by LE-135, executor, 2026-12-15
+
+Run `make test` in a fresh clone, then commit the `.gd.uid` files Godot created next to these test scripts (the content Godot generated, unchanged).
+
+### AUTO-20261216-2 — Move the mobile asset-scale table from src/statement.ts to src/assets.ts
+- status: todo
+- size: S
+- paths: `clients/mobile/src/assets.ts`, `clients/mobile/src/statement.ts`, `clients/mobile/src/app/home.tsx`, `clients/mobile/src/app/statement.tsx`, `clients/mobile/src/components/GenUi.tsx`, `clients/mobile/test/assets.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; `grep -rn "SPARK: 2, SILK: 0" clients/mobile/src` finds only `src/assets.ts`
+- source: docs/backlog/tech-debt/2026-12-15-LE-250-1.md#1
+- added: 2026-12-16
+
+Why: `clients/mobile/src/statement.ts:9` — the per-asset minor-unit scale is a property of the asset, not of the statement, yet `home.tsx` and `GenUi.tsx` import it from the statement helpers; found by LE-250, executor, 2026-12-15
+
+Create `src/assets.ts` with `ASSET_SCALE` and `assetScale(asset)` (unknown asset → 0), and point `home.tsx`,
+`statement.tsx` and `GenUi.tsx` at it. `src/statement.ts` must stay free of runtime imports (`node --test` loads it
+directly), so either keep `scaleOf` out of it or check that a `.ts`-extension import works under both `node --test`
+and `tsc --noEmit` before relying on one. Keep `test/statement.test.mjs` passing (it asserts `scaleOf`): if
+`scaleOf` leaves `statement.ts`, leave a thin re-export or add the new test first and say so in the PR.
