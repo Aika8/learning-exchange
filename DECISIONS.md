@@ -641,6 +641,11 @@ Build and CI
 
 ## Backlog run (December 2026)
 
+- LE-264 (mobile errors through `useErrorText`): `src/app/ask.tsx` also shows `t('errors.NETWORK')` for a refused
+  question, but it is outside the task's paths. The new scan `test/errors-usage.test.mjs` gives it a named, commented
+  exception (like `StopsList.tsx`'s template key) instead of touching the file; moving it to `useErrorText` is filed as
+  tech debt (2026-12-16-LE-264-1). `KNOWN` is read from `ru.json` (the fallback language), as the task says. Решено без
+  Айки — отменяется так: switch `ask.tsx` to `useErrorText()` and delete its entry from the scan's exceptions.
 - LE-250 (mobile home, asset scale): the task said the scale table `{ SPARK: 2, SILK: 0, AMBER: 0 }` was copied in
   `src/app/statement.tsx`; it is not — it already lives once in `src/statement.ts` (`SCALE` +
   `scaleOf`, unknown asset → 0), already used by the statement screen and `GenUi`. That file is outside the task's
