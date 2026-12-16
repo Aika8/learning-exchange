@@ -641,6 +641,15 @@ Build and CI
 
 ## Backlog run (December 2026)
 
+- LE-250 (mobile home, asset scale): the task said the scale table `{ SPARK: 2, SILK: 0, AMBER: 0 }` was copied in
+  `src/app/statement.tsx`; it is not — it already lives once in `src/statement.ts` (`SCALE` +
+  `scaleOf`, unknown asset → 0), already used by the statement screen and `GenUi`. That file is outside the task's
+  paths, and adding `src/assets.ts` with a second copy would make two places for one rule. So `home.tsx` drops its
+  own copy and imports `scaleOf` from `../statement`; `src/assets.ts` is not created and the table stays only in
+  `src/statement.ts`. Moving it to `src/assets.ts` is filed as tech debt (2026-12-15-LE-250-1). Решено без Айки —
+  отменяется так: create `src/assets.ts` with `ASSET_SCALE`/`assetScale`, re-point `home.tsx`, `statement.ts` and
+  `GenUi.tsx` at it.
+
 - LE-001: what "arrival index" of a live order means in `engine.model.Runner` — chosen: the 0-based index of the
   action that submitted it (unique, increases with time, so it orders orders the way time priority does). Not taken:
   a separate counter over submits only (same order, one more number to explain) or the book id (ids also go to market
@@ -1486,6 +1495,48 @@ Build and CI
   отменяется так: remove the `multiplyExact` check in `Exchange.dividendExDate` and the dividend case of
   `OverflowRefusalTest`.
 - LE-100: what a "step" of `FlowGen` counts — chosen: setup commands are steps too (indices from 0, setup first; `FlowGen.SETUP_STEPS` of them), the hook sees them, and `commands()` includes rejected commands (they are input). Person accounts are `p-aru`, `p-bek`, `p-dana`, `p-erzhan`; issuers `issuer-silk|forge|hbnd|gbnd` as in M2b/M2c tests. Not taken: indexing only the random steps (later tasks would need two numberings). «решено без Айки — отменяется так: a new generator version in a new class; FlowGen itself is frozen after merge».
+- LE-121: a margin close is a new order, so on a halted instrument `CloseMargin` is refused with `MARKET_CLOSED`
+  before any change (no `MarginCloseRequested`, no trade, position stays `OPEN`); after the reopen the close works. This
+  follows the M2b rule ("new orders, stops and margin opens are refused"); neither ADR-0021 nor M2b lets closes through.
+  Stop-outs already in `CLOSING` are untouched by this change. «решено без Айки — отменяется так: remove the `closed(...)`
+  check in `Exchange.closeMargin` and `HaltedMarginTest`».
+- AUTO-20261214-3: решено без Айки: what interest does a deposit get when its compounding no longer fits a long?
+  Options: (a) skip that deposit, the way a bank-short deposit is skipped; (b) cap the balance at `Long.MAX_VALUE`;
+  (c) refuse large deposits at `OpenSavings`, which cannot stop compounding over many days. Chosen (a): smallest
+  change, no new code path, and the bank could never pay such a sum anyway. The day's interest is now computed as
+  `(balance / D) × rate + (balance % D) × rate / D` with `D = 10 000 × 365`, which equals the old
+  `floor(balance × rate / D)` whenever that product fitted, so every journal replays the same; only a sum that no
+  longer fits (`Math.addExact`) skips the deposit (no event, `lastAccrualTs` kept). Отменяется так: restore the
+  `multiplyExact` line and remove the catch.
+- LE-251 (mobile instrument screen): `detailLink(kind)` in `clients/mobile/src/instrument.ts` returns the i18n key of
+  the link text (`labelKey`) next to the task's `pathname` and `testID`, so the screen renders one `Pressable` instead
+  of three per-kind copies and keeps no kind→label lookup of its own. The kind list in the test is read from the
+  `Instrument.kind` union in `src/api/schema.d.ts` (there is no named `InstrumentKind`), so a new kind fails the test
+  until it is mapped. Решено без Айки — отменяется так: drop `labelKey` and pick the label in the screen by
+  `link.testID`.
+- AUTO-20261215-5: решено без Айки — what fee does a fund pay when NAV × TER × days does not fit a long? Options:
+  (a) compute it exactly (`BigInteger`, `Funds.feeFor`), capped by the custody's cash as before; (b) skip the charge;
+  (c) cap the days. Chosen (a): the same number wherever the old formula worked (so every journal replays the same),
+  and the cap by cash already exists; a result beyond `Long.MAX_VALUE` becomes `Long.MAX_VALUE`, then the cash cap.
+  Отменяется так: restore the old expression in `ExchangeService.chargeFundFees` and delete `feeFor`.
+  The task's random check (nav up to 10^12, ter up to 500, days up to 36 500) reaches products above `Long.MAX_VALUE`
+  where the old formula itself wraps; `FundFeeMathTest` compares only the triples whose product fits (the
+  "wherever that fitted" of the task) and asserts that more than 900 of the 1 000 are compared.
+- LE-253 (mobile stop ticket body): решено без Айки: the task names `conditionalBody(kind, side, texts, scales)`,
+  but the body also needs the instrument id and a parser, and new mobile modules have no runtime imports. Chosen:
+  `conditionalBody(kind, side, texts, scales, instrument, parse)` — the component passes `instrument.id` and
+  `parseToMinor` from `src/money.ts`, the test passes the same `parseToMinor`; parsing stays in one place. The test
+  loads the web `fieldsFor` by `await import(new URL('../../web/src/m2a.ts', import.meta.url).href)`, not a static
+  import: a static one makes the mobile `tsc --noEmit` follow `m2a.ts` into the web client, whose `openapi-fetch` and
+  Vite types are not installed in mobile. Отменяется так: give `src/stopTicket.ts` its own parser or a static import,
+  and turn the test's dynamic import back into `import { fieldsFor } from '../../web/src/m2a.ts'` (with web types
+  excluded from the mobile tsconfig).
+- LE-263 (mobile API errors): the copy of the new `errors.SERVER` key is a draft for Aika — «Сервер не смог ответить
+  — попробуйте ещё раз» / «The server could not answer — try again». `unwrap` reads the Problem `code` loosely (any
+  non-empty string wins over the status), then a 5xx → `SERVER`, a 401 → `UNAUTHORIZED`, anything else
+  `BAD_REQUEST`; `errorKey` takes the known codes from the caller (a Set or an array) so the module stays free of the
+  i18n catalogues, and call sites are not switched to it in this task. решено без Айки — отменяется так: edit the two
+  catalogue lines, or drop the status branch in `codeOf` (`clients/mobile/src/api/result.ts`).
 - LE-262: what the mobile socket does with a message it cannot read — chosen: `Channels.dispatch` ignores invalid JSON
   (and non-object JSON) instead of throwing inside `onmessage`, as it already ignored messages with only `error`; a
   second `remove()` of the same subscription is a no-op (`last: false`). Not taken: logging bad frames to the console
@@ -1690,3 +1741,47 @@ flagged on 2026-12-10 is in `game3d/data/look/known.json`, waiting for Aika (fol
   deposit wrapped the balance negative and the next `Ledger.totalOf` threw. The check lives in `Exchange`, not
   `Ledger`: the ledger keeps throwing on overflow because there it means a programming error, while at the command
   boundary it is bad input. Since every balance is part of the total, no later sum of that asset can overflow.
+- LE-122: an Idempotency-Key is looked up right after the account check in all four keyed commands (orders, stops,
+  positions, deposits), so a retry returns the first id with no events whatever happened since — a halt, a fill, a
+  cancel, spent money, or different parameters (the key wins over the parameters). `placeConditional` used to check
+  `UNKNOWN_INSTRUMENT`/`MARKET_CLOSED` first and refused a retried stop after a halt.
+- G3D trees (`Foliage`, `Wind`): a tree is a bent stem with boughs and a crown of several leaf masses (a conifer:
+  drooping skirts), each its own shape from its seed, swaying in one wind that a storm raises. Colours are exactly
+  the ones each tree had (a crown of one colour; the linden's three olives by height): no new shades, so the palette
+  check and `known.json` are untouched. Stem and crown are separate meshes (a conifer's skirts one each) because
+  colliders are made from the meshes: a hull over stem and boughs was an invisible wall at knee height. Compared
+  pictures (`--golden`) are taken with the wind still. Golden views of Spark Harbour, Silk Reach, Amber Cliff and
+  the index island refreshed in the same change: they show the new trees.
+- G3D gait: a planted foot never travels further than the leg reaches (`Walker.gait`). The old cycle capped the
+  stride at 0.62 × leg but kept the slow cadence, so at the captain's 4.2 m/s the planted ankle slid 0.40 m a step
+  (0.60 m for a child). Now the foot first spends less of the cycle on the ground (down to a third), then the cadence
+  quickens; a stroll (1.4 m/s, adult) keeps its cycle, and below the pace where a body of that leg would run
+  (Froude 0.5: 2.0 m/s for an adult, 1.7 m/s for a child) it stays a walk with quicker steps. Left as it is: a
+  straight leg cannot reach the ground point far ahead or behind, so over the whole time on the ground the ankle
+  still drifts 4–13 cm and lifts 3–4 cm (under 3 cm in the middle 60 %) — the computed gait has no foot roll; clips will.
+- G3D people look at each other (`Walker.look`): chest, neck and head share the turn (15/35/50 %), at most 66° to a
+  side and 26° up or down, eased; a point more than 120° round (behind the back) is not looked at. People at their
+  places notice the captain within 6 m, strollers within 5 m, the captain looks at the nearest person within 3.5 m.
+  A stroller spoken to stops, turns to the captain (`Villager.attend`) and he turns to them; it used to be frozen
+  mid-stride facing wherever it walked. A standing body turns at 2.2 rad/s at most and its feet stay where they
+  stand in the world, stepping round one at a time when they are 0.35 rad behind (`Walker._turn_feet`).
+- LE-127: `TradingFuzzTest` sends 2 000 trading commands that each break one rule (null field, qty/price ≤ 0 or
+  `Long.MIN_VALUE`, unknown account/instrument/id, a margin sub-account as the actor, another owner's id). One finding:
+  `PlaceOrder` with `type == null` was accepted, journalled `OrderAccepted` with a null type and matched as a market
+  order (and could stay "open" outside the book). `Exchange.placeInto` now refuses it with `INVALID_ORDER` before the
+  risk check, like its other malformed-order checks; since every generated order (stops, margin) passes there too,
+  one check covers them all. No other command broke the rule. Account names of `OpenAccount` were not touched.
+- LE-128: `MoneyFuzzTest` sends 2 000 money and corporate-action commands (`Deposit`, `OpenSavings`, `CloseSavings`,
+  `SetTradingStatus`, `Payout`, `DeclareDefault`, `DividendExDate`, `PayDividend`, `ChargeFundFee`) that each break
+  one rule (null field, negative amount/perUnit/taxBps/days, unknown account/instrument/deposit, another owner's
+  deposit). Findings, each refused in `Exchange` at that command's validation with `INVALID_AMOUNT`, before any change:
+  `ChargeFundFee` with `asset == null` threw a `NullPointerException` from the ledger, and with `manager == null` it
+  opened a ledger account named null; `Payout` with `kind == null` and `perUnit > 0` was accepted and journalled a
+  payout of no kind; `DeclareDefault` never checked its issuer, so an unknown or null issuer was journalled in
+  `BondDefaulted` — it now needs an existing ledger account, as `Payout` and `DividendExDate` do (the economy always
+  sends the bond's issuer, which pays its coupons from that account). `ChargeFundFee.fund` stays unchecked: the task
+  does not list it as required. Решено без Айки — отменяется так: drop the `issuer` check in `declareDefault`.
+- AUTO-20261215-6 (fund fee fields): решено без Айки: which `ChargeFundFee` fields must be present? Chosen: `fund`
+  not blank, `nav ≥ 0`, `basketValue ≥ 0`, refused with `INVALID_AMOUNT` like the other fields (no events, state
+  unchanged). Not taken: checking that the fund is a known instrument — the engine's instrument list and the
+  application's fund list are separate. Отменяется так: remove the added conditions in `Exchange.chargeFundFee`.

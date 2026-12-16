@@ -22,24 +22,5 @@ const auth: Middleware = {
 export const api = createClient<paths>({ baseUrl: `${API_URL}/api/v1` });
 api.use(auth);
 
-export class ApiError extends Error {
-  constructor(public readonly code: string) {
-    super(code);
-  }
-}
-
-export function unwrap<T>(r: { data?: T; error?: unknown }): T {
-  if (r.error !== undefined || r.data === undefined) {
-    throw new ApiError((r.error as Problem | undefined)?.code ?? 'BAD_REQUEST');
-  }
-  return r.data;
-}
-
-/** Network failures become NETWORK so the UI can say "server unreachable". */
-export async function call<T>(p: Promise<{ data?: T; error?: unknown }>): Promise<T> {
-  try {
-    return unwrap(await p);
-  } catch (e) {
-    throw e instanceof ApiError ? e : new ApiError('NETWORK');
-  }
-}
+// The error rules live in result.ts (pure, tested); re-exported so call sites keep importing from here.
+export { ApiError, call, errorKey, unwrap, type FetchResult } from './result';

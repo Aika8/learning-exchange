@@ -397,14 +397,9 @@ static func coin_height(t: float) -> float:
 
 ## A linden on the quay: a dark trunk and three olive masses, all above every hat.
 static func linden(at: Vector3, number: int) -> Node3D:
-	var t := Node3D.new()
+	var t := Foliage.leafy(1000 + number, 3.0, 1.6, [OLIVE.darkened(0.12), OLIVE, OLIVE.lightened(0.1)], Color("4a3a2a"), 0.17)
 	t.name = "Linden%d" % number
 	t.position = at
-	t.add_child(Proc.cyl(0.14, 0.2, 3.0, 7, Color("4a3a2a"), Vector3(0, 1.5, 0)))
-	var lean := 0.3 * sin(number * 2.4)
-	t.add_child(Proc.ball(1.5, OLIVE, Vector3(lean, 4.3, 0)))
-	t.add_child(Proc.ball(1.1, OLIVE.lightened(0.1), Vector3(lean + 0.8, 3.7, 0.5)))
-	t.add_child(Proc.ball(1.0, OLIVE.darkened(0.12), Vector3(lean - 0.7, 3.8, -0.6)))
 	Solid.post(t, 0.24, 3.0, Vector3.ZERO)  # the crown is above every hat: only the trunk stops a walker
 	return t
 

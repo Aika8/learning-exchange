@@ -9727,3 +9727,461 @@ Why: `game3d/scripts/core/goal_line.gd` and seven other scripts have no `.gd.uid
 Run `make test` on a clean main, then commit the `.gd.uid` files Godot generated (goal_line, lesson_goals and the
 test scripts test_captain_glossary_edges, test_first_week, test_goal_line, test_lesson_goals, test_monkey_mind_edges,
 test_report_season_edges), as the repository already does for the other scripts.
+
+### AUTO-20261215-1 — Show a squeezed short's AMBER bad debt in the position view
+- status: todo
+- size: S
+- paths: `backend/engine/src/main/java/engine/Exchange.java`, `backend/engine/src/test/java/engine/MarginClosingTest.java`
+- verify: `./gradlew :backend:engine:test --tests 'engine.MarginClosingTest'`
+- expect: a new assertion fails before the fix. After the fix, a closed short with `badDebtBase > 0` shows that bad debt in `MarginView` (e.g. a base-asset field, or a documented quote valuation), and DECISIONS.md says which
+- source: issue#531#1
+- added: 2026-12-15
+- priority: bug
+
+Why: `Exchange.java` `settle` sets `p.badDebt = p.loanQuote - repayQuote`, which is always 0 for a short (`loanQuote = 0`). In LE-120's squeeze, `MarginPositionClosed.badDebtBase` = 38 and the bank's AMBER is 38 lower, yet `ex.position(id).badDebt()` (and the API `badDebt`, `api/openapi.yaml:1018`) is 0. DECISIONS.md:139 says the bank's loss is "shown as `badDebt`". Found by the LE-120 deep review, 2026-12-15
+
+Mind the contract: a new field goes into `api/openapi.yaml` first. Mind replay: `MarginPositionClosed` already carries `badDebtBase`, so the view can be rebuilt from it with no change to the journal.
+
+### AUTO-20261215-2 — Give a short's leftover cash to the bank when the stop-out leaves AMBER bad debt
+- status: todo
+- size: S
+- paths: `backend/engine/src/main/java/engine/Exchange.java`, `backend/engine/src/test/java/engine/MarginBadDebtCashTest.java`
+- verify: `./gradlew :backend:engine:test --tests 'engine.MarginBadDebtCashTest'`
+- expect: the new test failed before the fix; after it, a squeezed short with `badDebtBase > 0` has `returnedQuote == 0` and the bank's SPARK rose by the leftover
+- source: docs/backlog/tech-debt/2026-12-14-LE-120-1.md#1
+- added: 2026-12-15
+- priority: bug
+
+Why: `backend/engine/src/main/java/engine/Exchange.java` `settle` — for a short, `repayQuote = min(loanQuote = 0, quote)`, so the SPARK left after buying back what it could (44 400 in `MarginClosingTest`'s squeeze: less than one more AMBER plus fee) goes to the owner while the bank carries 38 AMBER of bad debt. A borrower who has not repaid keeps cash; found by LE-120, executor, 2026-12-14
+
+In `settle`, when a short still owes AMBER (`loanBase > base`), move the remaining quote to `Ledger.BANK_ACCOUNT`
+instead of the owner, and decide in `DECISIONS.md` how it is shown (e.g. `badDebtQuote` stays 0 and the event gains no
+new field, or the leftover is reported as a partial repayment). Mind replay: journals carry `MarginPositionClosed`
+with the old amounts, so the event values must be what the engine produces again (check the replay rule in M2a).
+`MarginClosingTest` only bounds the leftover (`< price + fee`), so it stays green either way.
+
+### AUTO-20261215-3 — Check the receiving account before a ledger transfer or settle moves money
+- status: todo
+- size: S
+- paths: `backend/engine/src/main/java/engine/Ledger.java`, `backend/engine/src/test/java/engine/LedgerUnknownReceiverTest.java`
+- verify: `./gradlew :backend:engine:test --tests 'engine.LedgerUnknownReceiverTest'`
+- expect: the new test failed before the fix; after it, a settle or transfer to an unopened account throws `IllegalStateException` and leaves the source's available, reserved and `totalOf` unchanged
+- source: docs/backlog/tech-debt/2026-12-15-LE-129-1.md#1
+- added: 2026-12-15
+- priority: bug
+
+Why: `backend/engine/src/main/java/engine/Ledger.java:96-111` — `settleFromReserved` and `transferAvailable` subtract from `from` and only then call `slot(to, asset)`, which throws "unknown account" for an unopened `to`: the money is gone from the source and `totalOf` drops, breaking invariant 1 (money is never destroyed). Found by the independent review of LE-129 and confirmed by LE-129, executor, 2026-12-15
+
+In both methods take `long[] dst = slot(to, asset);` after the balance check and before the two `+=`/`-=` lines (the
+order `engine.ledger.RefLedger` already uses). New test: open `alice` only, deposit and reserve, call each method with
+`to = "nobody"`, expect `IllegalStateException` and the same balances and `totalOf` as before the call. Once fixed,
+`LedgerDifferentialTest` may also pick unopened receivers (a new task: existing tests are not edited by a fix).
+
+### AUTO-20261215-4 — Pin the drain order: prices FIFO, conditionals before positions on the same tick
+- status: todo
+- size: S
+- paths: `backend/engine/src/test/java/engine/DrainOrderTest.java`
+- verify: `./gradlew :backend:engine:test --tests 'engine.DrainOrderTest'`
+- expect: green. Each of these mutations makes it fail: `pendingPrices.pollFirst()` → `pollLast()` in `Exchange.drain`, and swapping the conditionals loop with the positions loop in `Exchange.drain`.
+- source: issue#552#1
+- added: 2026-12-15
+
+Why: `backend/engine/src/main/java/engine/Exchange.java:480-512`. ADR-0008 / DECISIONS.md M2a say trade prices are drained in order, shown to conditionals by id and then to positions. Both mutations above keep the whole `:backend:engine:test` suite green (CascadeTest from LE-130 included), so a regression would silently reorder cascade events and fills. Found by LE-130, reviewer, 2026-12-15.
+
+Write an engine test with two scenarios. (1) One tick fires a sell stop and stops out a long at the same price: assert that `ConditionalTriggered` comes before `MarginStopOut`. (2) A conditional's order prints two prices, where the first one (not the second) fires a second conditional whose order changes what the second price triggers: assert the FIFO outcome. Check by hand that each listed mutation turns the test red. Test only, no engine change.
+
+### AUTO-20261215-5 — Fund fee: a large fund or a long gap gets the exact fee, never a wrapped one
+- status: todo
+- size: S
+- paths: `backend/application/src/main/java/application/economy/Funds.java`, `backend/application/src/main/java/application/ExchangeService.java`, `backend/application/src/test/java/application/economy/FundFeeMathTest.java`, `DECISIONS.md`
+- verify: `./gradlew :backend:application:test --tests 'application.economy.FundFeeMathTest' --tests 'application.economy.EconomyTest'`
+- expect: green. `Funds.feeFor(1_000_000, 20, 1)` is 5. `Funds.feeFor(1_000_000_000_000_000L, 200, 36_500)` is `2_000_000_000_000_000` (the old formula wraps there). `Funds.feeFor(Long.MAX_VALUE, 10_000, 36_500)` returns `Long.MAX_VALUE` and does not throw. For 1 000 random triples (nav 0..10^12, ter 0..500, days 1..36 500, seeded), `feeFor` equals the old `nav * ter * days / 10_000 / 365`.
+- source: docs/backlog/proposals/2026-12-15-analyst.md#1
+- added: 2026-12-15
+- priority: bug
+
+Why: `ExchangeService.chargeFundFees` (`backend/application/src/main/java/application/ExchangeService.java:342`) computes `Math.multiplyExact(view.nav(), f.terBps()) * days / 10_000 / 365`. The `* days` (up to 36 500, `:333`) is a plain `*`. A large NAV after a long gap wraps silently and can turn negative. The engine then refuses the negative amount (`Exchange.chargeFundFee`, `amount < 0`). `lastChargeAt` does not move, so every later charge wraps the same way, and the fund is never charged again. A NAV × TER above `Long.MAX_VALUE` makes `multiplyExact` throw instead. That throw stops the rest of the daily job that `accrueInterest()` runs (`:490`). This is the same bug class that AUTO-20261214-3 fixed in `Exchange.accrueInterest`. Open issue #527 describes it. The intake turned that issue down only because of its format (`intake-log.md`, 2026-12-14).
+
+1. In `Funds`, add `public static long feeFor(long nav, long terBps, int days)`: the value of
+   `floor(nav × terBps × days / (10_000 × 365))`, computed with `java.math.BigInteger`, and `Long.MAX_VALUE` when the
+   result does not fit. A negative `nav` gives 0. Javadoc: one line saying it equals the old formula wherever that
+   fitted.
+2. In `chargeFundFees`, replace the expression with `Math.min(view.cash(), Funds.feeFor(view.nav(), f.terBps(), days))`.
+   Change nothing else.
+3. New `FundFeeMathTest` with the cases in `expect`. Do not change existing tests.
+4. `DECISIONS.md`, under `## Backlog run (December 2026)`: «решено без Айки: what fee does a fund pay when NAV × TER ×
+   days does not fit a long? Options: (a) compute it exactly (BigInteger), capped by the custody's cash as before;
+   (b) skip the charge; (c) cap the days. Chosen (a): the same number wherever the old formula worked, and the cap by
+   cash already exists. Undo: restore the old expression in `chargeFundFees` and delete `feeFor`.»
+
+### AUTO-20261215-6 — Engine: a fund fee with no fund, or with a negative NAV or basket value, is refused
+- status: todo
+- size: S
+- paths: `backend/engine/src/main/java/engine/Exchange.java`, `backend/engine/src/test/java/engine/FundFeeMalformedTest.java`, `DECISIONS.md`
+- verify: `./gradlew :backend:engine:test --tests 'engine.FundFeeMalformedTest' --tests 'engine.model.exchange.MoneyFuzzTest'`
+- expect: green. Before the fix, the new test fails: `ChargeFundFee` with `fund == null`, `fund == ""`, `nav == -1` or `basketValue == -1` is accepted and journals `FundFeeCharged`. After the fix, each is refused with `INVALID_AMOUNT`, with no events and an unchanged `fingerprint()`. A well-formed fee (`fund "IDX-SPARK"`, nav 0 and basket 0 included) is still accepted.
+- source: docs/backlog/proposals/2026-12-15-analyst.md#2
+- added: 2026-12-15
+- priority: bug
+
+Why: `Exchange.chargeFundFee` (`backend/engine/src/main/java/engine/Exchange.java:1123-1125`) checks custody, asset, manager, amount and days, but not `fund`, `nav` or `basketValue`. These are then journalled in `FundFeeCharged` (`:1136`), and the fund projection (`backend/application/src/main/java/application/economy/FundProjection.java`) reads them back. LE-128 (merged today) left `fund` unchecked because that task did not list it (its `DECISIONS.md` bullet). Issue #551 asks for this fix, but its `paths` name the existing `MoneyFuzzTest`, which an agent may not change (`APPEND_ONLY`). So it goes into a new test file here.
+
+Read `chargeFundFee` and `MoneyFuzzTest` (for the setup and the "refused without a trace" assertions) first.
+
+1. Add `c.fund() == null || c.fund().isBlank() || c.nav() < 0 || c.basketValue() < 0` to the first `INVALID_AMOUNT`
+   check of `chargeFundFee`. Do not require that `fund` is a known instrument: the engine's instrument list and the
+   application's fund list are separate, and that check is easy to add later.
+2. New plain JUnit test `engine.FundFeeMalformedTest`, one test per malformed field and one accepted case, written
+   first and failing before step 1.
+3. `DECISIONS.md` bullet: «решено без Айки: which ChargeFundFee fields must be present? Chosen: fund not blank, nav ≥ 0,
+   basketValue ≥ 0, refused with `INVALID_AMOUNT` like the other fields. Not taken: checking that the fund is a known
+   instrument. Undo: remove the added conditions.»
+
+### AUTO-20261215-7 — Engine: the fingerprint also covers idempotency keys and account names
+- status: todo
+- size: S
+- paths: `backend/engine/src/main/java/engine/Exchange.java`, `backend/engine/src/test/java/engine/FingerprintCoversKeysTest.java`, `DECISIONS.md`, `docs/backlog/tech-debt/*-fingerprint-1.md`
+- verify: `./gradlew :backend:engine:test`
+- expect: green, all engine tests. The new test shows that two exchanges with the same state except one stored idempotency key, or one account name, have different fingerprints. After `Exchange.replay` of a journal with an idempotent order, savings and margin, the fingerprints are equal.
+- source: docs/backlog/proposals/2026-12-15-analyst.md#3
+- added: 2026-12-15
+
+Why: `Exchange.fingerprint()` (`backend/engine/src/main/java/engine/Exchange.java:317-336`) is what every "replay gives the same state" check (intent 02, invariant 4) and every "a refusal changes nothing" check (`RejectedCommandsTest`, `TradingFuzzTest`, `MoneyFuzzTest`) compares. It skips `idempotency` (`:45`) and `names` (`:46`). So a refusal that stored a key, or a replay that lost one (a client's retry would then place a second order), goes unseen. Issue #508 asks for this. The intake turned it down only because of its format (`intake-log.md`, 2026-12-14).
+
+1. In `fingerprint()`, append `"keys " + new java.util.TreeMap<>(idempotency)` and `"names " + new java.util.TreeMap<>(names)`,
+   each on its own line, before the id counters. Do **not** add `Market.trades`. The fingerprint already grows with
+   the state, and AUTO-20261214-1 found that FlowGen's memory is quadratic in it. A trade's effects are already covered
+   by balances, orders and `nextTradeId`.
+2. New test `engine.FingerprintCoversKeysTest` as in `expect`.
+3. If an existing test goes red, that is a real replay or refusal bug. Do not change the test. Revert step 1, write one
+   tech-debt note (`docs/backlog/TECH-DEBT.md` format) naming the test and the seed, and finish with only the new
+   test, which then documents the gap with `@Disabled("see tech-debt …")`.
+4. `DECISIONS.md` bullet: «решено без Айки: the fingerprint includes idempotency keys and names, not the trade
+   history (memory, AUTO-20261214-1). Undo: remove the two appended lines.»
+
+### AUTO-20261215-8 — Engine: a query never changes what a later query returns
+- status: todo
+- size: S
+- paths: `backend/engine/src/test/java/engine/model/exchange/QueryIsolationTest.java`
+- verify: `./gradlew :backend:engine:test --tests 'engine.model.exchange.QueryIsolationTest'`
+- expect: green over 40 seeds × 300 FlowGen steps. As a check during the work only (revert it): changing `Exchange.openOf` so that it also removes closed orders from `byAccount` makes the test fail and print the seed, the account and both answers.
+- source: docs/backlog/proposals/2026-12-15-analyst.md#4
+- added: 2026-12-15
+
+Why: `ExchangeDeterminismTest` (`backend/engine/src/test/java/engine/model/exchange/ExchangeDeterminismTest.java:36-55`) compares only command outcomes and fingerprints. The fingerprint reads `orders`, not the per-account indexes `byAccount` and `openByAccount`. `ordersOf(…, true, …)` already prunes `openByAccount` as it reads (`Exchange.java:191-197`), so a read that wrongly pruned another index would erase the order history a user sees, and both checks would still pass. Issue #513 asks for this. The intake turned it down only because of its format.
+
+New test, without changing `ExchangeDeterminismTest`. For each seed, take `FlowGen.run(seed, 300, false, null).commands()`
+and run them on exchange A (no reads) and on exchange B. Before every command, call on B every read that
+`ExchangeDeterminismTest.queryEverything` calls (copy that list; it is private). After the last command, build one string
+`snapshot(ex)` from the *results* of the same reads: `ordersOf` with both flags and `Integer.MAX_VALUE`, `ordersOf`
+with limit 1, `conditionalsOf`, `positionsOf`, `savingsOf`, `reservedByOpenOrders`, `bids`/`asks` at depth 10,
+`lastPrice`, `recentTrades(…, 50)`, `pendingDividends()`. Build `snapshot(A)` first, then `snapshot(B)`, and assert
+that they are equal. On failure, print the seed and the first line that differs.
+
+### AUTO-20261215-9 — Glossary: «Комиссия сети» gets its own entry, so the miner's lesson is not answered with the exchange fee
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/AssistantNetworkFeeTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.AssistantNetworkFeeTest' --tests 'app.AssistantGlossaryContractTest' --tests 'app.GlossaryHasToolTermsTest' --tests 'app.CatalogueTest'`
+- expect: green; the new test fails before the change: `POST /assistant/ask` «Что такое комиссия сети?» (ru) answers `real.ru + " — " + definition.ru` of id `network-fee`; «What is a network fee?» (en) answers its en pair; «Что такое комиссия?» still answers id `fee`; CHRONICLER «Что такое комиссия сети?» starts with the new lore name «Плата за запись»
+- source: docs/backlog/proposals/2026-12-15-user.md#1
+- added: 2026-12-15
+
+Why: the crypto goal says «Спроси бота-майнера на Острове крипты, кому платят за запись сделок (комиссия сети).» (`game3d/i18n/strings.csv`, `GOAL_ISLE_CRYPTO_BOT_MINER`) and the miner says «Тот, кто записал, получает плату. Это комиссия сети. … Когда все спешат, плата растёт.» (`talk.csv`, `TALK_BOT_MINER_1..3`). On 8091 «Что такое комиссия сети?» answered «Комиссия — Плата бирже с каждой сделки.», as CHRONICLER «Пошлина Биржи (Комиссия) — Плата бирже с каждой сделки.» — a different thing: the miner is not the exchange, and his fee changes with the rush. In en «What is a network fee?» answered «I don't know that word yet». So ru teaches a wrong idea and en teaches none. решено без Айки: the lore name; options (a) «Плата за запись» / "the writing fee" — the miner's own words, (b) «Плата майнеру» — «майнер» is not explained yet, (c) no lore name; chosen (a): the player hears it in the talk and it clashes with no lore word; undo by deleting the entry.
+
+Read `docs/lore/glossary.yaml` (the shape of an entry), `backend/app/src/test/java/app/AssistantGlossaryContractTest.java`
+(how a test logs in, asks and reads the expected text from the `Catalogue`) and
+`backend/app/src/main/java/app/assistant/CatalogueGlossary.java` (every real and lore name is a key). Add one entry
+after `fee`:
+
+- `id: network-fee`
+- `real: { ru: "Комиссия сети", en: "Network fee" }`
+- `lore: { ru: "Плата за запись", en: "the writing fee" }`
+- `definition: { ru: "Плата тем, кто записывает перевод в сеть криптовалюты; растёт, когда сеть загружена.", en: "What is paid to those who record a transfer in a crypto network; it grows when the network is busy." }`
+
+The definition talks to nobody in particular (no «ты»), like the others. Write `AssistantNetworkFeeTest` modelled on
+`AssistantGlossaryContractTest` (same `@SpringBootTest` properties), expected texts taken from the catalogue. The new
+key «комиссия сети» is an exact key, so it should win over «комиссия»; if the test shows it does not, stop and write
+why in the PR instead of changing `TemplateAssistant`. Do not change any other entry or test.
+
+### AUTO-20261215-10 — Goals name the glossary's own term in brackets, and a test keeps them so
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tests/unit/test_goal_terms_glossary.gd`
+- verify: `cd game3d && godot --headless --path . --import >/dev/null 2>&1; godot --headless --path . -s addons/gut/gut_cmdln.gd -gselect=test_goal_terms_glossary -gexit`
+- expect: all tests pass; the new test fails before the change on `GOAL_ISLE_HARBOUR_DEBT` ru «процент по займу», `GOAL_HEAR_OLVA` and `GOAL_REPORT_NIGHT_WAIT` ru «консенсус» / en "consensus", `GOAL_ISLE_HARBOUR_OLVA` en "consensus forecast"; after it every bracket term of every `GOAL_*` row (ru and en) either names a glossary term or is in the test's `WAITING` list
+- source: docs/backlog/proposals/2026-12-15-user.md#2
+- added: 2026-12-15
+
+Why: the goals teach the real word in brackets (intent 04, «Words: goals use the real term with the lore name beside it»), but several brackets use a different spelling from `docs/lore/glossary.yaml`, so the Chronicler and «Спросить» do not know the word the goal just taught. On 8091: «Что такое процент по займу?» → «Этого слова я пока не знаю» (glossary: «Процент по долгу»; en "loan interest" is found); «Что такое консенсус?» and «What is consensus?» → unknown (glossary: «Консенсус-прогноз» / "Consensus estimate"); «What is consensus forecast?» → unknown while ru «консенсус-прогноз» is found — ru and en of `GOAL_ISLE_HARBOUR_OLVA` name the term differently.
+
+Read `game3d/tests/unit/test_lessons_glossary.gd` first: copy its `_glossary_text()` and `_terms()` (they read
+`docs/lore/glossary.yaml` next to the game folder). Change only these rows of `strings.csv`, nothing else in them:
+- `GOAL_ISLE_HARBOUR_DEBT` ru: «(процент по займу)» → «(процент по долгу)».
+- `GOAL_HEAR_OLVA` and `GOAL_REPORT_NIGHT_WAIT`: ru «(консенсус)» → «(консенсус-прогноз)», en "(consensus)" →
+  "(consensus estimate)".
+- `GOAL_ISLE_HARBOUR_OLVA` en: "(consensus forecast)" → "(consensus estimate)".
+
+New test `test_goal_terms_glossary.gd`: for every key starting with `GOAL_` in `res://i18n/strings.csv`, take each
+bracket's text in ru and en, split it on ", "; a term passes when, lower-cased, it equals a glossary `real` name of
+that language, or that name with its own bracket part removed and trimmed («Риск на сделку (правило 1%)» →
+«риск на сделку»), or that name begins with the term followed by a space («депозит» → «Депозит со сложным
+процентом»). Otherwise it must be in a `WAITING` constant of the test, one line per term with a comment (no glossary
+entry yet, or a spelling another queued task pins). Start `WAITING` with what fails after the four changes above —
+today that is: торговый план, trading plan, стакан заявок (AUTO near QUEUE.md line 8362 pins it), отчёт о сделках,
+trade report, сюрприз, surprise, доступный остаток, available balance, активные ордера, active orders, размер позиции,
+position size, нет капитала, no capital, низкая ликвидность, low liquidity, обменный курс, exchange rate, сложный
+процент, compound interest, журнал сделок, trade journal, короткая продажа, short sale, непредсказуемость цены, price
+uncertainty, круглосуточный рынок, 24/7 market, комиссия сети, network fee, диверсификация, diversification,
+регулярные взносы, regular contributions, стоп-ордер, stop order, признак пирамиды, a sign of a pyramid, финансовая
+пирамида, financial pyramid. If the test finds another failing term, add it to `WAITING` only if the glossary has no
+entry for it. A term in `WAITING` that now passes is fine (other tasks add entries). Do not touch `goals.gd` or any
+existing test.
+
+### AUTO-20261215-11 — Glossary: the Amber Cliff and crypto goals' words get entries — compound interest, exchange rate, round-the-clock market
+- status: todo
+- size: S
+- paths: `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryHasIslandGoalTermsTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryHasIslandGoalTermsTest' --tests 'app.GlossaryHasToolTermsTest' --tests 'app.AssistantGlossaryContractTest' --tests 'app.CatalogueTest'`
+- expect: green; the new test finds ids `compound-interest`, `exchange-rate`, `market-24-7`, each with all six strings non-blank, real ru exactly «Сложный процент», «Обменный курс», «Круглосуточный рынок», real en "Compound interest", "Exchange rate", "Round-the-clock market"
+- source: docs/backlog/proposals/2026-12-15-user.md#3
+- added: 2026-12-15
+
+Why: three island goals send the newcomer to learn a word that exists nowhere else: «В банке Янтарного Утёса спроси, как проценты растут на проценты (сложный процент).» (`GOAL_ISLE_AMBER_BANK`), «В обменном пункте Янтарного Утёса узнай цену янтаря в искрах (обменный курс).» (`GOAL_ISLE_AMBER_CHANGE`), «…узнай про торговлю без выходных (круглосуточный рынок).» (`GOAL_ISLE_CRYPTO_BOT_TRADER`). On 8091 «Что такое сложный процент?», «Что такое обменный курс?», «Что такое круглосуточный рынок?» and their en twins all answered «Этого слова я пока не знаю — вот ваши цифры». «Сложный процент» appears only inside the deposit's name («Депозит со сложным процентом») and is never defined. решено без Айки: the three lore names; options (a) names from the places the player meets — «Дерево Сада» (`docs/lore/world-bible.md:93`, «Сад Тихого Причала: дерево растёт быстрее с каждым сезоном → сложный процент»), «Курс менял» (`world-bible.md:102`, «Менялы: обмен искр на янтарь»), «Биржа, что никогда не закрывается» (the crypto goal's own words), (b) no lore names; chosen (a): each is a word the player already hears and none clashes with an existing lore name; undo by deleting the three entries.
+
+Read `docs/lore/glossary.yaml` and `backend/app/src/test/java/app/GlossaryHasToolTermsTest.java` (how a test builds the
+`Catalogue` from the yaml) first. Add three entries (after `deposit`, after `spread`, after `liquidity`):
+
+- `compound-interest`: real «Сложный процент» / "Compound interest"; lore «Дерево Сада» / "the Garden tree";
+  definition ru «Проценты начисляются и на прошлые проценты, поэтому сумма растёт всё быстрее; правило 72: 72 / ставка
+  в процентах ≈ лет до удвоения.», en "Interest is earned on past interest too, so the sum grows faster and faster;
+  rule of 72: 72 / the rate in percent ≈ years to double."
+- `exchange-rate`: real «Обменный курс» / "Exchange rate"; lore «Курс менял» / "the changers' rate"; definition ru
+  «Цена одной валюты в другой; у обменника есть курс покупки и курс продажи, и разница между ними — его спред.», en
+  "The price of one currency in another; a changer has a buy rate and a sell rate, and the gap between them is its
+  spread."
+- `market-24-7`: real «Круглосуточный рынок» / "Round-the-clock market"; lore «Биржа, что никогда не закрывается» /
+  "the Exchange That Never Closes"; definition ru «Рынок без закрытия и выходных, как у криптовалют: цена меняется и
+  ночью, и в выходные.», en "A market with no close and no days off, as with cryptocurrencies: the price moves at
+  night and at weekends too."
+
+Definitions talk to nobody in particular (no «ты», no «вы»). Do not change other entries, `strings.csv` or any existing
+test.
+
+### AUTO-20261215-12 — Pyramid island: the goal does not call the pyramid «лестница» — that word is the order book
+- status: todo
+- size: S
+- paths: `game3d/i18n/strings.csv`, `game3d/tests/unit/test_ladder_word.gd`
+- verify: `cd game3d && godot --headless --path . --import >/dev/null 2>&1; godot --headless --path . -s addons/gut/gut_cmdln.gd -gselect=test_ladder_word -gexit`
+- expect: all tests pass; the new test fails before the change: no ru text of any key in `res://i18n/strings.csv` and `res://i18n/talk.csv` contains lower-case «лестниц» (the capitalised «Лестниц…» = the order book stays allowed); ru `GOAL_ISLE_PYRAMID_STAIRS` contains «ярус» and «(финансовая пирамида)»; en contains "tiers" and "(financial pyramid)"
+- source: docs/backlog/proposals/2026-12-15-user.md#4
+- added: 2026-12-15
+
+Why: the first day teaches «Поставь первую заявку на Лестнице (стакан заявок) в зале Биржи.» (`GOAL_FIRST_ORDER`) — Лестница is the order book. Later the pyramid goal says «Только посмотри на лестницу Острова пирамиды: старым платят билетами новых (финансовая пирамида).» (`GOAL_ISLE_PYRAMID_STAIRS`, `strings.csv` line 431). As a newcomer I read «посмотри на лестницу» as «look at the order book of the pyramid island» — is the pyramid trading on the Ladder? It is the only lower-case «лестница» in the game's texts. «Ступени» is also taken (`FORM_LIMIT_LORE` «встать на ступень», `TALK_KEEPER_3` «ступеням стакана»). решено без Айки: the word; options (a) «ярусы пирамиды» — the host's own picture, «Каждый, кто поднялся, приводит двоих — и поднимается выше» (`PYR_STAIRS_1`), (b) «ступени» — clashes with the limit-order lore, (c) leave; chosen (a); undo by restoring the row. The spot id `stairs` in `island_goals.gd` stays; only words change.
+
+Change only `GOAL_ISLE_PYRAMID_STAIRS`: ru «Только посмотри на ярусы Острова пирамиды: старым платят билетами новых
+(финансовая пирамида).», en "Only look at the tiers on Pyramid Island: old ticket holders are paid with new tickets
+(financial pyramid)." Write `test_ladder_word.gd` (read the csv with `FileAccess` like
+`game3d/tests/unit/test_lessons_glossary.gd` reads its file; the csv columns are `keys,ru,en`). Do not touch
+`island_goals.gd`, the talks or any existing test.
+
+### AUTO-20261215-13 — Olva's consensus talk says what «выручка» is, and the glossary has it
+- status: todo
+- size: S
+- paths: `game3d/i18n/talk.csv`, `game3d/i18n/strings.csv`, `docs/lore/glossary.yaml`, `backend/app/src/test/java/app/GlossaryHasRevenueTest.java`
+- verify: `./gradlew :backend:app:test --tests 'app.GlossaryHasRevenueTest' --tests 'app.GlossaryHasToolTermsTest' --tests 'app.CatalogueTest' && make check-game3d-data`
+- expect: green; the new test finds id `revenue` with all six strings non-blank, real ru «Выручка», en "Revenue"; ru `TALK_OLVA_CONSENSUS_2` and `OLVA_CONSENSUS` contain «до расходов», en contain "before costs"; both still contain `{eps}` / `{revenue}` (talk) and two `%s` in the same order (strings); `make check-game3d-data` passes
+- source: docs/backlog/proposals/2026-12-15-user.md#5
+- added: 2026-12-15
+
+Why: Olva says «Прибыль на акцию (EPS) {eps}, выручка {revenue}.» (`talk.csv`, `TALK_OLVA_CONSENSUS_2`) and the harbour line says «Консенсус по Кузне: EPS %s, выручка %s.» (`strings.csv`, `OLVA_CONSENSUS`). EPS is explained, «выручка» is not, and the glossary has no entry (grep «выручк» in `glossary.yaml` → nothing). As a newcomer I do not know that выручка (all the money from sales) and прибыль (what is left after costs) are different numbers, so «выручка 48 000» next to «прибыль на акцию 1,25» looks like a contradiction. «Что такое выручка?» on 8091 → «Этого слова я пока не знаю». решено без Айки: the lore name; options (a) «Выручка мастерской» / "the workshop's takings" — Forge is a workshop in the lore, (b) none; chosen (a); undo by deleting the entry and restoring the two rows.
+
+Read `game3d/scripts/harbour.gd` near line 873 (how both rows are filled) and `docs/lore/glossary.yaml`. Change:
+- `TALK_OLVA_CONSENSUS_2` ru «Прибыль на акцию (EPS) {eps}. Выручка — все продажи, до расходов, — {revenue}.», en
+  "Earnings per share (EPS) {eps}. Revenue — all sales, before costs — {revenue}."
+- `OLVA_CONSENSUS`: after «выручка %s» add « (все продажи, до расходов)», en after "revenue %s" add " (all sales,
+  before costs)"; keep the rest of the row word for word.
+- glossary, after `eps`: `id: revenue`, real «Выручка» / "Revenue", lore «Выручка мастерской» / "the workshop's
+  takings", definition ru «Все деньги компании от продаж за период, до вычета расходов; прибыль — то, что остаётся
+  после них.», en "All the money a company takes from sales in a period, before costs; profit is what is left after
+  them."
+New test `GlossaryHasRevenueTest` modelled on `GlossaryHasToolTermsTest`. Do not change `harbour.gd`, the comic
+layout or any existing test; if `make check-game3d-data` complains about line length, shorten the ru/en words, not
+the meaning.
+
+### AUTO-20261216-1 — Commit the Godot .uid files that make test generates for six game3d unit tests
+- status: todo
+- size: S
+- paths: `game3d/tests/unit/test_captain_glossary_edges.gd.uid`, `game3d/tests/unit/test_first_week.gd.uid`, `game3d/tests/unit/test_goal_line.gd.uid`, `game3d/tests/unit/test_lesson_goals.gd.uid`, `game3d/tests/unit/test_monkey_mind_edges.gd.uid`, `game3d/tests/unit/test_report_season_edges.gd.uid`
+- verify: `make test && git status --short game3d`
+- expect: `git status --short game3d` prints nothing after a full `make test`
+- source: docs/backlog/tech-debt/2026-12-15-LE-135-1.md#1
+- added: 2026-12-16
+
+Why: `game3d/tests/unit/` — six test scripts have no committed `.uid` file, so every `make test` leaves them untracked in a fresh clone, and executor runs cannot commit them because they fall outside their task paths; found by LE-135, executor, 2026-12-15
+
+Run `make test` in a fresh clone, then commit the `.gd.uid` files Godot created next to these test scripts (the content Godot generated, unchanged).
+
+### AUTO-20261216-2 — Move the mobile asset-scale table from src/statement.ts to src/assets.ts
+- status: todo
+- size: S
+- paths: `clients/mobile/src/assets.ts`, `clients/mobile/src/statement.ts`, `clients/mobile/src/app/home.tsx`, `clients/mobile/src/app/statement.tsx`, `clients/mobile/src/components/GenUi.tsx`, `clients/mobile/test/assets.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; `grep -rn "SPARK: 2, SILK: 0" clients/mobile/src` finds only `src/assets.ts`
+- source: docs/backlog/tech-debt/2026-12-15-LE-250-1.md#1
+- added: 2026-12-16
+
+Why: `clients/mobile/src/statement.ts:9` — the per-asset minor-unit scale is a property of the asset, not of the statement, yet `home.tsx` and `GenUi.tsx` import it from the statement helpers; found by LE-250, executor, 2026-12-15
+
+Create `src/assets.ts` with `ASSET_SCALE` and `assetScale(asset)` (unknown asset → 0), and point `home.tsx`,
+`statement.tsx` and `GenUi.tsx` at it. `src/statement.ts` must stay free of runtime imports (`node --test` loads it
+directly), so either keep `scaleOf` out of it or check that a `.ts`-extension import works under both `node --test`
+and `tsc --noEmit` before relying on one. Keep `test/statement.test.mjs` passing (it asserts `scaleOf`): if
+`scaleOf` leaves `statement.ts`, leave a thin re-export or add the new test first and say so in the PR.
+
+### AUTO-20261216-3 — Mobile plan screen: one place for the "held" filter
+- status: todo
+- size: S
+- paths: `clients/mobile/src/planView.ts`, `clients/mobile/src/app/plan.tsx`, `clients/mobile/test/plan-view.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the holding filter is defined once
+- source: issue#574#1
+- added: 2026-12-16
+
+Why: `clients/mobile/src/app/plan.tsx:34` and `clients/mobile/src/planView.ts:24` — the "non-SPARK balance with available + reserved > 0" filter is written twice; plan.tsx uses it to choose which books to query (`priced`), planView re-filters to value them. If one copy changes, the queried instruments and the valued holdings diverge silently; found by LE-256, reviewer, 2026-12-16
+
+Export a `heldBalances(balances)` helper from `src/planView.ts` (still free of runtime imports), use it in `portfolioValues` and in `plan.tsx` for `held`, and add a test for it.
+
+### AUTO-20261216-4 — Mobile: one place for the ru/en decimal separator
+- status: todo
+- size: S
+- paths: `clients/mobile/src/components/PositionSize.tsx`, `clients/mobile/src/components/OrderBook.tsx`, `clients/mobile/src/app/deposits.tsx`, `clients/mobile/src/app/fx.tsx`, `clients/mobile/src/components/format.ts`
+- verify: `cd clients/mobile && npm ci && npm test && npx tsc --noEmit && ! grep -rn "startsWith('ru') ? ',' : '.'" src --include=*.tsx`
+- expect: green; the grep finds nothing in the screens; every number shows the same as before
+- source: issue#578#1
+- added: 2026-12-16
+
+Why: `clients/mobile/src/components/PositionSize.tsx:26`, `OrderBook.tsx:25`, `app/deposits.tsx:30`, `app/fx.tsx:35` each have their own copy of `i18n.language.startsWith('ru') ? ',' : '.'`, and `components/format.ts:10` (`useFmt().dec`) has it too. That is five copies of one locale rule, and one can change without the others (e.g. if a new language is added), so screens would show different separators. Found by LE-259, reviewer, 2026-12-16
+
+Put the locale → decimal separator rule in one pure function (in a module with no runtime imports, e.g. `src/finance.ts` or a new one) with a node test (ru, ru-RU, en, kk, ""). `useFmt` and the four screens should call it, or use `useFmt().dec`. Do not change styles or what any screen shows.
+
+### AUTO-20261216-5 — Web: the live socket survives React StrictMode's second effect run
+- status: todo
+- size: S
+- paths: `clients/web/src/App.tsx`, `clients/web/src/api/socketEffect.ts`, `clients/web/src/api/socketEffect.test.ts`, `DECISIONS.md`
+- verify: `cd clients/web && npm ci && npx vitest run src/api/socketEffect.test.ts && npm test`
+- expect: green. The new test runs the effect the way StrictMode does in dev (setup → cleanup → setup, same token) with a fake socket factory, and the socket the app holds at the end is open (not closed). A token change closes the old socket and holds a new one. `null` token holds `null`. `grep -n "useMemo(() => (token ? new MarketSocket" clients/web/src/App.tsx` prints nothing.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#1
+- added: 2026-12-16
+- priority: bug
+
+Why: `clients/web/src/App.tsx:25-26` creates the socket in `useMemo` and closes it in an effect cleanup. `clients/web/src/main.tsx:11` wraps the app in `<StrictMode>`. In dev, React 19 runs every effect as setup → cleanup → setup and keeps the memoised value. So the cleanup calls `socket.close()` (`clients/web/src/api/socket.ts:36-38` sets `closed = true`), the second setup creates nothing, and the dev web client (which the e2e test also runs, `clients/web/playwright.config.ts:24`) is left holding a closed socket. Live trades and book pushes then stop and only react-query polling is left. The production build has no double run, so the bug shows only in dev and in e2e.
+
+Read `App.tsx`, `api/socket.ts` and `main.tsx` first.
+
+1. New `src/api/socketEffect.ts`. It imports `MarketSocket` with `import type` only, because `socket.ts` reads config at import. Export
+   `socketEffect(token: string | null, make: (token: string) => { close(): void }, hold: (s: … | null) => void): () => void`.
+   With a token it calls `make(token)`, then `hold(s)`, and returns a cleanup that calls `s.close()` and `hold(null)`. With
+   `null` it calls `hold(null)` and returns a no-op.
+2. In `App.tsx`, replace the `useMemo` plus the cleanup effect with `const [socket, setSocket] = useState<MarketSocket | null>(null)`
+   and `useEffect(() => socketEffect(token, (t) => new MarketSocket(t), setSocket), [token])`. Change nothing else. `useMarket(socket, …)`
+   already accepts `null`.
+3. New test as in `expect`, with a fake socket that records `close()`. Do not touch `socket.ts`: LE-276 owns it.
+4. `DECISIONS.md` bullet: «решено без Айки: the web socket is created in an effect, not in `useMemo`, so StrictMode's
+   second run gets a fresh one. Undo: restore the two lines in `App.tsx` and delete `socketEffect.ts`.»
+
+### AUTO-20261216-6 — Mobile MarketSocket: a reconnect that is pending when close() runs never opens a socket
+- status: todo
+- size: S
+- paths: `clients/mobile/src/api/socket.ts`, `clients/mobile/src/api/reconnect.ts`, `clients/mobile/test/reconnect.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/reconnect.test.mjs && npm test && grep -n "reconnect.stop" src/api/socket.ts`
+- expect: green. The new test, with fake timers passed in, shows that `schedule` then `stop` never runs the callback, that `stop` then `schedule` schedules nothing, that two `schedule` calls leave one pending timer, and that the callback runs once after the delay. The grep prints the line in `close()`.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#2
+- added: 2026-12-16
+- priority: bug
+- depends: LE-262
+
+Why: `clients/mobile/src/api/socket.ts:51` (`ws.onclose`) calls `setTimeout(() => this.open(), 1000)` and keeps no handle. Say the connection drops and `close()` (`:36`) runs within that second. That happens on logout or a token change: `src/app/_layout.tsx:15-16` closes the old socket when the token changes. The timer still fires, and `open()` does not check `closed`. It then creates a WebSocket nobody closes, under the old token, and re-subscribes every channel. Open issue #585 describes this. The intake turned it down only for its format: no paragraph after the fields (`intake-log.md`, 2026-12-16).
+
+Do this after LE-262 merges. LE-262 rewrites `socket.ts` (channel bookkeeping moves to `src/api/channels.ts`), so read the merged file first.
+
+1. New `src/api/reconnect.ts` with no runtime imports and only erasable TS, because `node --test` loads it directly. So no
+   constructor parameter properties and no enums: assign fields in the constructor body. Export
+   `class Reconnect { constructor(timers: { set(fn: () => void, ms: number): unknown; clear(id: unknown): void }, delayMs = 1000) }`
+   with `schedule(fn)` (no-op after `stop`; replaces a pending timer), `stop()` (clears the pending timer, and every later
+   `schedule` is a no-op) and `pending(): boolean`.
+2. In `socket.ts`, add the field `private reconnect = new Reconnect({ set: (f, ms) => setTimeout(f, ms), clear: (id) => clearTimeout(id as ReturnType<typeof setTimeout>) })`.
+   `onclose` calls `this.reconnect.schedule(() => this.open())`. `close()` calls `this.reconnect.stop()` before
+   `this.ws?.close()`. `open()` returns at once when `this.closed`.
+3. The new test only. Do not change `channels.test.mjs` or any other existing test.
+
+### AUTO-20261216-7 — Web MarketSocket: a reconnect that is pending when close() runs never opens a socket
+- status: todo
+- size: S
+- paths: `clients/web/src/api/socket.ts`, `clients/web/src/api/socketClose.test.ts`
+- verify: `cd clients/web && npm ci && npx vitest run src/api/socketClose.test.ts && npm test`
+- expect: green. Write the new test first; it fails before the fix. With a fake `WebSocket` (`vi.stubGlobal`) and `vi.useFakeTimers()`: fire `onclose` on the first socket, call `close()` 500 ms later, advance 2 s, and no second `WebSocket` was constructed. Without `close()`, exactly one second socket is constructed after 1 s.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#3
+- added: 2026-12-16
+- priority: bug
+- depends: LE-276
+
+Why: `clients/web/src/api/socket.ts:51` has the same `setTimeout(() => this.open(), 1000)` with no handle as the mobile socket (issue #585). `close()` (`:36-38`) only sets `closed` and closes the current socket. A timer that is already pending still calls `open()`. `App.tsx:25-26` closes the socket on every token change (logout, new login), so a drop just before logout leaves a connection open under the old token. LE-276 tests "after `close()` no reconnect" only for a socket that is open.
+
+Do this after LE-276 merges. It owns `socket.ts` and `socket.test.ts`. Copy its fake `WebSocket` into the new test file;
+do not change `socket.test.ts`. Fix: keep the timer id in a field, clear it in `close()`, and return at once from `open()`
+when `closed`. Change nothing else in the class.
+
+### AUTO-20261216-8 — Ledger differential test: receivers that were never opened, too
+- status: todo
+- size: S
+- paths: `backend/engine/src/test/java/engine/ledger/LedgerUnknownReceiverDifferentialTest.java`
+- verify: `./gradlew :backend:engine:test --tests 'engine.ledger.LedgerUnknownReceiverDifferentialTest' --tests 'engine.ledger.LedgerDifferentialTest'`
+- expect: green over 500 seeds × 500 operations. At least one settle or transfer to an unopened receiver throws in each seed; assert it with a counter, or the test is vacuous. After every operation, both ledgers have the same balances and the same `totalOf` per asset, and that total equals the sum of the accepted deposits. As a check during the work only (revert it): moving `slot(to, asset)` in `Ledger.transferAvailable` back after the debit makes the test fail and print the seed.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#4
+- added: 2026-12-16
+
+Why: AUTO-20261215-3 fixed `Ledger.settleFromReserved` and `Ledger.transferAvailable` (`backend/engine/src/main/java/engine/Ledger.java:97,112`), which used to debit the source before they found an unopened receiver. Its PR (#553) and its task text (`QUEUE.md`, AUTO-20261215-3, last line) both leave a follow-up: the random check never picks such a receiver. `LedgerDifferentialTest.java:101` draws `to` only from `opened`. So only one hand-written case guards intent 02 invariant 1 on this path (`LedgerUnknownReceiverTest`).
+
+Copy `LedgerDifferentialTest` (its `Outcome` record, the per-operation balance and total checks, and `RefLedger`) into
+the new class in the same package. The one change: in the settle/transfer branch, draw `to` from `ACCOUNTS` plus
+`"nobody"`, not from `opened`, so it is sometimes an account that was never opened. Count the operations whose `to` was not opened and
+that threw, and assert that the count is > 0 per seed. Do not change `LedgerDifferentialTest`. If the two ledgers throw different
+exception classes for an unopened receiver, that is a real difference. Then write one tech-debt note (`docs/backlog/TECH-DEBT.md`
+format) with the seed, and finish with the test `@Disabled("see tech-debt …")`.
+
+### AUTO-20261216-9 — Mobile «Мой план»: say when the targets do not add up to 100%
+- status: todo
+- size: S
+- paths: `clients/mobile/src/planView.ts`, `clients/mobile/src/app/plan.tsx`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/plan-targets-total.test.mjs`, `DECISIONS.md`
+- verify: `cd clients/mobile && npm ci && node --test test/plan-targets-total.test.mjs && npm test`
+- expect: green. `targetsTotalBps({})` is 0. `targetsTotalBps({ SPARK: 5000, SILK: 3000 })` is 8000, and so is `{ SPARK: 5000, SILK: 3000, GONE: 0 }`. `targetsOff(8000)`, `targetsOff(12000)` and `targetsOff(0)` are true; `targetsOff(10000)` is false. The new keys `plan.targetsTotal` exist in ru and en with the same `{{pct}}` placeholder; the existing i18n tests stay green.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#5
+- added: 2026-12-16
+
+Why: `drifts` (`clients/mobile/src/m4.ts:27`) counts an asset without a target as a target of 0%. The target field (`src/app/plan.tsx`, `parseTargetPercent`) accepts any 0–100 per asset, and nothing adds the targets up. So targets of 50% + 30% make the remaining 20% show as "drifted" at every check, and targets that add up to 150% can never all be met. The screen says neither (`plan.tsx:84-91`). The reminder is a teaching tool (M4, intent 02), and that silent case teaches the wrong thing.
+
+1. In `planView.ts` (keep it free of runtime imports), add `targetsTotalBps(targets: Record<string, number>): number` (the sum)
+   and `targetsOff(totalBps: number): boolean` (`totalBps !== 10_000`).
+2. In `plan.tsx`, when `hasTargets && targetsOff(total)`, show one `<Caption testID="targets-total">` under the rows with
+   `t('plan.targetsTotal', { pct: f.pct(totalBps) })`. Add no colours and no styles.
+3. Copy (drafts, marked in `DECISIONS.md`). ru: «Сумма целей — {{pct}}, а не 100%: актив без цели считается целью 0%.»
+   en: «Your targets add up to {{pct}}, not 100%: an asset without a target counts as 0%.» It describes, never advises.
+4. `DECISIONS.md` bullet: «решено без Айки: the plan screen says when the targets do not add up to 100%. Options: (a) a
+   caption, (b) refuse to save, (c) normalise the targets. Chosen (a): it changes no stored data and is one line to remove.
+   Undo: delete the caption and the two keys.»
+
+### AUTO-20261216-10 — Mobile: one `Lang` type
+- status: todo
+- size: S
+- paths: `clients/mobile/src/store/transitions.ts`, `clients/mobile/test/one-lang-type.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/one-lang-type.test.mjs && npm test`
+- expect: green. The new test reads every `.ts`/`.tsx` file under `src/` and finds exactly one `type Lang =` declaration (in `src/i18n/pick.ts`). On failure it prints each file that declares one.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#6
+- added: 2026-12-16
+
+Why: LE-260 and LE-261 merged on the same day, and each declares `export type Lang = 'ru' | 'en'`: `clients/mobile/src/store/transitions.ts:9` and `clients/mobile/src/i18n/pick.ts:4`. The store (`src/store/session.ts:4`) saves one and `i18n.ts` reads the other. A third language added to one of them would type-check on one side and break the other at runtime, with stored values that `effectiveLang` does not know.
+
+In `transitions.ts`, replace the declaration with `export type { Lang } from '../i18n/pick';`. It is a type-only re-export, so
+it is erased and `node --test` still loads the file. `session.ts` keeps importing `Lang` from `./transitions`. Add the new test.
+Change no other file.

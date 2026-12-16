@@ -358,3 +358,35 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261214-9 ← docs/backlog/proposals/2026-12-14-user.md#4 «Mobile «Разбор сессии»: the empty screen says how it fills up, and where the trade journal is»
 - accepted: AUTO-20261214-10 ← docs/backlog/proposals/2026-12-14-user.md#5 «Game: Mara's plan goals say «запиши в план», so they are not mistaken for setting the Anchor in the hall»
 - accepted: AUTO-20261214-11 ← docs/backlog/tech-debt/2026-12-14-LE-110-1.md#1 «Commit the Godot .uid files that make test generates»
+- not taken (not a small checkable task): issue#527#1 «Fund fee: NAV × TER × days wraps silently for a large fund or a long gap»: description empty or longer than ~1500 tokens
+
+## 2026-12-15
+- accepted: AUTO-20261215-1 ← issue#531#1 «Show a squeezed short's AMBER bad debt in the position view»
+- accepted: AUTO-20261215-2 ← docs/backlog/tech-debt/2026-12-14-LE-120-1.md#1 «Give a short's leftover cash to the bank when the stop-out leaves AMBER bad debt»
+- not taken (not a small checkable task): issue#551#1 «ChargeFundFee journals a fee with a null fund or a negative NAV/basket value»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261215-3 ← docs/backlog/tech-debt/2026-12-15-LE-129-1.md#1 «Check the receiving account before a ledger transfer or settle moves money»
+- accepted: AUTO-20261215-4 ← issue#552#1 «Pin the drain order: prices FIFO, conditionals before positions on the same tick»
+- accepted: AUTO-20261215-5 ← docs/backlog/proposals/2026-12-15-analyst.md#1 «Fund fee: a large fund or a long gap gets the exact fee, never a wrapped one»
+- accepted: AUTO-20261215-6 ← docs/backlog/proposals/2026-12-15-analyst.md#2 «Engine: a fund fee with no fund, or with a negative NAV or basket value, is refused»
+- accepted: AUTO-20261215-7 ← docs/backlog/proposals/2026-12-15-analyst.md#3 «Engine: the fingerprint also covers idempotency keys and account names»
+- accepted: AUTO-20261215-8 ← docs/backlog/proposals/2026-12-15-analyst.md#4 «Engine: a query never changes what a later query returns»
+- accepted: AUTO-20261215-9 ← docs/backlog/proposals/2026-12-15-user.md#1 «Glossary: «Комиссия сети» gets its own entry, so the miner's lesson is not answered with the exchange fee»
+- accepted: AUTO-20261215-10 ← docs/backlog/proposals/2026-12-15-user.md#2 «Goals name the glossary's own term in brackets, and a test keeps them so»
+- accepted: AUTO-20261215-11 ← docs/backlog/proposals/2026-12-15-user.md#3 «Glossary: the Amber Cliff and crypto goals' words get entries — compound interest, exchange rate, round-the-clock market»
+- accepted: AUTO-20261215-12 ← docs/backlog/proposals/2026-12-15-user.md#4 «Pyramid island: the goal does not call the pyramid «лестница» — that word is the order book»
+- accepted: AUTO-20261215-13 ← docs/backlog/proposals/2026-12-15-user.md#5 «Olva's consensus talk says what «выручка» is, and the glossary has it»
+
+## 2026-12-16
+- accepted: AUTO-20261216-1 ← docs/backlog/tech-debt/2026-12-15-LE-135-1.md#1 «Commit the Godot .uid files that make test generates for six game3d unit tests»
+- accepted: AUTO-20261216-2 ← docs/backlog/tech-debt/2026-12-15-LE-250-1.md#1 «Move the mobile asset-scale table from src/statement.ts to src/assets.ts»
+- accepted: AUTO-20261216-3 ← issue#574#1 «Mobile plan screen: one place for the "held" filter»
+- not taken (not a small checkable task): issue#575#1 «Mobile: one rule for the P&L tone at zero»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261216-4 ← issue#578#1 «Mobile: one place for the ru/en decimal separator»
+- not taken (not a small checkable task): issue#583#1 «Make cloud runs start from origin/main even when the clone's local main is stale»: path scripts/cloud/setup-env.sh is protected, visual, or build/test/contract configuration; path docs/backlog/prompts/*.md is protected, visual, or build/test/contract configuration
+- not taken (not a small checkable task): issue#585#1 «Mobile MarketSocket: reconnect timer survives close()»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261216-5 ← docs/backlog/proposals/2026-12-16-analyst.md#1 «Web: the live socket survives React StrictMode's second effect run»
+- accepted: AUTO-20261216-6 ← docs/backlog/proposals/2026-12-16-analyst.md#2 «Mobile MarketSocket: a reconnect that is pending when close() runs never opens a socket»
+- accepted: AUTO-20261216-7 ← docs/backlog/proposals/2026-12-16-analyst.md#3 «Web MarketSocket: a reconnect that is pending when close() runs never opens a socket»
+- accepted: AUTO-20261216-8 ← docs/backlog/proposals/2026-12-16-analyst.md#4 «Ledger differential test: receivers that were never opened, too»
+- accepted: AUTO-20261216-9 ← docs/backlog/proposals/2026-12-16-analyst.md#5 «Mobile «Мой план»: say when the targets do not add up to 100%»
+- accepted: AUTO-20261216-10 ← docs/backlog/proposals/2026-12-16-analyst.md#6 «Mobile: one `Lang` type»
