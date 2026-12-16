@@ -390,3 +390,9 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261216-8 ← docs/backlog/proposals/2026-12-16-analyst.md#4 «Ledger differential test: receivers that were never opened, too»
 - accepted: AUTO-20261216-9 ← docs/backlog/proposals/2026-12-16-analyst.md#5 «Mobile «Мой план»: say when the targets do not add up to 100%»
 - accepted: AUTO-20261216-10 ← docs/backlog/proposals/2026-12-16-analyst.md#6 «Mobile: one `Lang` type»
+- accepted: AUTO-20261216-11 ← docs/backlog/proposals/2026-12-16-user.md#1 «Game: one pure function gives the "What next?" line for any island, ready for the HUD»
+- accepted: AUTO-20261216-12 ← docs/backlog/proposals/2026-12-16-user.md#2 «Game: «Плыви домой» says what waits at home, not «провизия, план, первая заявка или разбор дня»»
+- accepted: AUTO-20261216-13 ← docs/backlog/proposals/2026-12-16-user.md#3 «Web order form: an old refusal disappears as soon as I change the order»
+- accepted: AUTO-20261216-14 ← docs/backlog/proposals/2026-12-16-user.md#4 «Web order book: the two halves say who is selling and who is buying»
+- accepted: AUTO-20261216-15 ← docs/backlog/proposals/2026-12-16-user.md#5 «Web trades tape: ▲ and ▼ are explained once, under the title»
+- accepted: AUTO-20261216-16 ← docs/backlog/proposals/2026-12-16-user.md#6 «Web session review: the summary says what «результат» counts and uses «средний R», like the mobile app»
