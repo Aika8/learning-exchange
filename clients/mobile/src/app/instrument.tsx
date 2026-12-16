@@ -14,6 +14,7 @@ import { StopTicket } from '../components/StopTicket';
 import { OrderBook } from '../components/OrderBook';
 import { OrderTicket } from '../components/OrderTicket';
 import { TabBar } from '../components/TabBar';
+import { detailLink, ordersOf, sideMark, tapeSlice, tradingDisabled } from '../instrument';
 
 /** Design S03 (instrument): instrument switch, last price, order book with spread, stops and take-profits, position-size helper, trades tape, Buy/Sell opening the ticket (S04). */
 export default function InstrumentScreen() {
@@ -26,7 +27,7 @@ export default function InstrumentScreen() {
   const live = all.find((i) => i.id === instrumentId);
   const displayName = useDisplayName();
   const { book, trades } = useLiveMarket(instrumentId);
-  const orders = (useOpenOrders().data ?? []).filter((o) => o.instrument === instrumentId);
+  const orders = ordersOf(useOpenOrders().data, instrumentId);
   const spark = useMe().data?.balances.find((b) => b.asset === 'SPARK');
   const [ticket, setTicket] = useState<'BUY' | 'SELL' | null>(null);
   const [plannedRisk, setPlannedRisk] = useState<number | null>(null);
@@ -42,6 +43,7 @@ export default function InstrumentScreen() {
   });
   if (!instrument) return <Screen footer={<TabBar />}>{null}</Screen>;
   const fmt = (p: number) => formatMinor(p, instrument.priceScale, i18n.language);
+  const link = detailLink(instrument.kind);
   const time = new Intl.DateTimeFormat(i18n.language, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
   return (
@@ -49,8 +51,8 @@ export default function InstrumentScreen() {
       footer={
         <>
           <View style={{ flexDirection: 'row', gap: 8, padding: 12, backgroundColor: c.bg }}>
-            <Button testID="buy" title={t('instrument.buy')} color={c.bid} disabled={live?.tradingOpen === false} onPress={() => setTicket('BUY')} />
-            <Button testID="sell" title={t('instrument.sell')} color={c.ask} disabled={live?.tradingOpen === false} onPress={() => setTicket('SELL')} />
+            <Button testID="buy" title={t('instrument.buy')} color={c.bid} disabled={tradingDisabled(live)} onPress={() => setTicket('BUY')} />
+            <Button testID="sell" title={t('instrument.sell')} color={c.ask} disabled={tradingDisabled(live)} onPress={() => setTicket('SELL')} />
           </View>
           <TabBar />
         </>
@@ -77,19 +79,9 @@ export default function InstrumentScreen() {
           <Caption>{t('instrument.haltedHint')}</Caption>
         </Card>
       )}
-      {instrument.kind === 'STOCK' && (
-        <Pressable testID="open-company" onPress={() => router.push({ pathname: '/company', params: { id: instrumentId } })} hitSlop={8}>
-          <Text style={{ color: c.primary, fontWeight: '600' }}>{t('instrument.companyCard')} ›</Text>
-        </Pressable>
-      )}
-      {instrument.kind === 'FUND' && (
-        <Pressable testID="open-fund" onPress={() => router.push({ pathname: '/funds', params: { id: instrumentId } })} hitSlop={8}>
-          <Text style={{ color: c.primary, fontWeight: '600' }}>{t('instrument.fundCard')} ›</Text>
-        </Pressable>
-      )}
-      {instrument.kind === 'BOND' && (
-        <Pressable testID="open-bond" onPress={() => router.push({ pathname: '/bonds', params: { id: instrumentId } })} hitSlop={8}>
-          <Text style={{ color: c.primary, fontWeight: '600' }}>{t('instrument.bondCard')} ›</Text>
+      {link && (
+        <Pressable testID={link.testID} onPress={() => router.push({ pathname: link.pathname, params: { id: instrumentId } })} hitSlop={8}>
+          <Text style={{ color: c.primary, fontWeight: '600' }}>{t(link.labelKey)} ›</Text>
         </Pressable>
       )}
       <Text testID="last-price" style={{ fontSize: typo.display.size, lineHeight: typo.display.lineHeight, fontWeight: '700', color: c.textPrimary, fontVariant: ['tabular-nums'] }}>
@@ -102,8 +94,8 @@ export default function InstrumentScreen() {
         {orders.length === 0 && <Caption>{t('instrument.noOrders')}</Caption>}
         {orders.map((o) => (
           <View key={o.orderId} testID={`my-order-${o.orderId}`} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Body color={o.side === 'BUY' ? c.bid : c.ask} num>
-              {o.side === 'BUY' ? '▲' : '▼'} {o.remainingQty} × {fmt(o.price)}
+            <Body color={c[sideMark(o.side).tone]} num>
+              {sideMark(o.side).arrow} {o.remainingQty} × {fmt(o.price)}
             </Body>
             <Caption>{t(`status.${o.status}`)}</Caption>
             <Pressable testID={`cancel-${o.orderId}`} onPress={() => cancel.mutate(o.orderId)} hitSlop={8}>
@@ -123,7 +115,7 @@ export default function InstrumentScreen() {
       <Title>{t('instrument.tape')}</Title>
       <Card style={{ gap: 4 }}>
         {trades.length === 0 && <Caption>{t('instrument.noTrades')}</Caption>}
-        {trades.slice(0, 8).map((tr) => (
+        {tapeSlice(trades).map((tr) => (
           <View key={tr.tradeId} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Caption>{time.format(tr.ts)}</Caption>
             <Body num color={tr.aggressorSide === 'BUY' ? c.bid : c.ask}>

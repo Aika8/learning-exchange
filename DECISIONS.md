@@ -641,6 +641,15 @@ Build and CI
 
 ## Backlog run (December 2026)
 
+- LE-250 (mobile home, asset scale): the task said the scale table `{ SPARK: 2, SILK: 0, AMBER: 0 }` was copied in
+  `src/app/statement.tsx`; it is not — it already lives once in `src/statement.ts` (`SCALE` +
+  `scaleOf`, unknown asset → 0), already used by the statement screen and `GenUi`. That file is outside the task's
+  paths, and adding `src/assets.ts` with a second copy would make two places for one rule. So `home.tsx` drops its
+  own copy and imports `scaleOf` from `../statement`; `src/assets.ts` is not created and the table stays only in
+  `src/statement.ts`. Moving it to `src/assets.ts` is filed as tech debt (2026-12-15-LE-250-1). Решено без Айки —
+  отменяется так: create `src/assets.ts` with `ASSET_SCALE`/`assetScale`, re-point `home.tsx`, `statement.ts` and
+  `GenUi.tsx` at it.
+
 - LE-001: what "arrival index" of a live order means in `engine.model.Runner` — chosen: the 0-based index of the
   action that submitted it (unique, increases with time, so it orders orders the way time priority does). Not taken:
   a separate counter over submits only (same order, one more number to explain) or the book id (ids also go to market
@@ -1499,6 +1508,12 @@ Build and CI
   `floor(balance × rate / D)` whenever that product fitted, so every journal replays the same; only a sum that no
   longer fits (`Math.addExact`) skips the deposit (no event, `lastAccrualTs` kept). Отменяется так: restore the
   `multiplyExact` line and remove the catch.
+- LE-251 (mobile instrument screen): `detailLink(kind)` in `clients/mobile/src/instrument.ts` returns the i18n key of
+  the link text (`labelKey`) next to the task's `pathname` and `testID`, so the screen renders one `Pressable` instead
+  of three per-kind copies and keeps no kind→label lookup of its own. The kind list in the test is read from the
+  `Instrument.kind` union in `src/api/schema.d.ts` (there is no named `InstrumentKind`), so a new kind fails the test
+  until it is mapped. Решено без Айки — отменяется так: drop `labelKey` and pick the label in the screen by
+  `link.testID`.
 - AUTO-20261215-5: решено без Айки — what fee does a fund pay when NAV × TER × days does not fit a long? Options:
   (a) compute it exactly (`BigInteger`, `Funds.feeFor`), capped by the custody's cash as before; (b) skip the charge;
   (c) cap the days. Chosen (a): the same number wherever the old formula worked (so every journal replays the same),
@@ -1507,6 +1522,15 @@ Build and CI
   The task's random check (nav up to 10^12, ter up to 500, days up to 36 500) reaches products above `Long.MAX_VALUE`
   where the old formula itself wraps; `FundFeeMathTest` compares only the triples whose product fits (the
   "wherever that fitted" of the task) and asserts that more than 900 of the 1 000 are compared.
+- LE-253 (mobile stop ticket body): решено без Айки: the task names `conditionalBody(kind, side, texts, scales)`,
+  but the body also needs the instrument id and a parser, and new mobile modules have no runtime imports. Chosen:
+  `conditionalBody(kind, side, texts, scales, instrument, parse)` — the component passes `instrument.id` and
+  `parseToMinor` from `src/money.ts`, the test passes the same `parseToMinor`; parsing stays in one place. The test
+  loads the web `fieldsFor` by `await import(new URL('../../web/src/m2a.ts', import.meta.url).href)`, not a static
+  import: a static one makes the mobile `tsc --noEmit` follow `m2a.ts` into the web client, whose `openapi-fetch` and
+  Vite types are not installed in mobile. Отменяется так: give `src/stopTicket.ts` its own parser or a static import,
+  and turn the test's dynamic import back into `import { fieldsFor } from '../../web/src/m2a.ts'` (with web types
+  excluded from the mobile tsconfig).
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 

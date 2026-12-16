@@ -6,13 +6,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, call, type Instrument, type Schemas } from '../api/client';
 import { refetchAccount } from '../hooks';
 import { parseToMinor } from '../money';
+import { conditionalBody, kindFor, type Mode, type Side, type SlKind } from '../stopTicket';
 import { radius, scrim, useColors } from '../theme/theme';
 import { Button, Caption, Segmented, Title } from './ui';
 import { Field } from './Field';
-
-type Kind = Schemas['ConditionalKind'];
-type Mode = 'SL' | 'TP' | 'TPSL';
-type Side = 'BUY' | 'SELL';
 
 /** Ticket for conditional orders: stop-loss (stop-limit / stop-market), trailing take-profit, TP+SL (OCO). */
 export function StopTicket({ instrument, initial, onClose }: { instrument: Instrument; initial?: { qty?: string; trigger?: string; side?: Side }; onClose: () => void }) {
@@ -20,7 +17,7 @@ export function StopTicket({ instrument, initial, onClose }: { instrument: Instr
   const { t } = useTranslation();
   const qc = useQueryClient();
   const [mode, setMode] = useState<Mode>('SL');
-  const [slKind, setSlKind] = useState<'STOP_LIMIT' | 'STOP_MARKET'>('STOP_MARKET');
+  const [slKind, setSlKind] = useState<SlKind>('STOP_MARKET');
   const [side, setSide] = useState<Side>(initial?.side ?? 'SELL');
   const [qty, setQty] = useState(initial?.qty ?? '1');
   const [trigger, setTrigger] = useState(initial?.trigger ?? '');
@@ -29,21 +26,10 @@ export function StopTicket({ instrument, initial, onClose }: { instrument: Instr
   const [offset, setOffset] = useState('');
   const [protective, setProtective] = useState('');
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
-  const ps = instrument.priceScale;
-  const price = (s: string) => parseToMinor(s, ps);
-  const kind: Kind = mode === 'SL' ? slKind : mode === 'TP' ? 'TRAILING_TP' : 'TP_SL';
+  const kind = kindFor(mode, slKind);
 
-  const body = (): Schemas['PlaceConditionalRequest'] | null => {
-    const q = parseToMinor(qty, instrument.qtyScale);
-    if (q === null) return null;
-    const base = { instrument: instrument.id, kind, side, qty: q };
-    if (kind === 'STOP_MARKET') return price(trigger) ? { ...base, triggerPrice: price(trigger)! } : null;
-    if (kind === 'STOP_LIMIT') return price(trigger) && price(limit) ? { ...base, triggerPrice: price(trigger)!, limitPrice: price(limit)! } : null;
-    const tp = { activationPrice: price(activation), offset: offset.trim() === '' ? 0 : price(offset), protectiveSpread: protective.trim() === '' ? 0 : price(protective) };
-    if (!tp.activationPrice || tp.offset === null || tp.protectiveSpread === null) return null;
-    if (kind === 'TRAILING_TP') return { ...base, activationPrice: tp.activationPrice, offset: tp.offset, protectiveSpread: tp.protectiveSpread };
-    return price(trigger) ? { ...base, triggerPrice: price(trigger)!, limitPrice: limit.trim() === '' ? 0 : (price(limit) ?? 0), activationPrice: tp.activationPrice, offset: tp.offset, protectiveSpread: tp.protectiveSpread } : null;
-  };
+  const body = () =>
+    conditionalBody(kind, side, { qty, trigger, limit, activation, offset, protective }, { priceScale: instrument.priceScale, qtyScale: instrument.qtyScale }, instrument.id, parseToMinor);
 
   const place = useMutation({
     mutationFn: (b: Schemas['PlaceConditionalRequest']) => call(api.POST('/conditional-orders', { params: { header: { 'Idempotency-Key': newIdempotencyKey() } }, body: b })),
