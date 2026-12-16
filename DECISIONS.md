@@ -641,6 +641,15 @@ Build and CI
 
 ## Backlog run (December 2026)
 
+- LE-250 (mobile home, asset scale): the task said the scale table `{ SPARK: 2, SILK: 0, AMBER: 0 }` was copied in
+  `src/app/statement.tsx`; it is not — it already lives once in `src/statement.ts` (`SCALE` +
+  `scaleOf`, unknown asset → 0), already used by the statement screen and `GenUi`. That file is outside the task's
+  paths, and adding `src/assets.ts` with a second copy would make two places for one rule. So `home.tsx` drops its
+  own copy and imports `scaleOf` from `../statement`; `src/assets.ts` is not created and the table stays only in
+  `src/statement.ts`. Moving it to `src/assets.ts` is filed as tech debt (2026-12-15-LE-250-1). Решено без Айки —
+  отменяется так: create `src/assets.ts` with `ASSET_SCALE`/`assetScale`, re-point `home.tsx`, `statement.ts` and
+  `GenUi.tsx` at it.
+
 - LE-001: what "arrival index" of a live order means in `engine.model.Runner` — chosen: the 0-based index of the
   action that submitted it (unique, increases with time, so it orders orders the way time priority does). Not taken:
   a separate counter over submits only (same order, one more number to explain) or the book id (ids also go to market
