@@ -10008,3 +10008,16 @@ Read `game3d/scripts/harbour.gd` near line 873 (how both rows are filled) and `d
 New test `GlossaryHasRevenueTest` modelled on `GlossaryHasToolTermsTest`. Do not change `harbour.gd`, the comic
 layout or any existing test; if `make check-game3d-data` complains about line length, shorten the ru/en words, not
 the meaning.
+
+### AUTO-20261216-1 — Commit the Godot .uid files that make test generates for six game3d unit tests
+- status: todo
+- size: S
+- paths: `game3d/tests/unit/test_captain_glossary_edges.gd.uid`, `game3d/tests/unit/test_first_week.gd.uid`, `game3d/tests/unit/test_goal_line.gd.uid`, `game3d/tests/unit/test_lesson_goals.gd.uid`, `game3d/tests/unit/test_monkey_mind_edges.gd.uid`, `game3d/tests/unit/test_report_season_edges.gd.uid`
+- verify: `make test && git status --short game3d`
+- expect: `git status --short game3d` prints nothing after a full `make test`
+- source: docs/backlog/tech-debt/2026-12-15-LE-135-1.md#1
+- added: 2026-12-16
+
+Why: `game3d/tests/unit/` — six test scripts have no committed `.uid` file, so every `make test` leaves them untracked in a fresh clone, and executor runs cannot commit them because they fall outside their task paths; found by LE-135, executor, 2026-12-15
+
+Run `make test` in a fresh clone, then commit the `.gd.uid` files Godot created next to these test scripts (the content Godot generated, unchanged).

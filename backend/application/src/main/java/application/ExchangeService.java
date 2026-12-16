@@ -339,7 +339,7 @@ public final class ExchangeService implements TradingService, AutoCloseable {
             if (!priced) {
                 continue;
             }
-            long fee = Math.min(view.cash(), Math.multiplyExact(view.nav(), f.terBps()) * days / 10_000 / 365);
+            long fee = Math.min(view.cash(), application.economy.Funds.feeFor(view.nav(), f.terBps(), days));
             long at = st.get().lastChargeAt() + days * savingsProduct.dayMillis();
             Outcome o = execute(ex, new Command.ChargeFundFee(f.instrument(), f.custody(), f.manager(), "SPARK", fee, days,
                     view.nav(), view.basketValue()), at);
