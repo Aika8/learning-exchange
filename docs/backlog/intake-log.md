@@ -375,3 +375,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261215-11 ← docs/backlog/proposals/2026-12-15-user.md#3 «Glossary: the Amber Cliff and crypto goals' words get entries — compound interest, exchange rate, round-the-clock market»
 - accepted: AUTO-20261215-12 ← docs/backlog/proposals/2026-12-15-user.md#4 «Pyramid island: the goal does not call the pyramid «лестница» — that word is the order book»
 - accepted: AUTO-20261215-13 ← docs/backlog/proposals/2026-12-15-user.md#5 «Olva's consensus talk says what «выручка» is, and the glossary has it»
+
+## 2026-12-16
+- accepted: AUTO-20261216-1 ← docs/backlog/tech-debt/2026-12-15-LE-135-1.md#1 «Commit the Godot .uid files that make test generates for six game3d unit tests»
