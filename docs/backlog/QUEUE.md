@@ -10038,3 +10038,16 @@ Create `src/assets.ts` with `ASSET_SCALE` and `assetScale(asset)` (unknown asset
 directly), so either keep `scaleOf` out of it or check that a `.ts`-extension import works under both `node --test`
 and `tsc --noEmit` before relying on one. Keep `test/statement.test.mjs` passing (it asserts `scaleOf`): if
 `scaleOf` leaves `statement.ts`, leave a thin re-export or add the new test first and say so in the PR.
+
+### AUTO-20261216-3 — Mobile plan screen: one place for the "held" filter
+- status: todo
+- size: S
+- paths: `clients/mobile/src/planView.ts`, `clients/mobile/src/app/plan.tsx`, `clients/mobile/test/plan-view.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; the holding filter is defined once
+- source: issue#574#1
+- added: 2026-12-16
+
+Why: `clients/mobile/src/app/plan.tsx:34` and `clients/mobile/src/planView.ts:24` — the "non-SPARK balance with available + reserved > 0" filter is written twice; plan.tsx uses it to choose which books to query (`priced`), planView re-filters to value them. If one copy changes, the queried instruments and the valued holdings diverge silently; found by LE-256, reviewer, 2026-12-16
+
+Export a `heldBalances(balances)` helper from `src/planView.ts` (still free of runtime imports), use it in `portfolioValues` and in `plan.tsx` for `held`, and add a test for it.

@@ -379,3 +379,5 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 ## 2026-12-16
 - accepted: AUTO-20261216-1 ← docs/backlog/tech-debt/2026-12-15-LE-135-1.md#1 «Commit the Godot .uid files that make test generates for six game3d unit tests»
 - accepted: AUTO-20261216-2 ← docs/backlog/tech-debt/2026-12-15-LE-250-1.md#1 «Move the mobile asset-scale table from src/statement.ts to src/assets.ts»
+- accepted: AUTO-20261216-3 ← issue#574#1 «Mobile plan screen: one place for the "held" filter»
+- not taken (not a small checkable task): issue#575#1 «Mobile: one rule for the P&L tone at zero»: description empty or longer than ~1500 tokens
