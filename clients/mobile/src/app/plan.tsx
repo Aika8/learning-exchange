@@ -4,8 +4,9 @@ import { useQueries } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, call } from '../api/client';
 import { useCandles, useClock, useInstruments, useMe, useSavings } from '../hooks';
-import { drifts, lumpVsDca, rebalanceDue } from '../m4';
+import { HALF_YEAR_DAYS, drifts, lumpVsDca, rebalanceDue } from '../m4';
 import { parseToMinor } from '../money';
+import { nextCheckAt, parseTargetPercent, portfolioValues, shareBps } from '../planView';
 import { usePlan } from '../store/plan';
 import { useColors } from '../theme/theme';
 import { Body, Button, Caption, Card, Chips, Screen, Segmented, Title } from '../components/ui';
@@ -39,22 +40,16 @@ export default function PlanScreen() {
       staleTime: 10_000,
     })),
   });
-  const values = useMemo(() => {
-    const out: Record<string, number> = {};
-    const cash = me?.balances.find((b) => b.asset === 'SPARK');
-    if (cash) out.SPARK = cash.available + cash.reserved;
-    priced.forEach((i, n) => {
-      const last = books[n]?.data?.lastPrice;
-      const b = held.find((x) => `${x.asset}-SPARK` === i.id);
-      if (last != null && b) out[b.asset] = Math.floor(((b.available + b.reserved) * last) / 10 ** i.qtyScale);
-    });
-    return out;
-  }, [me, books.map((b) => b.data?.lastPrice).join(','), instruments.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const values = useMemo(
+    () => portfolioValues(me?.balances, priced, books.map((b) => b.data?.lastPrice)),
+    [me, books.map((b) => b.data?.lastPrice).join(','), instruments.length], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   const total = Object.values(values).reduce((s, v) => s + v, 0);
   const due = clock ? rebalanceDue(lastCheck, clock.now, dayMillis) : false;
   const drifted = drifts(values, targetsBps);
   const hasTargets = Object.keys(targetsBps).length > 0;
+  const next = nextCheckAt(lastCheck, dayMillis, HALF_YEAR_DAYS);
 
   // Lump sum vs DCA
   const [inst, setInst] = useState<(typeof DCA_INSTRUMENTS)[number]>('IDX-SPARK');
@@ -70,7 +65,7 @@ export default function PlanScreen() {
       <Caption>{t('plan.rebalanceIntro')}</Caption>
       <Card style={{ gap: 8 }}>
         {Object.entries(values).map(([asset, v]) => {
-          const actual = total > 0 ? Math.round((v * 10_000) / total) : 0;
+          const actual = shareBps(v, total);
           return (
             <View key={asset} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Body bold>{asset}</Body>
@@ -80,7 +75,7 @@ export default function PlanScreen() {
                   label={t('plan.target')}
                   testID={`target-${asset}`}
                   value={targetsBps[asset] != null ? String(targetsBps[asset] / 100) : ''}
-                  onChange={(s) => setTarget(asset, Math.max(0, Math.min(100, Math.floor(Number(s.replace(',', '.')) || 0))) * 100)}
+                  onChange={(s) => setTarget(asset, parseTargetPercent(s))}
                 />
               </View>
             </View>
@@ -93,7 +88,7 @@ export default function PlanScreen() {
           </Caption>
         )}
         {hasTargets && (!due || drifted.length === 0) && (
-          <Caption testID="rebalance-ok">{due ? t('plan.withinBand') : t('plan.notYet', { date: lastCheck != null ? f.date(lastCheck + 182 * dayMillis) : '—' })}</Caption>
+          <Caption testID="rebalance-ok">{due ? t('plan.withinBand') : t('plan.notYet', { date: next != null ? f.date(next) : '—' })}</Caption>
         )}
         <Button testID="rebalance-checked" title={t('plan.checked')} color={c.textSecondary} disabled={!clock} onPress={() => clock && markChecked(clock.now)} />
       </Card>

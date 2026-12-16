@@ -7,6 +7,7 @@ import { api, ApiError, call, type Schemas } from '../api/client';
 import { usePaperPositions, useRealWorld } from '../hooks';
 import { newIdempotencyKey } from '../m2b';
 import { parseToMinor } from '../money';
+import { chosenSymbol, currencyOf, paperOpenRequest, paperShownPrice, pnlPrefix, pnlTone, recentDecisions, scaleOf } from '../realView';
 import { radius, useColors } from '../theme/theme';
 import { Body, Button, Caption, Card, Screen, Segmented, Title } from '../components/ui';
 import { Field, Line } from '../components/Field';
@@ -27,9 +28,7 @@ export default function RealWorldScreen() {
   const [side, setSide] = useState<'BUY' | 'SELL'>('BUY');
   const [qty, setQty] = useState('1');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const sym = symbol ?? quotes[0]?.symbol ?? null;
-  const scaleOf = (s: string) => quotes.find((q) => q.symbol === s)?.scale ?? 2;
-  const curOf = (s: string) => quotes.find((q) => q.symbol === s)?.quoteCurrency ?? '';
+  const sym = chosenSymbol(symbol, quotes);
   const err = (e: unknown) => setMsg({ ok: false, text: t(`errors.${e instanceof ApiError ? e.code : 'NETWORK'}`, { defaultValue: t('errors.BAD_REQUEST') }) });
   const refresh = () => void qc.invalidateQueries({ queryKey: ['paper'] });
 
@@ -76,11 +75,7 @@ export default function RealWorldScreen() {
           </Text>
           <Caption>{t('real.source', { source: sourceLabel(t, base.source.id, base.source.name), time: f.date(base.asOf) })}</Caption>
           <Caption>{t('real.decisions')}</Caption>
-          {base.history
-            .slice()
-            .sort((a, b) => b.date - a.date)
-            .slice(0, 6)
-            .map((d) => (
+          {recentDecisions(base.history).map((d) => (
               <Line key={d.date} label={f.date(d.date)} value={f.pct(d.rateBps)} />
             ))}
           {base.upcoming.length > 0 && <Caption>{t('real.upcoming', { dates: base.upcoming.map((d) => f.date(d)).join(', ') })}</Caption>}
@@ -92,8 +87,8 @@ export default function RealWorldScreen() {
       <Card style={{ gap: 10 }}>
         {paper.length === 0 && <Caption>{t('real.noPaper')}</Caption>}
         {paper.map((p) => {
-          const sc = scaleOf(p.symbol);
-          const cur = curOf(p.symbol);
+          const sc = scaleOf(quotes, p.symbol);
+          const cur = currencyOf(quotes, p.symbol);
           return (
             <View key={p.paperId} testID={`paper-${p.paperId}`} style={{ gap: 2 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -104,8 +99,8 @@ export default function RealWorldScreen() {
                 {p.symbol} · {t(p.side === 'BUY' ? 'real.long' : 'real.short')} · {p.qty}
               </Body>
               <Line label={t('real.entry')} value={f.money(p.entryPrice, sc, cur)} />
-              <Line label={t(p.open ? 'real.current' : 'real.exit')} value={f.money(p.exitPrice ?? p.currentPrice, sc, cur)} />
-              <Line label={t('real.pnl')} value={`${p.pnl > 0 ? '+' : ''}${f.money(p.pnl, sc, cur)}`} color={p.pnl >= 0 ? c.positive : c.negative} testID={`paper-pnl-${p.paperId}`} />
+              <Line label={t(p.open ? 'real.current' : 'real.exit')} value={f.money(paperShownPrice(p), sc, cur)} />
+              <Line label={t('real.pnl')} value={`${pnlPrefix(p.pnl)}${f.money(p.pnl, sc, cur)}`} color={c[pnlTone(p.pnl)]} testID={`paper-pnl-${p.paperId}`} />
               <Caption>{t('real.quoted', { source: sourceLabel(t, p.source), time: f.when(p.quotedAt) })}</Caption>
               {p.open && (
                 <Pressable testID={`paper-close-${p.paperId}`} onPress={() => close.mutate(p.paperId)} hitSlop={8} style={{ alignSelf: 'flex-end' }}>
@@ -137,9 +132,9 @@ export default function RealWorldScreen() {
               title={t('real.openButton')}
               disabled={open.isPending}
               onPress={() => {
-                const q = parseToMinor(qty, 0);
-                if (q === null) return setMsg({ ok: false, text: t('errors.INVALID_AMOUNT') });
-                open.mutate({ symbol: sym, side, qty: q });
+                const req = paperOpenRequest(sym, side, parseToMinor(qty, 0));
+                if (req === null) return setMsg({ ok: false, text: t('errors.INVALID_AMOUNT') });
+                open.mutate(req);
               }}
             />
           </View>
