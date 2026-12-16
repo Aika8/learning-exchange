@@ -106,6 +106,7 @@
     "NOT_OPEN": "Order is no longer open",
     "ACCOUNT_EXISTS": "Account exists",
     "NETWORK": "Server unreachable",
+    "SERVER": "The server could not answer — try again",
     "LEVERAGE_NOT_ALLOWED": "Leverage is not allowed for this instrument",
     "UNKNOWN_POSITION": "Position not found",
     "UNKNOWN_DEPOSIT": "Deposit not found"

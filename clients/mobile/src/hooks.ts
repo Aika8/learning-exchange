@@ -3,6 +3,7 @@ import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-quer
 import { api, call, type BookSnapshot, type Instrument, type Trade } from './api/client';
 import type { MarketSocket } from './api/socket';
 import { INSTRUMENT } from './config';
+import { ACCOUNT_KEYS, displayName, mergeTrades, TRADES_CAP } from './market';
 
 export const SocketContext = createContext<MarketSocket | null>(null);
 
@@ -21,7 +22,7 @@ export function useMe() {
 
 /** Account nudges (ORDER, TRADE, DEPOSIT, CONDITIONAL, MARGIN, SAVINGS) all mean «refetch what the account shows». */
 export function refetchAccount(qc: QueryClient) {
-  for (const key of ['me', 'orders', 'conditional', 'savings', 'statement', 'achievements']) void qc.invalidateQueries({ queryKey: [key] });
+  for (const key of ACCOUNT_KEYS) void qc.invalidateQueries({ queryKey: [key] });
 }
 
 export function useConditionalOrders() {
@@ -58,7 +59,7 @@ export function useLiveMarket(instrumentId: string = INSTRUMENT) {
     const offs = [
       socket.subscribe(`market.${instrumentId}.book`, (d) => setBook(d as BookSnapshot)),
       socket.subscribe(`market.${instrumentId}.trades`, (d) =>
-        setTrades((prev) => [...(d as Trade[]).slice().reverse(), ...prev].slice(0, 20)),
+        setTrades((prev) => mergeTrades(prev, d as Trade[], TRADES_CAP)),
       ),
     ];
     return () => offs.forEach((off) => off());
@@ -97,10 +98,7 @@ export function useCatalogue() {
 /** Display name of an instrument in the current language, falling back to its id. */
 export function useDisplayName() {
   const list = useCatalogue().data;
-  return (id: string, lang: string) => {
-    const item = list?.find((i) => i.instrument === id);
-    return item ? (lang.startsWith('ru') ? item.real.ru : item.real.en) : id;
-  };
+  return (id: string, lang: string) => displayName(list, id, lang);
 }
 
 export function useCompanyCard(id: string) {
