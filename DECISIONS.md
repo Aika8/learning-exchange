@@ -1531,6 +1531,12 @@ Build and CI
   Vite types are not installed in mobile. Отменяется так: give `src/stopTicket.ts` its own parser or a static import,
   and turn the test's dynamic import back into `import { fieldsFor } from '../../web/src/m2a.ts'` (with web types
   excluded from the mobile tsconfig).
+- LE-263 (mobile API errors): the copy of the new `errors.SERVER` key is a draft for Aika — «Сервер не смог ответить
+  — попробуйте ещё раз» / «The server could not answer — try again». `unwrap` reads the Problem `code` loosely (any
+  non-empty string wins over the status), then a 5xx → `SERVER`, a 401 → `UNAUTHORIZED`, anything else
+  `BAD_REQUEST`; `errorKey` takes the known codes from the caller (a Set or an array) so the module stays free of the
+  i18n catalogues, and call sites are not switched to it in this task. решено без Айки — отменяется так: edit the two
+  catalogue lines, or drop the status branch in `codeOf` (`clients/mobile/src/api/result.ts`).
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
