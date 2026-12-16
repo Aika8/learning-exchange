@@ -4,13 +4,14 @@ import { getLocales } from 'expo-localization';
 import ru from './ru.json';
 import en from './en.json';
 import { useSession } from '../store/session';
+import { deviceGuess, effectiveLang } from './pick';
 
 // ADR-0014: keys only; the device language is the first guess, the user's choice wins; ru is the fallback.
-const device = getLocales()[0]?.languageCode === 'en' ? 'en' : 'ru';
+const device = deviceGuess(getLocales()[0]?.languageCode);
 
 void i18n.use(initReactI18next).init({
   resources: { ru: { translation: ru }, en: { translation: en } },
-  lng: device,
+  lng: effectiveLang(useSession.getState().lang, device),
   fallbackLng: 'ru',
   interpolation: { escapeValue: false },
 });

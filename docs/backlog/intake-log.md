@@ -381,3 +381,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261216-2 ← docs/backlog/tech-debt/2026-12-15-LE-250-1.md#1 «Move the mobile asset-scale table from src/statement.ts to src/assets.ts»
 - accepted: AUTO-20261216-3 ← issue#574#1 «Mobile plan screen: one place for the "held" filter»
 - not taken (not a small checkable task): issue#575#1 «Mobile: one rule for the P&L tone at zero»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261216-4 ← issue#578#1 «Mobile: one place for the ru/en decimal separator»
+- not taken (not a small checkable task): issue#583#1 «Make cloud runs start from origin/main even when the clone's local main is stale»: path scripts/cloud/setup-env.sh is protected, visual, or build/test/contract configuration; path docs/backlog/prompts/*.md is protected, visual, or build/test/contract configuration
+- not taken (not a small checkable task): issue#585#1 «Mobile MarketSocket: reconnect timer survives close()»: description empty or longer than ~1500 tokens
