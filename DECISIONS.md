@@ -1486,6 +1486,11 @@ Build and CI
   отменяется так: remove the `multiplyExact` check in `Exchange.dividendExDate` and the dividend case of
   `OverflowRefusalTest`.
 - LE-100: what a "step" of `FlowGen` counts — chosen: setup commands are steps too (indices from 0, setup first; `FlowGen.SETUP_STEPS` of them), the hook sees them, and `commands()` includes rejected commands (they are input). Person accounts are `p-aru`, `p-bek`, `p-dana`, `p-erzhan`; issuers `issuer-silk|forge|hbnd|gbnd` as in M2b/M2c tests. Not taken: indexing only the random steps (later tasks would need two numberings). «решено без Айки — отменяется так: a new generator version in a new class; FlowGen itself is frozen after merge».
+- LE-262: what the mobile socket does with a message it cannot read — chosen: `Channels.dispatch` ignores invalid JSON
+  (and non-object JSON) instead of throwing inside `onmessage`, as it already ignored messages with only `error`; a
+  second `remove()` of the same subscription is a no-op (`last: false`). Not taken: logging bad frames to the console
+  (noise on a phone, nothing the user can do). Решено без Айки — отменяется так: drop the `try/catch` in
+  `clients/mobile/src/api/channels.ts` `dispatch` and the broken-message case of `test/channels.test.mjs`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
