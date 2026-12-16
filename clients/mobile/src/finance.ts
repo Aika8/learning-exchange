@@ -34,6 +34,11 @@ export function spreadInfo(bid: number, ask: number): { spread: number; mid: num
   return { spread, mid, spreadBps };
 }
 
+/** Fee on a notional: floor(notional × feeBps / 10 000), in the notional's minor units. 999 × 5 bps → 0. */
+export function feeOf(notional: number, feeBps: number): number {
+  return Math.floor((notional * feeBps) / 10_000);
+}
+
 /**
  * Cost of an FX market order of `qty` units at the best price (buy at ask, sell at bid):
  * notional, fee (floor of notional × feeBps), cost of the spread against the mid, and the total money moved.
@@ -43,7 +48,7 @@ export function fxQuote(side: 'BUY' | 'SELL', qty: number, bid: number, ask: num
   if (!s || !(qty > 0)) return null;
   const price = side === 'BUY' ? ask : bid;
   const notional = price * qty;
-  const fee = Math.floor((notional * feeBps) / 10_000);
+  const fee = feeOf(notional, feeBps);
   const spreadCost = (side === 'BUY' ? price - s.mid : s.mid - price) * qty;
   const total = side === 'BUY' ? notional + fee : notional - fee;
   return { price, notional, fee, spreadCost, total };
