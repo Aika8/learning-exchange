@@ -1540,6 +1540,27 @@ Build and CI
   Vite types are not installed in mobile. Отменяется так: give `src/stopTicket.ts` its own parser or a static import,
   and turn the test's dynamic import back into `import { fieldsFor } from '../../web/src/m2a.ts'` (with web types
   excluded from the mobile tsconfig).
+- LE-263 (mobile API errors): the copy of the new `errors.SERVER` key is a draft for Aika — «Сервер не смог ответить
+  — попробуйте ещё раз» / «The server could not answer — try again». `unwrap` reads the Problem `code` loosely (any
+  non-empty string wins over the status), then a 5xx → `SERVER`, a 401 → `UNAUTHORIZED`, anything else
+  `BAD_REQUEST`; `errorKey` takes the known codes from the caller (a Set or an array) so the module stays free of the
+  i18n catalogues, and call sites are not switched to it in this task. решено без Айки — отменяется так: edit the two
+  catalogue lines, or drop the status branch in `codeOf` (`clients/mobile/src/api/result.ts`).
+- LE-262: what the mobile socket does with a message it cannot read — chosen: `Channels.dispatch` ignores invalid JSON
+  (and non-object JSON) instead of throwing inside `onmessage`, as it already ignored messages with only `error`; a
+  second `remove()` of the same subscription is a no-op (`last: false`). Not taken: logging bad frames to the console
+  (noise on a phone, nothing the user can do). Решено без Айки — отменяется так: drop the `try/catch` in
+  `clients/mobile/src/api/channels.ts` `dispatch` and the broken-message case of `test/channels.test.mjs`.
+
+- LE-265 (web API errors): `ApiError`, `unwrap`, `call`, `errorKey` and `failureCode` now live in
+  `clients/web/src/api/result.ts` (type imports only) and are re-exported from `client.ts`; no call site changed
+  (LE-266). Rules, the same as mobile's LE-263: a Problem code always wins; without one a 401 is `UNAUTHORIZED`, a 5xx
+  `SERVER`, anything else `BAD_REQUEST`; a thrown fetch is `NETWORK`; `errorKey` maps a code in `known` to
+  `errors.<CODE>`, an unknown code to `errors.BAD_REQUEST`, a non-`ApiError` to `errors.NETWORK`. `known` is a plain
+  string list (callers pass `Object.keys(<catalogue>.errors)`). New copy, a draft for Aika: `errors.SERVER` —
+  «Сервер не смог ответить — попробуйте ещё раз» / «The server could not answer — try again», the same text as the
+  mobile one. Решено без Айки — отменяется так: change the two `errors.SERVER` strings, or drop the status rules in
+  `failureCode` to get the old "everything without a code is BAD_REQUEST".
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
