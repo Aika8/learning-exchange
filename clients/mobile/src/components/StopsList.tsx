@@ -4,11 +4,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, call, type Instrument, type Schemas } from '../api/client';
 import { refetchAccount, useConditionalOrders } from '../hooks';
 import { formatMinor } from '../money';
+import { FIRED, levelParts, stateTone, type StateTone } from '../stopsView';
 import { radius, useColors } from '../theme/theme';
 import { Body, Caption, Card } from './ui';
 
 type Cond = Schemas['ConditionalOrder'];
-const FIRED = new Set(['TRIGGERED', 'SUBMITTED', 'PARTIALLY_FILLED', 'FILLED', 'UNFILLED', 'REJECTED']);
 
 /** My stops and take-profits for one instrument. A fired rule shows what it fired at and how much of its order filled. */
 export function StopsList({ instrument }: { instrument: Instrument }) {
@@ -21,16 +21,13 @@ export function StopsList({ instrument }: { instrument: Instrument }) {
     onSettled: () => refetchAccount(qc),
   });
   const fmt = (p: number) => formatMinor(p, instrument.priceScale, i18n.language);
-  const stateColor = (o: Cond) =>
-    o.state === 'FILLED' ? c.positive : o.state === 'REJECTED' || o.state === 'UNFILLED' ? c.negative : FIRED.has(o.state) ? c.accent : c.textSecondary;
+  const toneColor: Record<StateTone, string> = { positive: c.positive, negative: c.negative, accent: c.accent, muted: c.textSecondary };
+  const stateColor = (o: Cond) => toneColor[stateTone(o.state)];
 
-  const levels = (o: Cond) => {
-    const parts: string[] = [];
-    if (o.kind !== 'TRAILING_TP') parts.push(`${t('stops.triggerShort')} ${fmt(o.triggerPrice)}`);
-    if (o.kind === 'STOP_LIMIT' || (o.kind === 'TP_SL' && o.limitPrice > 0)) parts.push(`${t('stops.limitShort')} ${fmt(o.limitPrice)}`);
-    if (o.kind === 'TRAILING_TP' || o.kind === 'TP_SL') parts.push(`${t('stops.tpShort')} ${fmt(o.activationPrice)} −${fmt(o.offset)}`);
-    return parts.join(' · ');
-  };
+  const levels = (o: Cond) =>
+    levelParts(o)
+      .map((p) => `${t(`stops.${p.key}`)} ${fmt(p.price)}${p.offset != null ? ` −${fmt(p.offset)}` : ''}`)
+      .join(' · ');
 
   return (
     <Card style={{ gap: 10 }}>

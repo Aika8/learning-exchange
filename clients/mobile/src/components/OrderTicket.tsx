@@ -5,7 +5,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api, ApiError, call, type BookSnapshot, type Instrument, type Schemas } from '../api/client';
+import { feeOf } from '../finance';
+import { newIdempotencyKey } from '../m2b';
 import { formatMinor, parseToMinor } from '../money';
+import { bestFor, journalNote, previewPrice, ticketErrors, ticketPreview } from '../ticket';
 import { radius, scrim, useColors } from '../theme/theme';
 import { Body, Button, Caption, Chips, Segmented, Title } from './ui';
 
@@ -30,34 +33,30 @@ export function OrderTicket({ side, instrument, book, onClose, plannedRisk }: { 
   const [mood, setMood] = useState<Schemas['Mood'] | null>(null);
   const [risk, setRisk] = useState(plannedRisk ? formatMinor(plannedRisk, instrument.priceScale, 'en').replace(/,/g, '') : '');
   const riskMinor = risk.trim() === '' ? null : parseToMinor(risk, instrument.priceScale);
-  const journal: Schemas['TradeNote'] | null =
-    why.trim() || marketState || mood || riskMinor
-      ? { why: why.trim() || null, marketState, mood, plannedRisk: riskMinor && riskMinor > 0 ? riskMinor : null }
-      : null;
-  const best = side === 'BUY' ? book?.asks[0]?.price : book?.bids[0]?.price;
+  const journal: Schemas['TradeNote'] | null = journalNote(why, marketState, mood, riskMinor);
+  const best = bestFor(side, book);
 
   // Zod checks the text fields; amounts become integer minor units, never floats.
   const schema = z
     .object({ type: z.enum(['LIMIT', 'MARKET']), price: z.string(), qty: z.string() })
     .superRefine((v, ctx) => {
-      if (v.type === 'LIMIT' && parseToMinor(v.price, instrument.priceScale) === null) ctx.addIssue({ code: 'custom', path: ['price'], message: 'ticket.errPrice' });
-      if (parseToMinor(v.qty, instrument.qtyScale) === null) ctx.addIssue({ code: 'custom', path: ['qty'], message: 'ticket.errQty' });
+      ticketErrors(v.type, v.price, v.qty, instrument, parseToMinor).forEach((e) => ctx.addIssue({ code: 'custom', path: [e.path], message: e.message }));
     });
   const { control, watch, handleSubmit, formState, setError } = useForm<Form>({
     defaultValues: { type: 'LIMIT', price: best ? formatMinor(best, instrument.priceScale, 'en').replace(/,/g, '') : '', qty: '1' },
   });
   const v = watch();
-  const priceMinor = v.type === 'LIMIT' ? parseToMinor(v.price, instrument.priceScale) : best ?? null;
-  const qty = parseToMinor(v.qty, instrument.qtyScale);
-  const notional = priceMinor && qty ? priceMinor * qty : null;
-  const fee = notional !== null ? Math.floor((notional * instrument.feeBps) / 10_000) : null;
+  const priceMinor = previewPrice(v.type, parseToMinor(v.price, instrument.priceScale), best);
+  const preview = ticketPreview(priceMinor, parseToMinor(v.qty, instrument.qtyScale), instrument.feeBps, feeOf);
+  const notional = preview?.notional ?? null;
+  const fee = preview?.fee ?? null;
   const money = (m: number) => `${formatMinor(m, instrument.priceScale, i18n.language)} ${instrument.quote}`;
 
   const place = useMutation({
     mutationFn: (f: Form) =>
       call(
         api.POST('/orders', {
-          params: { header: { 'Idempotency-Key': `${Date.now()}-${Math.random().toString(36).slice(2)}` } },
+          params: { header: { 'Idempotency-Key': newIdempotencyKey() } },
           body: {
             instrument: instrument.id,
             side,
