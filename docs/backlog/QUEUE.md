@@ -10051,3 +10051,16 @@ and `tsc --noEmit` before relying on one. Keep `test/statement.test.mjs` passing
 Why: `clients/mobile/src/app/plan.tsx:34` and `clients/mobile/src/planView.ts:24` — the "non-SPARK balance with available + reserved > 0" filter is written twice; plan.tsx uses it to choose which books to query (`priced`), planView re-filters to value them. If one copy changes, the queried instruments and the valued holdings diverge silently; found by LE-256, reviewer, 2026-12-16
 
 Export a `heldBalances(balances)` helper from `src/planView.ts` (still free of runtime imports), use it in `portfolioValues` and in `plan.tsx` for `held`, and add a test for it.
+
+### AUTO-20261216-4 — Mobile: one place for the ru/en decimal separator
+- status: todo
+- size: S
+- paths: `clients/mobile/src/components/PositionSize.tsx`, `clients/mobile/src/components/OrderBook.tsx`, `clients/mobile/src/app/deposits.tsx`, `clients/mobile/src/app/fx.tsx`, `clients/mobile/src/components/format.ts`
+- verify: `cd clients/mobile && npm ci && npm test && npx tsc --noEmit && ! grep -rn "startsWith('ru') ? ',' : '.'" src --include=*.tsx`
+- expect: green; the grep finds nothing in the screens; every number shows the same as before
+- source: issue#578#1
+- added: 2026-12-16
+
+Why: `clients/mobile/src/components/PositionSize.tsx:26`, `OrderBook.tsx:25`, `app/deposits.tsx:30`, `app/fx.tsx:35` each have their own copy of `i18n.language.startsWith('ru') ? ',' : '.'`, and `components/format.ts:10` (`useFmt().dec`) has it too. That is five copies of one locale rule, and one can change without the others (e.g. if a new language is added), so screens would show different separators. Found by LE-259, reviewer, 2026-12-16
+
+Put the locale → decimal separator rule in one pure function (in a module with no runtime imports, e.g. `src/finance.ts` or a new one) with a node test (ru, ru-RU, en, kk, ""). `useFmt` and the four screens should call it, or use `useFmt().dec`. Do not change styles or what any screen shows.
