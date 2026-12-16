@@ -6,8 +6,7 @@ import { formatMinor } from '../money';
 import { bpsPercent } from '../m2a';
 import { gapRisk, signedPercent, x100 } from '../m2b';
 import { useTime } from './M2bPanels';
-
-const SCALE = 2; // company figures are in SPARK minor units
+import { SPARK_SCALE } from '../assets';
 
 export function Companies({ current, now }: { current: Instrument; now: number | undefined }) {
   const { t, i18n } = useTranslation();
@@ -17,7 +16,7 @@ export function Companies({ current, now }: { current: Instrument; now: number |
   const [picked, setPicked] = useState<string | null>(null);
   const id = picked ?? (list.some((c) => c.instrument === current.id) ? current.id : list[0]?.instrument);
   const c = list.find((x) => x.instrument === id);
-  const money = (v: number | null | undefined) => (v == null ? '—' : formatMinor(v, SCALE, i18n.language));
+  const money = (v: number | null | undefined) => (v == null ? '—' : formatMinor(v, SPARK_SCALE, i18n.language));
   const pct = (bps: number | null | undefined) => (bps == null ? '—' : `${bpsPercent(bps, i18n.language)}%`);
   const rep: EarningsReport | null | undefined = c?.lastReport;
 

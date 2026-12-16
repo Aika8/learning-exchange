@@ -49,20 +49,7 @@ const auth: Middleware = {
 export const api = createClient<paths>({ baseUrl: `${API_URL}/api/v1` });
 api.use(auth);
 
-/** Error carrying the contract's Problem code, so the UI can translate it. */
-export class ApiError extends Error {
-  constructor(public readonly code: string) {
-    super(code);
-  }
-}
-
-export function unwrap<T>(r: { data?: T; error?: unknown }): T {
-  if (r.error !== undefined || r.data === undefined) {
-    const code = (r.error as Problem | undefined)?.code ?? 'BAD_REQUEST';
-    throw new ApiError(code);
-  }
-  return r.data;
-}
+export { ApiError, unwrap, call, errorKey, failureCode, type FetchResult } from './result';
 // M2c
 export type Atr = Schemas['Atr'];
 export type MarketState = Schemas['MarketState'];

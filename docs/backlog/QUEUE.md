@@ -10185,3 +10185,123 @@ Why: LE-260 and LE-261 merged on the same day, and each declares `export type La
 In `transitions.ts`, replace the declaration with `export type { Lang } from '../i18n/pick';`. It is a type-only re-export, so
 it is erased and `node --test` still loads the file. `session.ts` keeps importing `Lang` from `./transitions`. Add the new test.
 Change no other file.
+
+### AUTO-20261216-11 — Game: one pure function gives the "What next?" line for any island, ready for the HUD
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/goal_now.gd`, `game3d/tests/unit/test_goal_now.gd`
+- verify: `cd game3d && godot --headless --path . --import >/dev/null 2>&1; godot --headless --path . -s addons/gut/gut_cmdln.gd -gselect=test_goal_now -gexit`
+- expect: all tests pass; the new test shows: on island `silk`, state PORT, day 1, empty facts, the line is `GOAL_NEXT` filled with the text of `GOAL_SAIL_HOME` (not `GOAL_BUY_PROVISIONS`); in `harbour` with the same ctx it is `GOAL_NEXT` with `GOAL_BUY_PROVISIONS`; in `harbour`, every first-day fact true and day 2, the line has no literal `%s` left in it; with a catalogue in which `GOAL_SAIL_ON` contains `%s`, the island name is filled in
+- source: docs/backlog/proposals/2026-12-16-user.md#1
+- added: 2026-12-16
+
+Why: today the HUD shows `tr("GOAL_NEXT") % tr(g["hint_key"])` for `Game.goal()` = `Goals.next(...)` (`game3d/scripts/ui/game_hud.gd:168`, `game3d/scripts/game.gd:72-73`). Away from Spark Harbour that sends me to «ящики рядом с Марой» on an island without Mara, and after day one always to «Сядь на пакетбот у причала…» even when an island lesson is waiting where I stand. `IslandGoals.anywhere` (LE-204) already knows the right goal, and `GoalLine.text` (LE-203) fills the island name into `GOAL_SAIL_ON` («следующий курс: %s»). If the HUD were wired to `tr(hint_key)` with those goals, `GOAL_SAIL_ON` would show a raw «%s», because `GOAL_NEXT % tr(hint)` only fills the outer `%s`. One pure entry point keeps the HUD from repeating that join by hand. решено без Айки: where the join lives; options (a) a new pure `core/goal_now.gd`, (b) inside `GoalLine`, (c) in `game_hud.gd`; chosen (a): `game_hud.gd` is visual for the gate, and `GoalLine`'s tests pin its shape; undo by deleting the two files.
+
+Read `game3d/scripts/core/island_goals.gd` (`anywhere(state, ctx)`: ctx is `Game.ctx()` plus `island`, `visits`,
+`done`), `game3d/scripts/core/goal_line.gd` (`text(goal, translate)`) and `game3d/tests/unit/test_goal_line.gd` (how a
+test passes a catalogue as `translate`). New file `goal_now.gd`, `class_name GoalNow`, `extends RefCounted`, doc
+comment saying it is the one line "What next?" shows (intent/04 item 2) and that the HUD is wired to it later:
+
+- `static func goal(state: int, ctx: Dictionary) -> Dictionary` → `IslandGoals.anywhere(state, ctx)`.
+- `static func line(state: int, ctx: Dictionary, translate: Callable) -> String` → `""` for an empty goal; otherwise
+  `str(translate.call("GOAL_NEXT")) % GoalLine.text(goal(state, ctx), translate)`.
+
+Test with a small catalogue Dictionary (keys → texts, `GOAL_NEXT` = "Next: %s", `GOAL_SAIL_ON` = "Sail to %s",
+island names as `Ports.all()` gives them) and, for one case, the real `tr` after loading the game's translations
+the way `test_goal_texts.gd` does. Do not touch `goals.gd`, `island_goals.gd`, `goal_line.gd`, the HUD, `game.gd` or
+any existing test.
+
+### AUTO-20261216-12 — Game: «Плыви домой» says what waits at home, not «провизия, план, первая заявка или разбор дня»
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/island_goals.gd`, `game3d/scripts/core/goal_line.gd`, `game3d/i18n/strings.csv`, `game3d/tests/unit/test_sail_home_names_goal.gd`
+- verify: `cd game3d && godot --headless --path . --import >/dev/null 2>&1; godot --headless --path . -s addons/gut/gut_cmdln.gd -gselect=test_sail_home -gexit && godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit`
+- expect: all tests pass; the new test: on island `silk`, PORT, day 1, no cushion → the goal still has id `SAIL_HOME` and `hint_key` `GOAL_SAIL_HOME`, plus `home` = `GOAL_BUY_PROVISIONS`; `GoalLine.text` gives ru `GOAL_SAIL_HOME_FOR` with «провизи» in it and without « или »; with cushion but no plan the text names the plan (`GOAL_PLAN_WITH_MARA`); every existing GUT test still passes
+- source: docs/backlog/proposals/2026-12-16-user.md#2
+- added: 2026-12-16
+
+Why: on any island, as long as something of the first day is undone, the goal is «Провизия, план, первая заявка или разбор дня ждут в Гавани Искр — плыви домой на «Попутчике».» (`strings.csv`, `GOAL_SAIL_HOME`; `island_goals.gd:71-73`). As a newcomer I read four things joined by «или» and do not know which one I missed, so at home I would walk to Mara, to the crates and to the hall in turn. The code knows exactly which: `Goals.next(GameFlow.State.PORT, ctx)` (the line just above). решено без Айки: the wording; options (a) a second key with the home goal's own sentence after «Плыви домой на «Попутчике» — в Гавани Искр ждёт:», (b) one key per home goal, (c) leave; chosen (a): one new row, and the old row stays for a caller with no `home`; undo by deleting the row, the `home` field and the branch in `GoalLine`.
+
+In `IslandGoals`, where `SAIL_HOME` is returned because a home goal is due (`next()` near line 73, not the
+`for_refusal` branch unless the same fact is at hand), add `out["home"] = Goals.next(GameFlow.State.PORT, ctx)["hint_key"]`
+to the returned dictionary; keep `id`, `hint_key`, `place`, `action`, `island`, `to` exactly as now (tests pin them).
+In `GoalLine.text`: if `goal` has a non-empty `home`, return `translate("GOAL_SAIL_HOME_FOR") % translate(home)`;
+everything else unchanged. New row after `GOAL_SAIL_HOME`: `GOAL_SAIL_HOME_FOR`, ru «Плыви домой на «Попутчике» — в
+Гавани Искр ждёт: %s», en «Sail home on the «Wayfarer» — waiting in Spark Harbour: %s». The home goal's sentence
+ends with a full stop already, so add none. Log the copy in `DECISIONS.md` as a draft for Aika. If an existing test
+compares a SAIL_HOME goal as a whole dictionary and fails, stop and say so in the PR instead of changing that test.
+
+### AUTO-20261216-13 — Web order form: an old refusal disappears as soon as I change the order
+- status: todo
+- size: S
+- paths: `clients/web/src/formEdit.ts`, `clients/web/src/formEdit.test.ts`, `clients/web/src/components/OrderForm.tsx`
+- verify: `cd clients/web && npm ci && npx vitest run src/formEdit.test.ts && npx tsc -b`
+- expect: green; the new test shows `edited(set, clear)(v)` calls `set(v)` and then `clear()` once; in `OrderForm.tsx` the side and type buttons, the price and quantity inputs and the two best-price buttons all go through it, so a message under the form is cleared on any edit
+- source: docs/backlog/proposals/2026-12-16-user.md#3
+- added: 2026-12-16
+- priority: bug
+
+Why: on the web «Новая заявка» I tried a limit buy of 5 000 SILK at 100 and got «Недостаточно свободных средств: покупка резервирует цену × количество + комиссию…». Then I pressed «Рыночная» and typed 3: the form showed «Сумма ≈ 301,89 SPARK» and, under it, still the red refusal. I read it as «3 SILK is too much as well» and almost gave up; only pressing «Отправить заявку» showed «Заявка №18412: Исполнена». `OrderForm.tsx:24` keeps `message` until the next submit; nothing clears it on edit. The same holds for a green «Исполнена» left under a new, different order.
+
+Read `clients/web/src/components/OrderForm.tsx` (the `message` state, the buttons and inputs) and one of the pure
+helper files with its test (`src/m2c.ts`, `src/m2c.test.ts`). New `src/formEdit.ts`: `export function edited<T>(set:
+(v: T) => void, clear: () => void): (v: T) => void` returning `(v) => { set(v); clear(); }`, with a one-line doc
+comment. In `OrderForm.tsx` define `const clear = () => setMessage(null);` and wrap `setSide`, `setType`, `setPrice`,
+`setQty` with it where the user changes them (the `fill(...)` of the best-price buttons sets the price, so it is
+covered when `fill` uses the wrapped setter). Do not clear on journal fields or on the position-size box, and do not
+change texts, the submit logic or other components.
+
+### AUTO-20261216-14 — Web order book: the two halves say who is selling and who is buying
+- status: todo
+- size: S
+- paths: `clients/web/src/components/Ladder.tsx`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/web/src/i18n/book-sides.test.ts`
+- verify: `cd clients/web && npm ci && npx vitest run src/i18n && npx tsc -b`
+- expect: green; the new test: ru `book.asks` contains «продают» and «аск», ru `book.bids` contains «покупают» and «бид»; en `book.asks` contains "selling" and "ask", en `book.bids` contains "buying" and "bid"; `Ladder.tsx` uses both keys
+- source: docs/backlog/proposals/2026-12-16-user.md#4
+- added: 2026-12-16
+
+Why: the web «Стакан · SILK/SPARK» is a column of orange «▼ 100,68 … ▼ 100,37», then «Спред: 0,15 · Последняя сделка: 100,22», then blue «▲ 100,22 … ▲ 99,57», under the headers «Цена · Кол-во · Заявок» only (`Ladder.tsx:23-50`, `book.*` in `ru.json:19-27`). Nothing says that the upper half is people waiting to sell and the lower half people waiting to buy. As a newcomer I read the arrows as «price falling» and «price rising». The glossary has the words (spread: «Разница между лучшей ценой продажи и лучшей ценой покупки»); the book never names its halves.
+
+Add two keys to `book` in both files: ru `asks` «Продают (аск) — цены, по которым можно купить сразу», `bids`
+«Покупают (бид) — цены, по которым можно продать сразу»; en `asks` «Selling (ask) — prices you can buy at right
+now», `bids` «Buying (bid) — prices you can sell at right now». In `Ladder.tsx` render one caption row
+(`<tr className="side"><td colSpan={3}>…</td></tr>`) before the ask rows and one right after the spread row, only when
+that side has rows; keep the arrows, classes, `data-testid`s and everything else. The new test reads the two json
+files like the existing i18n tests in `src/i18n/` and checks the words above, and reads `Ladder.tsx` as text to check
+it contains `t('book.asks')` and `t('book.bids')`. Do not touch `styles.css` or other components.
+
+### AUTO-20261216-15 — Web trades tape: ▲ and ▼ are explained once, under the title
+- status: todo
+- size: S
+- paths: `clients/web/src/components/TradesTape.tsx`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/web/src/i18n/tape-arrows.test.ts`
+- verify: `cd clients/web && npm ci && npx vitest run src/i18n && npx tsc -b`
+- expect: green; the new test: ru `tape.legend` contains «▲», «▼», «покупател» and «продав»; en contains "▲", "▼", "buyer" and "seller"; `TradesTape.tsx` uses `t('tape.legend')`
+- source: docs/backlog/proposals/2026-12-16-user.md#5
+- added: 2026-12-16
+
+Why: in «Лента сделок» each row is «17:23:24 ▲ 100,37 1» or «17:23:25 ▼ 100,22 2» (`TradesTape.tsx:29`: `aggressorSide === 'BUY' ? '▲' : '▼'`). The tape never says what the arrow means. In the book next to it the same ▼ marks a sell offer. As a newcomer I took ▲/▼ for «price went up / down since the last trade», which it is not: «▲ 100,37» was followed by «▼ 100,22», and the price before was lower than both. The meaning (who crossed the spread) is a lesson by itself.
+
+Add `tape.legend` to both files: ru «▲ — сделку начал покупатель (купил по цене продавцов), ▼ — продавец (продал по
+цене покупателей).», en «▲ — a buyer started the trade (bought at the sellers' price), ▼ — a seller did (sold at the
+buyers' price).» In `TradesTape.tsx` show it in a `<p className="hint">` right under the `<h2>`, as other panels show
+hints (look for `className="hint"` in `src/components/`). The test reads both json files and the component as text,
+like the proposal above. Do not change the arrows, the rows or the styles.
+
+### AUTO-20261216-16 — Web session review: the summary says what «результат» counts and uses «средний R», like the mobile app
+- status: todo
+- size: S
+- paths: `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/web/src/i18n/review-words.test.ts`
+- verify: `cd clients/web && npm ci && npx vitest run src/i18n && npx tsc -b`
+- expect: green; the new test: ru `review.summary` has no «матожидание» and contains «средний R»; en has no "expectancy" and contains "average R"; ru `review.hint` contains «по последней цене» and «комисси», en contains "last price" and "fee"; every `{{…}}` placeholder of `review.summary` is unchanged in both files
+- source: docs/backlog/proposals/2026-12-16-user.md#6
+- added: 2026-12-16
+
+Why: right after one market buy of 3 SILK the web «Разбор сессии» said «Заявок: 1, с заметкой: 0, в плюс: 0, результат: −0,51 SPARK, матожидание: —» with the hint «Описывает, что произошло, — не совет. R = результат / плановый риск.» (`ru.json` `review.summary`, `review.hint`). I still hold the 3 SILK and sold nothing, so «результат −0,51» read as «I already lost money». The projection counts an open buy at the last price, fees included (`SessionReviewProjection.java:19-20`: «BUY: (mark − price) × qty − fee», mark = the last price now), and nothing on the screen says so. «Матожидание» is a word from a probability course; the mobile app calls the same number «Средний R» (`clients/mobile/src/i18n/ru.json` `review.expectancy`).
+
+Change only two values in each file. ru `review.summary`: «Заявок: {{orders}}, с заметкой: {{annotated}}, в плюс:
+{{wins}}, результат: {{result}} {{currency}}, средний R: {{exp}}»; ru `review.hint`: «Описывает, что произошло, — не
+совет. Результат — по последней цене, с комиссиями, даже если вы ещё ничего не продали. R = результат / плановый
+риск.» en `review.summary`: «… result: {{result}} {{currency}}, average R: {{exp}}»; en `review.hint`: «Describes
+what happened, not advice. The result is at the last price, fees included, even if you have not sold yet. R =
+result / planned risk.» The test reads the json files as the existing tests in `src/i18n/` do. Do not touch
+`SessionReview.tsx`, the mobile app or the backend.

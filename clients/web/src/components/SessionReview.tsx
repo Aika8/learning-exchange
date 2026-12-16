@@ -4,14 +4,13 @@ import { useSessionReview } from '../hooks';
 import { formatMinor } from '../money';
 import { rText } from '../m2c';
 import { useTime } from './M2bPanels';
-
-const SCALE = 2; // review money is in the quote currency (SPARK)
+import { SPARK_SCALE } from '../assets';
 
 export function SessionReview() {
   const { t, i18n } = useTranslation();
   const time = useTime();
   const r = useSessionReview().data;
-  const money = (v: number) => formatMinor(v, SCALE, i18n.language);
+  const money = (v: number) => formatMinor(v, SPARK_SCALE, i18n.language);
   if (!r) return null;
 
   const groups = (title: string, ns: 'mood' | 'marketState', list: ReviewGroup[], testId: string) => (
