@@ -10064,3 +10064,244 @@ Export a `heldBalances(balances)` helper from `src/planView.ts` (still free of r
 Why: `clients/mobile/src/components/PositionSize.tsx:26`, `OrderBook.tsx:25`, `app/deposits.tsx:30`, `app/fx.tsx:35` each have their own copy of `i18n.language.startsWith('ru') ? ',' : '.'`, and `components/format.ts:10` (`useFmt().dec`) has it too. That is five copies of one locale rule, and one can change without the others (e.g. if a new language is added), so screens would show different separators. Found by LE-259, reviewer, 2026-12-16
 
 Put the locale → decimal separator rule in one pure function (in a module with no runtime imports, e.g. `src/finance.ts` or a new one) with a node test (ru, ru-RU, en, kk, ""). `useFmt` and the four screens should call it, or use `useFmt().dec`. Do not change styles or what any screen shows.
+
+### AUTO-20261216-5 — Web: the live socket survives React StrictMode's second effect run
+- status: todo
+- size: S
+- paths: `clients/web/src/App.tsx`, `clients/web/src/api/socketEffect.ts`, `clients/web/src/api/socketEffect.test.ts`, `DECISIONS.md`
+- verify: `cd clients/web && npm ci && npx vitest run src/api/socketEffect.test.ts && npm test`
+- expect: green. The new test runs the effect the way StrictMode does in dev (setup → cleanup → setup, same token) with a fake socket factory, and the socket the app holds at the end is open (not closed). A token change closes the old socket and holds a new one. `null` token holds `null`. `grep -n "useMemo(() => (token ? new MarketSocket" clients/web/src/App.tsx` prints nothing.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#1
+- added: 2026-12-16
+- priority: bug
+
+Why: `clients/web/src/App.tsx:25-26` creates the socket in `useMemo` and closes it in an effect cleanup. `clients/web/src/main.tsx:11` wraps the app in `<StrictMode>`. In dev, React 19 runs every effect as setup → cleanup → setup and keeps the memoised value. So the cleanup calls `socket.close()` (`clients/web/src/api/socket.ts:36-38` sets `closed = true`), the second setup creates nothing, and the dev web client (which the e2e test also runs, `clients/web/playwright.config.ts:24`) is left holding a closed socket. Live trades and book pushes then stop and only react-query polling is left. The production build has no double run, so the bug shows only in dev and in e2e.
+
+Read `App.tsx`, `api/socket.ts` and `main.tsx` first.
+
+1. New `src/api/socketEffect.ts`. It imports `MarketSocket` with `import type` only, because `socket.ts` reads config at import. Export
+   `socketEffect(token: string | null, make: (token: string) => { close(): void }, hold: (s: … | null) => void): () => void`.
+   With a token it calls `make(token)`, then `hold(s)`, and returns a cleanup that calls `s.close()` and `hold(null)`. With
+   `null` it calls `hold(null)` and returns a no-op.
+2. In `App.tsx`, replace the `useMemo` plus the cleanup effect with `const [socket, setSocket] = useState<MarketSocket | null>(null)`
+   and `useEffect(() => socketEffect(token, (t) => new MarketSocket(t), setSocket), [token])`. Change nothing else. `useMarket(socket, …)`
+   already accepts `null`.
+3. New test as in `expect`, with a fake socket that records `close()`. Do not touch `socket.ts`: LE-276 owns it.
+4. `DECISIONS.md` bullet: «решено без Айки: the web socket is created in an effect, not in `useMemo`, so StrictMode's
+   second run gets a fresh one. Undo: restore the two lines in `App.tsx` and delete `socketEffect.ts`.»
+
+### AUTO-20261216-6 — Mobile MarketSocket: a reconnect that is pending when close() runs never opens a socket
+- status: todo
+- size: S
+- paths: `clients/mobile/src/api/socket.ts`, `clients/mobile/src/api/reconnect.ts`, `clients/mobile/test/reconnect.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/reconnect.test.mjs && npm test && grep -n "reconnect.stop" src/api/socket.ts`
+- expect: green. The new test, with fake timers passed in, shows that `schedule` then `stop` never runs the callback, that `stop` then `schedule` schedules nothing, that two `schedule` calls leave one pending timer, and that the callback runs once after the delay. The grep prints the line in `close()`.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#2
+- added: 2026-12-16
+- priority: bug
+- depends: LE-262
+
+Why: `clients/mobile/src/api/socket.ts:51` (`ws.onclose`) calls `setTimeout(() => this.open(), 1000)` and keeps no handle. Say the connection drops and `close()` (`:36`) runs within that second. That happens on logout or a token change: `src/app/_layout.tsx:15-16` closes the old socket when the token changes. The timer still fires, and `open()` does not check `closed`. It then creates a WebSocket nobody closes, under the old token, and re-subscribes every channel. Open issue #585 describes this. The intake turned it down only for its format: no paragraph after the fields (`intake-log.md`, 2026-12-16).
+
+Do this after LE-262 merges. LE-262 rewrites `socket.ts` (channel bookkeeping moves to `src/api/channels.ts`), so read the merged file first.
+
+1. New `src/api/reconnect.ts` with no runtime imports and only erasable TS, because `node --test` loads it directly. So no
+   constructor parameter properties and no enums: assign fields in the constructor body. Export
+   `class Reconnect { constructor(timers: { set(fn: () => void, ms: number): unknown; clear(id: unknown): void }, delayMs = 1000) }`
+   with `schedule(fn)` (no-op after `stop`; replaces a pending timer), `stop()` (clears the pending timer, and every later
+   `schedule` is a no-op) and `pending(): boolean`.
+2. In `socket.ts`, add the field `private reconnect = new Reconnect({ set: (f, ms) => setTimeout(f, ms), clear: (id) => clearTimeout(id as ReturnType<typeof setTimeout>) })`.
+   `onclose` calls `this.reconnect.schedule(() => this.open())`. `close()` calls `this.reconnect.stop()` before
+   `this.ws?.close()`. `open()` returns at once when `this.closed`.
+3. The new test only. Do not change `channels.test.mjs` or any other existing test.
+
+### AUTO-20261216-7 — Web MarketSocket: a reconnect that is pending when close() runs never opens a socket
+- status: todo
+- size: S
+- paths: `clients/web/src/api/socket.ts`, `clients/web/src/api/socketClose.test.ts`
+- verify: `cd clients/web && npm ci && npx vitest run src/api/socketClose.test.ts && npm test`
+- expect: green. Write the new test first; it fails before the fix. With a fake `WebSocket` (`vi.stubGlobal`) and `vi.useFakeTimers()`: fire `onclose` on the first socket, call `close()` 500 ms later, advance 2 s, and no second `WebSocket` was constructed. Without `close()`, exactly one second socket is constructed after 1 s.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#3
+- added: 2026-12-16
+- priority: bug
+- depends: LE-276
+
+Why: `clients/web/src/api/socket.ts:51` has the same `setTimeout(() => this.open(), 1000)` with no handle as the mobile socket (issue #585). `close()` (`:36-38`) only sets `closed` and closes the current socket. A timer that is already pending still calls `open()`. `App.tsx:25-26` closes the socket on every token change (logout, new login), so a drop just before logout leaves a connection open under the old token. LE-276 tests "after `close()` no reconnect" only for a socket that is open.
+
+Do this after LE-276 merges. It owns `socket.ts` and `socket.test.ts`. Copy its fake `WebSocket` into the new test file;
+do not change `socket.test.ts`. Fix: keep the timer id in a field, clear it in `close()`, and return at once from `open()`
+when `closed`. Change nothing else in the class.
+
+### AUTO-20261216-8 — Ledger differential test: receivers that were never opened, too
+- status: todo
+- size: S
+- paths: `backend/engine/src/test/java/engine/ledger/LedgerUnknownReceiverDifferentialTest.java`
+- verify: `./gradlew :backend:engine:test --tests 'engine.ledger.LedgerUnknownReceiverDifferentialTest' --tests 'engine.ledger.LedgerDifferentialTest'`
+- expect: green over 500 seeds × 500 operations. At least one settle or transfer to an unopened receiver throws in each seed; assert it with a counter, or the test is vacuous. After every operation, both ledgers have the same balances and the same `totalOf` per asset, and that total equals the sum of the accepted deposits. As a check during the work only (revert it): moving `slot(to, asset)` in `Ledger.transferAvailable` back after the debit makes the test fail and print the seed.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#4
+- added: 2026-12-16
+
+Why: AUTO-20261215-3 fixed `Ledger.settleFromReserved` and `Ledger.transferAvailable` (`backend/engine/src/main/java/engine/Ledger.java:97,112`), which used to debit the source before they found an unopened receiver. Its PR (#553) and its task text (`QUEUE.md`, AUTO-20261215-3, last line) both leave a follow-up: the random check never picks such a receiver. `LedgerDifferentialTest.java:101` draws `to` only from `opened`. So only one hand-written case guards intent 02 invariant 1 on this path (`LedgerUnknownReceiverTest`).
+
+Copy `LedgerDifferentialTest` (its `Outcome` record, the per-operation balance and total checks, and `RefLedger`) into
+the new class in the same package. The one change: in the settle/transfer branch, draw `to` from `ACCOUNTS` plus
+`"nobody"`, not from `opened`, so it is sometimes an account that was never opened. Count the operations whose `to` was not opened and
+that threw, and assert that the count is > 0 per seed. Do not change `LedgerDifferentialTest`. If the two ledgers throw different
+exception classes for an unopened receiver, that is a real difference. Then write one tech-debt note (`docs/backlog/TECH-DEBT.md`
+format) with the seed, and finish with the test `@Disabled("see tech-debt …")`.
+
+### AUTO-20261216-9 — Mobile «Мой план»: say when the targets do not add up to 100%
+- status: todo
+- size: S
+- paths: `clients/mobile/src/planView.ts`, `clients/mobile/src/app/plan.tsx`, `clients/mobile/src/i18n/ru.json`, `clients/mobile/src/i18n/en.json`, `clients/mobile/test/plan-targets-total.test.mjs`, `DECISIONS.md`
+- verify: `cd clients/mobile && npm ci && node --test test/plan-targets-total.test.mjs && npm test`
+- expect: green. `targetsTotalBps({})` is 0. `targetsTotalBps({ SPARK: 5000, SILK: 3000 })` is 8000, and so is `{ SPARK: 5000, SILK: 3000, GONE: 0 }`. `targetsOff(8000)`, `targetsOff(12000)` and `targetsOff(0)` are true; `targetsOff(10000)` is false. The new keys `plan.targetsTotal` exist in ru and en with the same `{{pct}}` placeholder; the existing i18n tests stay green.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#5
+- added: 2026-12-16
+
+Why: `drifts` (`clients/mobile/src/m4.ts:27`) counts an asset without a target as a target of 0%. The target field (`src/app/plan.tsx`, `parseTargetPercent`) accepts any 0–100 per asset, and nothing adds the targets up. So targets of 50% + 30% make the remaining 20% show as "drifted" at every check, and targets that add up to 150% can never all be met. The screen says neither (`plan.tsx:84-91`). The reminder is a teaching tool (M4, intent 02), and that silent case teaches the wrong thing.
+
+1. In `planView.ts` (keep it free of runtime imports), add `targetsTotalBps(targets: Record<string, number>): number` (the sum)
+   and `targetsOff(totalBps: number): boolean` (`totalBps !== 10_000`).
+2. In `plan.tsx`, when `hasTargets && targetsOff(total)`, show one `<Caption testID="targets-total">` under the rows with
+   `t('plan.targetsTotal', { pct: f.pct(totalBps) })`. Add no colours and no styles.
+3. Copy (drafts, marked in `DECISIONS.md`). ru: «Сумма целей — {{pct}}, а не 100%: актив без цели считается целью 0%.»
+   en: «Your targets add up to {{pct}}, not 100%: an asset without a target counts as 0%.» It describes, never advises.
+4. `DECISIONS.md` bullet: «решено без Айки: the plan screen says when the targets do not add up to 100%. Options: (a) a
+   caption, (b) refuse to save, (c) normalise the targets. Chosen (a): it changes no stored data and is one line to remove.
+   Undo: delete the caption and the two keys.»
+
+### AUTO-20261216-10 — Mobile: one `Lang` type
+- status: todo
+- size: S
+- paths: `clients/mobile/src/store/transitions.ts`, `clients/mobile/test/one-lang-type.test.mjs`
+- verify: `cd clients/mobile && npm ci && node --test test/one-lang-type.test.mjs && npm test`
+- expect: green. The new test reads every `.ts`/`.tsx` file under `src/` and finds exactly one `type Lang =` declaration (in `src/i18n/pick.ts`). On failure it prints each file that declares one.
+- source: docs/backlog/proposals/2026-12-16-analyst.md#6
+- added: 2026-12-16
+
+Why: LE-260 and LE-261 merged on the same day, and each declares `export type Lang = 'ru' | 'en'`: `clients/mobile/src/store/transitions.ts:9` and `clients/mobile/src/i18n/pick.ts:4`. The store (`src/store/session.ts:4`) saves one and `i18n.ts` reads the other. A third language added to one of them would type-check on one side and break the other at runtime, with stored values that `effectiveLang` does not know.
+
+In `transitions.ts`, replace the declaration with `export type { Lang } from '../i18n/pick';`. It is a type-only re-export, so
+it is erased and `node --test` still loads the file. `session.ts` keeps importing `Lang` from `./transitions`. Add the new test.
+Change no other file.
+
+### AUTO-20261216-11 — Game: one pure function gives the "What next?" line for any island, ready for the HUD
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/goal_now.gd`, `game3d/tests/unit/test_goal_now.gd`
+- verify: `cd game3d && godot --headless --path . --import >/dev/null 2>&1; godot --headless --path . -s addons/gut/gut_cmdln.gd -gselect=test_goal_now -gexit`
+- expect: all tests pass; the new test shows: on island `silk`, state PORT, day 1, empty facts, the line is `GOAL_NEXT` filled with the text of `GOAL_SAIL_HOME` (not `GOAL_BUY_PROVISIONS`); in `harbour` with the same ctx it is `GOAL_NEXT` with `GOAL_BUY_PROVISIONS`; in `harbour`, every first-day fact true and day 2, the line has no literal `%s` left in it; with a catalogue in which `GOAL_SAIL_ON` contains `%s`, the island name is filled in
+- source: docs/backlog/proposals/2026-12-16-user.md#1
+- added: 2026-12-16
+
+Why: today the HUD shows `tr("GOAL_NEXT") % tr(g["hint_key"])` for `Game.goal()` = `Goals.next(...)` (`game3d/scripts/ui/game_hud.gd:168`, `game3d/scripts/game.gd:72-73`). Away from Spark Harbour that sends me to «ящики рядом с Марой» on an island without Mara, and after day one always to «Сядь на пакетбот у причала…» even when an island lesson is waiting where I stand. `IslandGoals.anywhere` (LE-204) already knows the right goal, and `GoalLine.text` (LE-203) fills the island name into `GOAL_SAIL_ON` («следующий курс: %s»). If the HUD were wired to `tr(hint_key)` with those goals, `GOAL_SAIL_ON` would show a raw «%s», because `GOAL_NEXT % tr(hint)` only fills the outer `%s`. One pure entry point keeps the HUD from repeating that join by hand. решено без Айки: where the join lives; options (a) a new pure `core/goal_now.gd`, (b) inside `GoalLine`, (c) in `game_hud.gd`; chosen (a): `game_hud.gd` is visual for the gate, and `GoalLine`'s tests pin its shape; undo by deleting the two files.
+
+Read `game3d/scripts/core/island_goals.gd` (`anywhere(state, ctx)`: ctx is `Game.ctx()` plus `island`, `visits`,
+`done`), `game3d/scripts/core/goal_line.gd` (`text(goal, translate)`) and `game3d/tests/unit/test_goal_line.gd` (how a
+test passes a catalogue as `translate`). New file `goal_now.gd`, `class_name GoalNow`, `extends RefCounted`, doc
+comment saying it is the one line "What next?" shows (intent/04 item 2) and that the HUD is wired to it later:
+
+- `static func goal(state: int, ctx: Dictionary) -> Dictionary` → `IslandGoals.anywhere(state, ctx)`.
+- `static func line(state: int, ctx: Dictionary, translate: Callable) -> String` → `""` for an empty goal; otherwise
+  `str(translate.call("GOAL_NEXT")) % GoalLine.text(goal(state, ctx), translate)`.
+
+Test with a small catalogue Dictionary (keys → texts, `GOAL_NEXT` = "Next: %s", `GOAL_SAIL_ON` = "Sail to %s",
+island names as `Ports.all()` gives them) and, for one case, the real `tr` after loading the game's translations
+the way `test_goal_texts.gd` does. Do not touch `goals.gd`, `island_goals.gd`, `goal_line.gd`, the HUD, `game.gd` or
+any existing test.
+
+### AUTO-20261216-12 — Game: «Плыви домой» says what waits at home, not «провизия, план, первая заявка или разбор дня»
+- status: todo
+- size: S
+- paths: `game3d/scripts/core/island_goals.gd`, `game3d/scripts/core/goal_line.gd`, `game3d/i18n/strings.csv`, `game3d/tests/unit/test_sail_home_names_goal.gd`
+- verify: `cd game3d && godot --headless --path . --import >/dev/null 2>&1; godot --headless --path . -s addons/gut/gut_cmdln.gd -gselect=test_sail_home -gexit && godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit`
+- expect: all tests pass; the new test: on island `silk`, PORT, day 1, no cushion → the goal still has id `SAIL_HOME` and `hint_key` `GOAL_SAIL_HOME`, plus `home` = `GOAL_BUY_PROVISIONS`; `GoalLine.text` gives ru `GOAL_SAIL_HOME_FOR` with «провизи» in it and without « или »; with cushion but no plan the text names the plan (`GOAL_PLAN_WITH_MARA`); every existing GUT test still passes
+- source: docs/backlog/proposals/2026-12-16-user.md#2
+- added: 2026-12-16
+
+Why: on any island, as long as something of the first day is undone, the goal is «Провизия, план, первая заявка или разбор дня ждут в Гавани Искр — плыви домой на «Попутчике».» (`strings.csv`, `GOAL_SAIL_HOME`; `island_goals.gd:71-73`). As a newcomer I read four things joined by «или» and do not know which one I missed, so at home I would walk to Mara, to the crates and to the hall in turn. The code knows exactly which: `Goals.next(GameFlow.State.PORT, ctx)` (the line just above). решено без Айки: the wording; options (a) a second key with the home goal's own sentence after «Плыви домой на «Попутчике» — в Гавани Искр ждёт:», (b) one key per home goal, (c) leave; chosen (a): one new row, and the old row stays for a caller with no `home`; undo by deleting the row, the `home` field and the branch in `GoalLine`.
+
+In `IslandGoals`, where `SAIL_HOME` is returned because a home goal is due (`next()` near line 73, not the
+`for_refusal` branch unless the same fact is at hand), add `out["home"] = Goals.next(GameFlow.State.PORT, ctx)["hint_key"]`
+to the returned dictionary; keep `id`, `hint_key`, `place`, `action`, `island`, `to` exactly as now (tests pin them).
+In `GoalLine.text`: if `goal` has a non-empty `home`, return `translate("GOAL_SAIL_HOME_FOR") % translate(home)`;
+everything else unchanged. New row after `GOAL_SAIL_HOME`: `GOAL_SAIL_HOME_FOR`, ru «Плыви домой на «Попутчике» — в
+Гавани Искр ждёт: %s», en «Sail home on the «Wayfarer» — waiting in Spark Harbour: %s». The home goal's sentence
+ends with a full stop already, so add none. Log the copy in `DECISIONS.md` as a draft for Aika. If an existing test
+compares a SAIL_HOME goal as a whole dictionary and fails, stop and say so in the PR instead of changing that test.
+
+### AUTO-20261216-13 — Web order form: an old refusal disappears as soon as I change the order
+- status: todo
+- size: S
+- paths: `clients/web/src/formEdit.ts`, `clients/web/src/formEdit.test.ts`, `clients/web/src/components/OrderForm.tsx`
+- verify: `cd clients/web && npm ci && npx vitest run src/formEdit.test.ts && npx tsc -b`
+- expect: green; the new test shows `edited(set, clear)(v)` calls `set(v)` and then `clear()` once; in `OrderForm.tsx` the side and type buttons, the price and quantity inputs and the two best-price buttons all go through it, so a message under the form is cleared on any edit
+- source: docs/backlog/proposals/2026-12-16-user.md#3
+- added: 2026-12-16
+- priority: bug
+
+Why: on the web «Новая заявка» I tried a limit buy of 5 000 SILK at 100 and got «Недостаточно свободных средств: покупка резервирует цену × количество + комиссию…». Then I pressed «Рыночная» and typed 3: the form showed «Сумма ≈ 301,89 SPARK» and, under it, still the red refusal. I read it as «3 SILK is too much as well» and almost gave up; only pressing «Отправить заявку» showed «Заявка №18412: Исполнена». `OrderForm.tsx:24` keeps `message` until the next submit; nothing clears it on edit. The same holds for a green «Исполнена» left under a new, different order.
+
+Read `clients/web/src/components/OrderForm.tsx` (the `message` state, the buttons and inputs) and one of the pure
+helper files with its test (`src/m2c.ts`, `src/m2c.test.ts`). New `src/formEdit.ts`: `export function edited<T>(set:
+(v: T) => void, clear: () => void): (v: T) => void` returning `(v) => { set(v); clear(); }`, with a one-line doc
+comment. In `OrderForm.tsx` define `const clear = () => setMessage(null);` and wrap `setSide`, `setType`, `setPrice`,
+`setQty` with it where the user changes them (the `fill(...)` of the best-price buttons sets the price, so it is
+covered when `fill` uses the wrapped setter). Do not clear on journal fields or on the position-size box, and do not
+change texts, the submit logic or other components.
+
+### AUTO-20261216-14 — Web order book: the two halves say who is selling and who is buying
+- status: todo
+- size: S
+- paths: `clients/web/src/components/Ladder.tsx`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/web/src/i18n/book-sides.test.ts`
+- verify: `cd clients/web && npm ci && npx vitest run src/i18n && npx tsc -b`
+- expect: green; the new test: ru `book.asks` contains «продают» and «аск», ru `book.bids` contains «покупают» and «бид»; en `book.asks` contains "selling" and "ask", en `book.bids` contains "buying" and "bid"; `Ladder.tsx` uses both keys
+- source: docs/backlog/proposals/2026-12-16-user.md#4
+- added: 2026-12-16
+
+Why: the web «Стакан · SILK/SPARK» is a column of orange «▼ 100,68 … ▼ 100,37», then «Спред: 0,15 · Последняя сделка: 100,22», then blue «▲ 100,22 … ▲ 99,57», under the headers «Цена · Кол-во · Заявок» only (`Ladder.tsx:23-50`, `book.*` in `ru.json:19-27`). Nothing says that the upper half is people waiting to sell and the lower half people waiting to buy. As a newcomer I read the arrows as «price falling» and «price rising». The glossary has the words (spread: «Разница между лучшей ценой продажи и лучшей ценой покупки»); the book never names its halves.
+
+Add two keys to `book` in both files: ru `asks` «Продают (аск) — цены, по которым можно купить сразу», `bids`
+«Покупают (бид) — цены, по которым можно продать сразу»; en `asks` «Selling (ask) — prices you can buy at right
+now», `bids` «Buying (bid) — prices you can sell at right now». In `Ladder.tsx` render one caption row
+(`<tr className="side"><td colSpan={3}>…</td></tr>`) before the ask rows and one right after the spread row, only when
+that side has rows; keep the arrows, classes, `data-testid`s and everything else. The new test reads the two json
+files like the existing i18n tests in `src/i18n/` and checks the words above, and reads `Ladder.tsx` as text to check
+it contains `t('book.asks')` and `t('book.bids')`. Do not touch `styles.css` or other components.
+
+### AUTO-20261216-15 — Web trades tape: ▲ and ▼ are explained once, under the title
+- status: todo
+- size: S
+- paths: `clients/web/src/components/TradesTape.tsx`, `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/web/src/i18n/tape-arrows.test.ts`
+- verify: `cd clients/web && npm ci && npx vitest run src/i18n && npx tsc -b`
+- expect: green; the new test: ru `tape.legend` contains «▲», «▼», «покупател» and «продав»; en contains "▲", "▼", "buyer" and "seller"; `TradesTape.tsx` uses `t('tape.legend')`
+- source: docs/backlog/proposals/2026-12-16-user.md#5
+- added: 2026-12-16
+
+Why: in «Лента сделок» each row is «17:23:24 ▲ 100,37 1» or «17:23:25 ▼ 100,22 2» (`TradesTape.tsx:29`: `aggressorSide === 'BUY' ? '▲' : '▼'`). The tape never says what the arrow means. In the book next to it the same ▼ marks a sell offer. As a newcomer I took ▲/▼ for «price went up / down since the last trade», which it is not: «▲ 100,37» was followed by «▼ 100,22», and the price before was lower than both. The meaning (who crossed the spread) is a lesson by itself.
+
+Add `tape.legend` to both files: ru «▲ — сделку начал покупатель (купил по цене продавцов), ▼ — продавец (продал по
+цене покупателей).», en «▲ — a buyer started the trade (bought at the sellers' price), ▼ — a seller did (sold at the
+buyers' price).» In `TradesTape.tsx` show it in a `<p className="hint">` right under the `<h2>`, as other panels show
+hints (look for `className="hint"` in `src/components/`). The test reads both json files and the component as text,
+like the proposal above. Do not change the arrows, the rows or the styles.
+
+### AUTO-20261216-16 — Web session review: the summary says what «результат» counts and uses «средний R», like the mobile app
+- status: todo
+- size: S
+- paths: `clients/web/src/i18n/ru.json`, `clients/web/src/i18n/en.json`, `clients/web/src/i18n/review-words.test.ts`
+- verify: `cd clients/web && npm ci && npx vitest run src/i18n && npx tsc -b`
+- expect: green; the new test: ru `review.summary` has no «матожидание» and contains «средний R»; en has no "expectancy" and contains "average R"; ru `review.hint` contains «по последней цене» and «комисси», en contains "last price" and "fee"; every `{{…}}` placeholder of `review.summary` is unchanged in both files
+- source: docs/backlog/proposals/2026-12-16-user.md#6
+- added: 2026-12-16
+
+Why: right after one market buy of 3 SILK the web «Разбор сессии» said «Заявок: 1, с заметкой: 0, в плюс: 0, результат: −0,51 SPARK, матожидание: —» with the hint «Описывает, что произошло, — не совет. R = результат / плановый риск.» (`ru.json` `review.summary`, `review.hint`). I still hold the 3 SILK and sold nothing, so «результат −0,51» read as «I already lost money». The projection counts an open buy at the last price, fees included (`SessionReviewProjection.java:19-20`: «BUY: (mark − price) × qty − fee», mark = the last price now), and nothing on the screen says so. «Матожидание» is a word from a probability course; the mobile app calls the same number «Средний R» (`clients/mobile/src/i18n/ru.json` `review.expectancy`).
+
+Change only two values in each file. ru `review.summary`: «Заявок: {{orders}}, с заметкой: {{annotated}}, в плюс:
+{{wins}}, результат: {{result}} {{currency}}, средний R: {{exp}}»; ru `review.hint`: «Описывает, что произошло, — не
+совет. Результат — по последней цене, с комиссиями, даже если вы ещё ничего не продали. R = результат / плановый
+риск.» en `review.summary`: «… result: {{result}} {{currency}}, average R: {{exp}}»; en `review.hint`: «Describes
+what happened, not advice. The result is at the last price, fees included, even if you have not sold yet. R =
+result / planned risk.» The test reads the json files as the existing tests in `src/i18n/` do. Do not touch
+`SessionReview.tsx`, the mobile app or the backend.

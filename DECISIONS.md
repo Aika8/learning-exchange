@@ -650,6 +650,15 @@ Build and CI
   отменяется так: create `src/assets.ts` with `ASSET_SCALE`/`assetScale`, re-point `home.tsx`, `statement.ts` and
   `GenUi.tsx` at it.
 
+- LE-270 (web, one asset-scale table): the task says the parity test compares with mobile's `ASSET_SCALE` from
+  `clients/mobile/src/assets` "added by LE-250"; LE-250 did not add that file (see the bullet above), and mobile's
+  only table is `SCALE` in `clients/mobile/src/statement.ts`. `src/parity-assets.test.ts` therefore compares the web
+  `ASSET_SCALE` with that table. It reads the mobile file as text and parses the object literal instead of importing
+  it: an import makes Vite transform the file with mobile's `tsconfig.json`, which extends `expo/tsconfig.base`, and
+  the web job has no mobile `node_modules` (even `?raw` goes through that transform). Решено без Айки — отменяется
+  так: once AUTO-20261216-2 creates `clients/mobile/src/assets.ts`, point the test's path and regex at it (or import
+  it, if mobile's tsconfig no longer gets in the way).
+
 - LE-001: what "arrival index" of a live order means in `engine.model.Runner` — chosen: the 0-based index of the
   action that submitted it (unique, increases with time, so it orders orders the way time priority does). Not taken:
   a separate counter over submits only (same order, one more number to explain) or the book id (ids also go to market
@@ -1531,6 +1540,27 @@ Build and CI
   Vite types are not installed in mobile. Отменяется так: give `src/stopTicket.ts` its own parser or a static import,
   and turn the test's dynamic import back into `import { fieldsFor } from '../../web/src/m2a.ts'` (with web types
   excluded from the mobile tsconfig).
+- LE-263 (mobile API errors): the copy of the new `errors.SERVER` key is a draft for Aika — «Сервер не смог ответить
+  — попробуйте ещё раз» / «The server could not answer — try again». `unwrap` reads the Problem `code` loosely (any
+  non-empty string wins over the status), then a 5xx → `SERVER`, a 401 → `UNAUTHORIZED`, anything else
+  `BAD_REQUEST`; `errorKey` takes the known codes from the caller (a Set or an array) so the module stays free of the
+  i18n catalogues, and call sites are not switched to it in this task. решено без Айки — отменяется так: edit the two
+  catalogue lines, or drop the status branch in `codeOf` (`clients/mobile/src/api/result.ts`).
+- LE-262: what the mobile socket does with a message it cannot read — chosen: `Channels.dispatch` ignores invalid JSON
+  (and non-object JSON) instead of throwing inside `onmessage`, as it already ignored messages with only `error`; a
+  second `remove()` of the same subscription is a no-op (`last: false`). Not taken: logging bad frames to the console
+  (noise on a phone, nothing the user can do). Решено без Айки — отменяется так: drop the `try/catch` in
+  `clients/mobile/src/api/channels.ts` `dispatch` and the broken-message case of `test/channels.test.mjs`.
+
+- LE-265 (web API errors): `ApiError`, `unwrap`, `call`, `errorKey` and `failureCode` now live in
+  `clients/web/src/api/result.ts` (type imports only) and are re-exported from `client.ts`; no call site changed
+  (LE-266). Rules, the same as mobile's LE-263: a Problem code always wins; without one a 401 is `UNAUTHORIZED`, a 5xx
+  `SERVER`, anything else `BAD_REQUEST`; a thrown fetch is `NETWORK`; `errorKey` maps a code in `known` to
+  `errors.<CODE>`, an unknown code to `errors.BAD_REQUEST`, a non-`ApiError` to `errors.NETWORK`. `known` is a plain
+  string list (callers pass `Object.keys(<catalogue>.errors)`). New copy, a draft for Aika: `errors.SERVER` —
+  «Сервер не смог ответить — попробуйте ещё раз» / «The server could not answer — try again», the same text as the
+  mobile one. Решено без Айки — отменяется так: change the two `errors.SERVER` strings, or drop the status rules in
+  `failureCode` to get the old "everything without a code is BAD_REQUEST".
 
 - LE-271 (web order form, test against mobile): `src/orderForm.test.ts` loads mobile's `finance.ts` and `ticket.ts`
   through Node's own loader (`createRequire` from `process.getBuiltinModule('module')`, require of ESM with type

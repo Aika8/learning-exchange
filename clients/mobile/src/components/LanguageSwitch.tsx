@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { switchValue } from '../i18n/pick';
 import { useSession } from '../store/session';
 import { spacing } from '../theme/theme';
 import { Caption, Card, Segmented } from './ui';
@@ -12,7 +13,7 @@ export function LanguageSwitch() {
       <Caption>{t('settings.language')}</Caption>
       <Segmented
         testIDPrefix="lang"
-        value={i18n.language === 'en' ? 'en' : 'ru'}
+        value={switchValue(i18n.language)}
         onChange={(l) => {
           setLang(l);
           void i18n.changeLanguage(l);
