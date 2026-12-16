@@ -1508,6 +1508,12 @@ Build and CI
   `floor(balance × rate / D)` whenever that product fitted, so every journal replays the same; only a sum that no
   longer fits (`Math.addExact`) skips the deposit (no event, `lastAccrualTs` kept). Отменяется так: restore the
   `multiplyExact` line and remove the catch.
+- LE-251 (mobile instrument screen): `detailLink(kind)` in `clients/mobile/src/instrument.ts` returns the i18n key of
+  the link text (`labelKey`) next to the task's `pathname` and `testID`, so the screen renders one `Pressable` instead
+  of three per-kind copies and keeps no kind→label lookup of its own. The kind list in the test is read from the
+  `Instrument.kind` union in `src/api/schema.d.ts` (there is no named `InstrumentKind`), so a new kind fails the test
+  until it is mapped. Решено без Айки — отменяется так: drop `labelKey` and pick the label in the screen by
+  `link.testID`.
 - AUTO-20261215-5: решено без Айки — what fee does a fund pay when NAV × TER × days does not fit a long? Options:
   (a) compute it exactly (`BigInteger`, `Funds.feeFor`), capped by the custody's cash as before; (b) skip the charge;
   (c) cap the days. Chosen (a): the same number wherever the old formula worked (so every journal replays the same),
