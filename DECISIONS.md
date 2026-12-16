@@ -650,6 +650,15 @@ Build and CI
   отменяется так: create `src/assets.ts` with `ASSET_SCALE`/`assetScale`, re-point `home.tsx`, `statement.ts` and
   `GenUi.tsx` at it.
 
+- LE-270 (web, one asset-scale table): the task says the parity test compares with mobile's `ASSET_SCALE` from
+  `clients/mobile/src/assets` "added by LE-250"; LE-250 did not add that file (see the bullet above), and mobile's
+  only table is `SCALE` in `clients/mobile/src/statement.ts`. `src/parity-assets.test.ts` therefore compares the web
+  `ASSET_SCALE` with that table. It reads the mobile file as text and parses the object literal instead of importing
+  it: an import makes Vite transform the file with mobile's `tsconfig.json`, which extends `expo/tsconfig.base`, and
+  the web job has no mobile `node_modules` (even `?raw` goes through that transform). Решено без Айки — отменяется
+  так: once AUTO-20261216-2 creates `clients/mobile/src/assets.ts`, point the test's path and regex at it (or import
+  it, if mobile's tsconfig no longer gets in the way).
+
 - LE-001: what "arrival index" of a live order means in `engine.model.Runner` — chosen: the 0-based index of the
   action that submitted it (unique, increases with time, so it orders orders the way time priority does). Not taken:
   a separate counter over submits only (same order, one more number to explain) or the book id (ids also go to market
@@ -1542,6 +1551,25 @@ Build and CI
   second `remove()` of the same subscription is a no-op (`last: false`). Not taken: logging bad frames to the console
   (noise on a phone, nothing the user can do). Решено без Айки — отменяется так: drop the `try/catch` in
   `clients/mobile/src/api/channels.ts` `dispatch` and the broken-message case of `test/channels.test.mjs`.
+
+- LE-265 (web API errors): `ApiError`, `unwrap`, `call`, `errorKey` and `failureCode` now live in
+  `clients/web/src/api/result.ts` (type imports only) and are re-exported from `client.ts`; no call site changed
+  (LE-266). Rules, the same as mobile's LE-263: a Problem code always wins; without one a 401 is `UNAUTHORIZED`, a 5xx
+  `SERVER`, anything else `BAD_REQUEST`; a thrown fetch is `NETWORK`; `errorKey` maps a code in `known` to
+  `errors.<CODE>`, an unknown code to `errors.BAD_REQUEST`, a non-`ApiError` to `errors.NETWORK`. `known` is a plain
+  string list (callers pass `Object.keys(<catalogue>.errors)`). New copy, a draft for Aika: `errors.SERVER` —
+  «Сервер не смог ответить — попробуйте ещё раз» / «The server could not answer — try again», the same text as the
+  mobile one. Решено без Айки — отменяется так: change the two `errors.SERVER` strings, or drop the status rules in
+  `failureCode` to get the old "everything without a code is BAD_REQUEST".
+
+- LE-271 (web order form, test against mobile): `src/orderForm.test.ts` loads mobile's `finance.ts` and `ticket.ts`
+  through Node's own loader (`createRequire` from `process.getBuiltinModule('module')`, require of ESM with type
+  stripping), not with a plain `import`. A plain import goes through vite, which reads `clients/mobile/tsconfig.json`;
+  that extends `expo/tsconfig.base` and fails when mobile's `node_modules` are missing — and `make test` runs the web
+  tests before it installs mobile's in a clean clone. Types still come from `import type`, so web's `tsc` checks the
+  signatures. Not taken: changing `vite.config.ts` or the Makefile order (outside the task's paths), or copying
+  mobile's code into the test. Решено без Айки — отменяется так: replace the two `nodeRequire` lines with plain
+  imports once mobile's dependencies are always installed before the web tests.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 

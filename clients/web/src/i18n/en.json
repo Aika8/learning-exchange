@@ -105,6 +105,7 @@
     "NOT_OWNER": "Not your order",
     "NOT_OPEN": "Order is no longer open",
     "ACCOUNT_EXISTS": "Account exists",
+    "SERVER": "The server could not answer — try again",
     "NETWORK": "Server unreachable — is make dev running?",
     "LEVERAGE_NOT_ALLOWED": "Leverage not allowed for this instrument",
     "UNKNOWN_POSITION": "Position not found",

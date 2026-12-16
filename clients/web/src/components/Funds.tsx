@@ -5,8 +5,7 @@ import { formatMinor } from '../money';
 import { bpsPercent } from '../m2a';
 import { signedPercent } from '../m2b';
 import { fundGapBps } from '../m2c';
-
-const SCALE = 2; // fund money is in SPARK minor units
+import { SPARK_SCALE } from '../assets';
 
 /** Funds by their real names (instrument ids); lore names belong to the game BFF only. */
 export function Funds() {
@@ -14,7 +13,7 @@ export function Funds() {
   const list = useFunds().data ?? [];
   const [picked, setPicked] = useState<string | null>(null);
   const f = list.find((x) => x.instrument === picked) ?? list[0];
-  const money = (v: number | null | undefined) => (v == null ? '—' : formatMinor(v, SCALE, i18n.language));
+  const money = (v: number | null | undefined) => (v == null ? '—' : formatMinor(v, SPARK_SCALE, i18n.language));
   const pct = (bps: number | null | undefined) => (bps == null ? '—' : `${bpsPercent(bps, i18n.language)}%`);
   const signed = (bps: number | null | undefined) => (bps == null ? '—' : `${signedPercent(bps, i18n.language)}%`);
 
