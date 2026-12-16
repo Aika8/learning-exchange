@@ -1,21 +1,23 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, unwrap } from '../api/client';
+import { api, unwrap } from '../api/client';
 import { useSavings } from '../hooks';
 import { formatMinor, parseToMinor } from '../money';
 import { bpsPercent } from '../m2a';
 import { SPARK_SCALE } from '../assets';
+import { useErrorText } from './errorText';
 
 export function Savings() {
   const { t, i18n } = useTranslation();
+  const errorText = useErrorText();
   const qc = useQueryClient();
   const overview = useSavings().data;
   const [amount, setAmount] = useState('1000');
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const money = (v: number | null | undefined) => (v == null ? '—' : formatMinor(v, SPARK_SCALE, i18n.language));
   const refresh = () => ['savings', 'me', 'statement'].forEach((k) => void qc.invalidateQueries({ queryKey: [k] }));
-  const onError = (e: Error) => setMessage({ ok: false, text: t(`errors.${e instanceof ApiError ? e.code : 'NETWORK'}`) });
+  const onError = (e: Error) => setMessage({ ok: false, text: errorText(e) });
   const minor = parseToMinor(amount, SPARK_SCALE);
 
   const open = useMutation({

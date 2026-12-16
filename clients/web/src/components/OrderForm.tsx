@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, unwrap, type BookSnapshot, type Instrument } from '../api/client';
+import { api, unwrap, type BookSnapshot, type Instrument } from '../api/client';
 import { formatMinor } from '../money';
 import { orderPreview } from '../orderForm';
 import type { MarketState, Mood } from '../api/client';
 import { buildJournal } from '../m2c';
 import { PositionSize } from './PositionSize';
+import { useErrorText } from './errorText';
 
 const MARKET_STATES: MarketState[] = ['TREND_UP', 'TREND_DOWN', 'RANGE', 'VOLATILE', 'NEWS'];
 const MOODS: Mood[] = ['CALM', 'CONFIDENT', 'ANXIOUS', 'FOMO', 'REVENGE', 'BORED'];
 
 export function OrderForm({ instrument, book }: { instrument: Instrument; book: BookSnapshot | null }) {
   const { t, i18n } = useTranslation();
+  const errorText = useErrorText();
   const qc = useQueryClient();
   const [side, setSide] = useState<'BUY' | 'SELL'>('BUY');
   const [type, setType] = useState<'LIMIT' | 'MARKET'>('LIMIT');
@@ -44,7 +46,7 @@ export function OrderForm({ instrument, book }: { instrument: Instrument; book: 
       void qc.invalidateQueries({ queryKey: ['orders'] });
       void qc.invalidateQueries({ queryKey: ['me'] });
     },
-    onError: (e) => setMessage({ ok: false, text: t(`errors.${e instanceof ApiError ? e.code : 'NETWORK'}`) }),
+    onError: (e) => setMessage({ ok: false, text: errorText(e) }),
   });
 
   const fill = (p: number | undefined) => p !== undefined && setPrice(formatMinor(p, instrument.priceScale, 'en').replace(/,/g, ''));
