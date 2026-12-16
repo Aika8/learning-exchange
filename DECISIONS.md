@@ -1537,6 +1537,11 @@ Build and CI
   `BAD_REQUEST`; `errorKey` takes the known codes from the caller (a Set or an array) so the module stays free of the
   i18n catalogues, and call sites are not switched to it in this task. решено без Айки — отменяется так: edit the two
   catalogue lines, or drop the status branch in `codeOf` (`clients/mobile/src/api/result.ts`).
+- LE-262: what the mobile socket does with a message it cannot read — chosen: `Channels.dispatch` ignores invalid JSON
+  (and non-object JSON) instead of throwing inside `onmessage`, as it already ignored messages with only `error`; a
+  second `remove()` of the same subscription is a no-op (`last: false`). Not taken: logging bad frames to the console
+  (noise on a phone, nothing the user can do). Решено без Айки — отменяется так: drop the `try/catch` in
+  `clients/mobile/src/api/channels.ts` `dispatch` and the broken-message case of `test/channels.test.mjs`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
