@@ -650,6 +650,15 @@ Build and CI
   отменяется так: create `src/assets.ts` with `ASSET_SCALE`/`assetScale`, re-point `home.tsx`, `statement.ts` and
   `GenUi.tsx` at it.
 
+- LE-270 (web, one asset-scale table): the task says the parity test compares with mobile's `ASSET_SCALE` from
+  `clients/mobile/src/assets` "added by LE-250"; LE-250 did not add that file (see the bullet above), and mobile's
+  only table is `SCALE` in `clients/mobile/src/statement.ts`. `src/parity-assets.test.ts` therefore compares the web
+  `ASSET_SCALE` with that table. It reads the mobile file as text and parses the object literal instead of importing
+  it: an import makes Vite transform the file with mobile's `tsconfig.json`, which extends `expo/tsconfig.base`, and
+  the web job has no mobile `node_modules` (even `?raw` goes through that transform). Решено без Айки — отменяется
+  так: once AUTO-20261216-2 creates `clients/mobile/src/assets.ts`, point the test's path and regex at it (or import
+  it, if mobile's tsconfig no longer gets in the way).
+
 - LE-001: what "arrival index" of a live order means in `engine.model.Runner` — chosen: the 0-based index of the
   action that submitted it (unique, increases with time, so it orders orders the way time priority does). Not taken:
   a separate counter over submits only (same order, one more number to explain) or the book id (ids also go to market
