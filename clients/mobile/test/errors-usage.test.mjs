@@ -27,8 +27,7 @@ const RULES = [
   {
     name: "errors.NETWORK shown by hand",
     bad: /t\(\s*['"]errors\.NETWORK['"]/,
-    // ask.tsx is outside LE-264's paths; tracked in docs/backlog/tech-debt/2026-12-16-LE-264-1.md.
-    except: new Set(['app/ask.tsx']),
+    except: new Set(),
   },
 ];
 
