@@ -10319,3 +10319,19 @@ result / planned risk.» The test reads the json files as the existing tests in 
 Why: `clients/web/src/components/OrderForm.tsx:49-54` — since AUTO-20261216-13, an edit clears the message under the form. But if the user edits while a submit is still pending, `onSuccess`/`onError` sets the old order's result under the new, edited order, which is the confusion that task fixed, only in a narrower window. Found by AUTO-20261216-13, reviewer, 2026-12-17
 
 Keep an edit counter (or a submit token) in the form. Capture it when `place.mutate()` starts, and set the message in `onSuccess`/`onError` only if no edit happened since. Put the comparison in a small pure helper with a test. Do not change texts or the request.
+
+### AUTO-20261217-2 — Mobile «Спросить»: show the question's error through useErrorText
+- status: todo
+- size: S
+- paths: `clients/mobile/src/app/ask.tsx`, `clients/mobile/test/errors-usage.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; `ask.tsx` no longer in the scan's exceptions for `errors.NETWORK`
+- source: docs/backlog/tech-debt/2026-12-16-LE-264-1.md#1
+- added: 2026-12-17
+- priority: bug
+
+Why: `clients/mobile/src/app/ask.tsx:53` — `{ask.error && … t('errors.NETWORK')}` says «Сервер недоступен» even when the server refused the question (e.g. UNAUTHORIZED, SERVER); found by LE-264, executor, 2026-12-16
+
+Add `const errText = useErrorText();` (from `../components/errorText`) and show `errText(ask.error)`. Then remove
+`app/ask.tsx` from the `except` set of the `errors.NETWORK` rule in `test/errors-usage.test.mjs` (that test fails
+if the exception stays once it is no longer needed).
