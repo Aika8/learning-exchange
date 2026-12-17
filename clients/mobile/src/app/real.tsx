@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useErrorText } from '../components/errorText';
 import { bankLabel, sourceLabel } from '../realLabels';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, call, type Schemas } from '../api/client';
+import { api, call, type Schemas } from '../api/client';
 import { usePaperPositions, useRealWorld } from '../hooks';
 import { newIdempotencyKey } from '../m2b';
 import { parseToMinor } from '../money';
@@ -18,6 +19,7 @@ import { useFmt } from '../components/format';
 export default function RealWorldScreen() {
   const c = useColors();
   const { t } = useTranslation();
+  const errText = useErrorText();
   const f = useFmt();
   const qc = useQueryClient();
   const real = useRealWorld();
@@ -29,7 +31,7 @@ export default function RealWorldScreen() {
   const [qty, setQty] = useState('1');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const sym = chosenSymbol(symbol, quotes);
-  const err = (e: unknown) => setMsg({ ok: false, text: t(`errors.${e instanceof ApiError ? e.code : 'NETWORK'}`, { defaultValue: t('errors.BAD_REQUEST') }) });
+  const err = (e: unknown) => setMsg({ ok: false, text: errText(e) });
   const refresh = () => void qc.invalidateQueries({ queryKey: ['paper'] });
 
   const open = useMutation({
@@ -50,7 +52,7 @@ export default function RealWorldScreen() {
     <Screen footer={<TabBar />}>
       <Title>{t('real.title')}</Title>
       <Caption>{t('real.subtitle')}</Caption>
-      {real.error && <Caption color={c.negative}>{t('errors.NETWORK')}</Caption>}
+      {real.error && <Caption color={c.negative}>{errText(real.error)}</Caption>}
       {quotes.map((q) => (
         <Card key={q.symbol} style={{ gap: 4 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
