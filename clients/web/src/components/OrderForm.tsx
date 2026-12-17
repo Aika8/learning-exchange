@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, unwrap, type BookSnapshot, type Instrument } from '../api/client';
@@ -7,7 +7,7 @@ import { orderPreview } from '../orderForm';
 import type { MarketState, Mood } from '../api/client';
 import { buildJournal } from '../m2c';
 import { PositionSize } from './PositionSize';
-import { edited } from '../formEdit';
+import { edited, editGuard } from '../formEdit';
 
 const MARKET_STATES: MarketState[] = ['TREND_UP', 'TREND_DOWN', 'RANGE', 'VOLATILE', 'NEWS'];
 const MOODS: Mood[] = ['CALM', 'CONFIDENT', 'ANXIOUS', 'FOMO', 'REVENGE', 'BORED'];
@@ -24,8 +24,13 @@ export function OrderForm({ instrument, book }: { instrument: Instrument; book: 
   const [mood, setMood] = useState<Mood | ''>('');
   const [riskMinor, setRiskMinor] = useState<number | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  // A user edit of the order itself clears the message of the last submit (journal and position size do not).
-  const clear = () => setMessage(null);
+  // A user edit of the order itself clears the message of the last submit (journal and position size do not),
+  // and makes the result of a submit still in flight stale: it is not shown under the edited order.
+  const guard = useRef(editGuard()).current;
+  const clear = () => {
+    guard.edit();
+    setMessage(null);
+  };
   const editSide = edited(setSide, clear);
   const editType = edited(setType, clear);
   const editPrice = edited(setPrice, clear);
@@ -37,7 +42,7 @@ export function OrderForm({ instrument, book }: { instrument: Instrument; book: 
   });
 
   const place = useMutation({
-    mutationFn: async () =>
+    mutationFn: async (_token: number) =>
       unwrap(
         await api.POST('/orders', {
           params: { header: { 'Idempotency-Key': crypto.randomUUID() } },
@@ -46,12 +51,14 @@ export function OrderForm({ instrument, book }: { instrument: Instrument; book: 
             ...(type === 'LIMIT' ? { price: priceMinor! } : {}) },
         }),
       ),
-    onSuccess: (o) => {
-      setMessage({ ok: true, text: t('form.placed', { id: o.orderId, status: t(`status.${o.status}`) }) });
+    onSuccess: (o, token) => {
+      if (guard.current(token)) setMessage({ ok: true, text: t('form.placed', { id: o.orderId, status: t(`status.${o.status}`) }) });
       void qc.invalidateQueries({ queryKey: ['orders'] });
       void qc.invalidateQueries({ queryKey: ['me'] });
     },
-    onError: (e) => setMessage({ ok: false, text: t(`errors.${e instanceof ApiError ? e.code : 'NETWORK'}`) }),
+    onError: (e, token) => {
+      if (guard.current(token)) setMessage({ ok: false, text: t(`errors.${e instanceof ApiError ? e.code : 'NETWORK'}`) });
+    },
   });
 
   const fill = (p: number | undefined) => p !== undefined && editPrice(formatMinor(p, instrument.priceScale, 'en').replace(/,/g, ''));
@@ -60,7 +67,7 @@ export function OrderForm({ instrument, book }: { instrument: Instrument; book: 
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (valid) place.mutate();
+        if (valid) place.mutate(guard.token());
         else setMessage({ ok: false, text: t('form.invalid') });
       }}
     >
