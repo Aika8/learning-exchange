@@ -1577,6 +1577,11 @@ Build and CI
   no token, as the old `token ? … : null` did. Отменяется так: restore the two lines in `App.tsx` and delete
   `socketEffect.ts`.
 
+- LE-276 (web socket tests): решено без Айки: `MarketSocket` drops a WebSocket frame that is not valid JSON
+  (the parse in `onmessage` is wrapped in try/catch) instead of throwing out of the handler; the socket keeps
+  delivering later frames. No other bug was found by the new `socket.test.ts`. Not taken: logging the bad frame to the
+  console (noise in tests, no consumer). Отменяется так: remove the try/catch around `JSON.parse` in `socket.ts`.
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
