@@ -10305,3 +10305,17 @@ Change only two values in each file. ru `review.summary`: «Заявок: {{orde
 what happened, not advice. The result is at the last price, fees included, even if you have not sold yet. R =
 result / planned risk.» The test reads the json files as the existing tests in `src/i18n/` do. Do not touch
 `SessionReview.tsx`, the mobile app or the backend.
+
+### AUTO-20261217-1 — Web order form: ignore a submit result that lands after the order was edited
+- status: todo
+- size: S
+- paths: `clients/web/src/components/OrderForm.tsx`, `clients/web/src/formEdit.ts`, `clients/web/src/formEdit.test.ts`
+- verify: `cd clients/web && npm ci && npx vitest run src/formEdit.test.ts && npx tsc -b`
+- expect: green; a new pure-helper test shows that a result from a submit made before the last edit is dropped, and the result of the latest submit is shown
+- source: issue#600#1
+- added: 2026-12-17
+- priority: bug
+
+Why: `clients/web/src/components/OrderForm.tsx:49-54` — since AUTO-20261216-13, an edit clears the message under the form. But if the user edits while a submit is still pending, `onSuccess`/`onError` sets the old order's result under the new, edited order, which is the confusion that task fixed, only in a narrower window. Found by AUTO-20261216-13, reviewer, 2026-12-17
+
+Keep an edit counter (or a submit token) in the form. Capture it when `place.mutate()` starts, and set the message in `onSuccess`/`onError` only if no edit happened since. Put the comparison in a small pure helper with a test. Do not change texts or the request.

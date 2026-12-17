@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap, type AccountChanged, type BookSnapshot, type Clock, type Trade } from './api/client';
 import { MarketSocket } from './api/socket';
 import { queriesFor } from './m2a';
+import { TRADES_CAP, mergeTrades } from './tape';
 
 export function useInstruments() {
   return useQuery({
@@ -55,9 +56,7 @@ export function useMarket(socket: MarketSocket | null, instrumentId: string) {
     setTrades([]);
     const offs = [
       socket.subscribe(`market.${instrumentId}.book`, (d) => setBook(d as BookSnapshot)),
-      socket.subscribe(`market.${instrumentId}.trades`, (d) =>
-        setTrades((prev) => [...(d as Trade[]).slice().reverse(), ...prev].slice(0, 40)),
-      ),
+      socket.subscribe(`market.${instrumentId}.trades`, (d) => setTrades((prev) => mergeTrades(prev, d as Trade[], TRADES_CAP))),
     ];
     return () => offs.forEach((off) => off());
   }, [socket, instrumentId]);
