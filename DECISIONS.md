@@ -1570,6 +1570,11 @@ Build and CI
   signatures. Not taken: changing `vite.config.ts` or the Makefile order (outside the task's paths), or copying
   mobile's code into the test. Решено без Айки — отменяется так: replace the two `nodeRequire` lines with plain
   imports once mobile's dependencies are always installed before the web tests.
+- LE-274 (web real-world panel, decisions order): the base-rate history was shown with `.slice().reverse()`, which
+  is newest first only if the server sends it oldest first. `decisionsNewestFirst` in `src/realView.ts` now sorts by
+  `date` descending, so the task's "decisions in random order" holds; for oldest-first input the result is the same
+  as before. Not taken: keeping the bare reverse (depends on the server's order). Решено без Айки — отменяется так:
+  replace the sort in `decisionsNewestFirst` with `history.slice().reverse()`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
