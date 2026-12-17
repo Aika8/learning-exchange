@@ -8,6 +8,7 @@ import { radius, useColors } from '../theme/theme';
 import { Button, Caption, Screen, Title } from '../components/ui';
 import { GenUiBlockView } from '../components/GenUi';
 import { TabBar } from '../components/TabBar';
+import { useErrorText } from '../components/errorText';
 
 const QUICK = ['ask.q.coupons', 'ask.q.balance', 'ask.q.trades'] as const;
 
@@ -18,6 +19,7 @@ const QUICK = ['ask.q.coupons', 'ask.q.balance', 'ask.q.trades'] as const;
 export default function AskScreen() {
   const c = useColors();
   const { t, i18n } = useTranslation();
+  const errText = useErrorText();
   const [question, setQuestion] = useState('');
   const ask = useMutation({
     mutationFn: (q: string) => call(api.POST('/bff/mobile/genui', { body: { question: q, lang: langOf(i18n.language) } })),
@@ -50,7 +52,7 @@ export default function AskScreen() {
         <Button testID="ask-send" title={t('ask.send')} disabled={ask.isPending || !question.trim()} onPress={() => send(question)} />
       </View>
       {ask.isPending && <Caption>{t('ask.thinking')}</Caption>}
-      {ask.error && <Caption color={c.negative}>{t('errors.NETWORK')}</Caption>}
+      {ask.error && <Caption color={c.negative}>{errText(ask.error)}</Caption>}
       {s && (
         <View testID="genui-screen" style={{ gap: 12 }}>
           <Title>{s.title}</Title>
