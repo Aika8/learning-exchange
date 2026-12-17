@@ -4,14 +4,13 @@ import { formatMinor } from '../money';
 import { bpsPercent } from '../m2a';
 import { x100 } from '../m2b';
 import { useTime } from './M2bPanels';
-
-const SCALE = 2; // bond money is in SPARK minor units
+import { SPARK_SCALE } from '../assets';
 
 export function Bonds() {
   const { t, i18n } = useTranslation();
   const time = useTime();
   const bonds = useBonds().data ?? [];
-  const money = (v: number) => formatMinor(v, SCALE, i18n.language);
+  const money = (v: number) => formatMinor(v, SPARK_SCALE, i18n.language);
   const pct = (bps: number) => `${bpsPercent(bps, i18n.language)}%`;
 
   return (

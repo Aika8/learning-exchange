@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, unwrap, type BookSnapshot, type Instrument } from '../api/client';
-import { formatMinor, parseToMinor } from '../money';
+import { formatMinor } from '../money';
+import { orderPreview } from '../orderForm';
 import type { MarketState, Mood } from '../api/client';
 import { buildJournal } from '../m2c';
 import { PositionSize } from './PositionSize';
@@ -30,12 +31,10 @@ export function OrderForm({ instrument, book }: { instrument: Instrument; book: 
   const editPrice = edited(setPrice, clear);
   const editQty = edited(setQty, clear);
 
-  const priceMinor = type === 'LIMIT' ? parseToMinor(price, instrument.priceScale) : null;
-  const qtyUnits = parseToMinor(qty, instrument.qtyScale);
-  const refPrice = type === 'LIMIT' ? priceMinor : (side === 'BUY' ? book?.asks[0]?.price : book?.bids[0]?.price) ?? null;
-  const notional = refPrice && qtyUnits ? refPrice * qtyUnits : null;
-  const fee = notional ? Math.floor((notional * instrument.feeBps) / 10_000) : null;
-  const valid = qtyUnits !== null && (type === 'MARKET' || priceMinor !== null);
+  const { priceMinor, qtyUnits, refPrice, notional, fee, valid } = orderPreview({
+    side, type, price, qty, book,
+    priceScale: instrument.priceScale, qtyScale: instrument.qtyScale, feeBps: instrument.feeBps,
+  });
 
   const place = useMutation({
     mutationFn: async () =>

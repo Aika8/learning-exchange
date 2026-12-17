@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useMe } from '../hooks';
 import { formatMinor } from '../money';
-
-const SCALE: Record<string, number> = { SPARK: 2, SILK: 0, AMBER: 0 };
+import { assetScale } from '../assets';
 
 export function Balances() {
   const { t, i18n } = useTranslation();
@@ -24,8 +23,8 @@ export function Balances() {
           {me?.balances.map((b) => (
             <tr key={b.asset} data-testid={`balance-${b.asset}`}>
               <td>{b.asset}</td>
-              <td>{formatMinor(b.available, SCALE[b.asset] ?? 0, i18n.language)}</td>
-              <td>{formatMinor(b.reserved, SCALE[b.asset] ?? 0, i18n.language)}</td>
+              <td>{formatMinor(b.available, assetScale(b.asset), i18n.language)}</td>
+              <td>{formatMinor(b.reserved, assetScale(b.asset), i18n.language)}</td>
             </tr>
           ))}
         </tbody>
