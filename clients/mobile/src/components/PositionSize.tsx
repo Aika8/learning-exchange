@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useErrorText } from './errorText';
 import type { Instrument } from '../api/client';
 import { atrPositionSize, bpsToPercent, positionSize, stopFromDistance } from '../finance';
 import { useAtr } from '../hooks';
@@ -23,6 +24,7 @@ type Side = 'BUY' | 'SELL';
 export function PositionSize({ instrument, capital, lastPrice, onUse, onRisk }: { instrument: Instrument; capital?: number; lastPrice?: number | null; onUse: (qty: string, stop: string, side: Side) => void; onRisk?: (riskMoney: number | null) => void }) {
   const c = useColors();
   const { t, i18n } = useTranslation();
+  const errText = useErrorText();
   const ps = instrument.priceScale;
   const dec = i18n.language.startsWith('ru') ? ',' : '.';
   const [mode, setMode] = useState<Mode>('PRICE');
@@ -86,7 +88,7 @@ export function PositionSize({ instrument, capital, lastPrice, onUse, onRisk }: 
               </>
             ) : (
               <Caption color={c.warning} testID="size-atr-not-ready">
-                {atr.error ? t('errors.NETWORK') : a ? t('size.atrNotReady', { have: a.candles, need: a.period + 1 }) : '…'}
+                {atr.error ? errText(atr.error) : a ? t('size.atrNotReady', { have: a.candles, need: a.period + 1 }) : '…'}
               </Caption>
             )}
           </Card>

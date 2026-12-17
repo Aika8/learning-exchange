@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useErrorText } from '../components/errorText';
 import { api, call, type Schemas } from '../api/client';
 import { radius, useColors } from '../theme/theme';
 import { Button, Caption, Card, Screen, Title } from '../components/ui';
@@ -12,6 +13,7 @@ import { QUESTION_MAX, QUICK_QUESTIONS, askLang, cleanQuestion, sourceLabel } fr
 export default function AssistantScreen() {
   const c = useColors();
   const { t, i18n } = useTranslation();
+  const errText = useErrorText();
   const [question, setQuestion] = useState('');
   const ask = useMutation({
     mutationFn: (q: string) =>
@@ -44,7 +46,7 @@ export default function AssistantScreen() {
       />
       <Button testID="assistant-ask" title={t('assistant.ask')} disabled={ask.isPending || !cleanQuestion(question)} onPress={() => send(question)} />
       {ask.isPending && <Caption>…</Caption>}
-      {ask.error && <Caption color={c.negative}>{t('errors.NETWORK')}</Caption>}
+      {ask.error && <Caption color={c.negative}>{errText(ask.error)}</Caption>}
       {a && label && (
         <Card style={{ gap: 8 }}>
           <Text testID="assistant-answer" style={{ color: c.textPrimary, fontSize: 16, lineHeight: 22 }}>{a.answer}</Text>

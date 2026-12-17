@@ -5,10 +5,9 @@ import { api, unwrap, type ConditionalKind, type Instrument } from '../api/clien
 import { fieldsFor, type ConditionalField } from '../m2a';
 import { parseToMinor } from '../money';
 import { useErrorText } from './errorText';
+import { conditionalBody, isOptional, isValid, parseFields } from '../stopForm';
 
 const KINDS: ConditionalKind[] = ['STOP_LIMIT', 'STOP_MARKET', 'TRAILING_TP', 'TP_SL'];
-/** Fields that may stay empty (TP_SL stop leg limit = market; protective spread = backend default). */
-const OPTIONAL: ConditionalField[] = ['protectiveSpread'];
 
 export function StopForm({ instrument }: { instrument: Instrument }) {
   const { t } = useTranslation();
@@ -21,20 +20,17 @@ export function StopForm({ instrument }: { instrument: Instrument }) {
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const fields = fieldsFor(kind);
-  const optional = (f: ConditionalField) => OPTIONAL.includes(f) || (kind === 'TP_SL' && f === 'limitPrice');
-  const parsed = Object.fromEntries(
-    fields.map((f) => [f, values[f]?.trim() ? parseToMinor(values[f]!, instrument.priceScale) : undefined]),
-  ) as Partial<Record<ConditionalField, number | null>>;
+  const optional = (f: ConditionalField) => isOptional(kind, f);
+  const parsed = parseFields(kind, values, instrument.priceScale);
   const qtyUnits = parseToMinor(qty, instrument.qtyScale);
-  const valid = qtyUnits !== null && fields.every((f) => parsed[f] !== null && (parsed[f] !== undefined || optional(f)));
+  const valid = isValid(kind, parsed, qtyUnits);
 
   const place = useMutation({
     mutationFn: async () => {
-      const prices = Object.fromEntries(Object.entries(parsed).filter(([, v]) => v != null)) as Record<string, number>;
       return unwrap(
         await api.POST('/conditional-orders', {
           params: { header: { 'Idempotency-Key': crypto.randomUUID() } },
-          body: { instrument: instrument.id, kind, side, qty: qtyUnits!, ...prices },
+          body: conditionalBody({ instrument: instrument.id, kind, side, qtyUnits: qtyUnits!, parsed }),
         }),
       );
     },

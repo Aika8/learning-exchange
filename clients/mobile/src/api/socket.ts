@@ -1,5 +1,6 @@
 import { WS_URL } from '../config';
 import { Channels } from './channels';
+import { Reconnect } from './reconnect';
 import type { Schemas } from './client';
 
 type Handler = (data: unknown) => void;
@@ -12,6 +13,10 @@ export class MarketSocket {
   private ws: WebSocket | null = null;
   private channels = new Channels();
   private closed = false;
+  private reconnect = new Reconnect({
+    set: (f, ms) => setTimeout(f, ms),
+    clear: (id) => clearTimeout(id as ReturnType<typeof setTimeout>),
+  });
 
   constructor(private readonly token: string | null) {
     this.open();
@@ -27,17 +32,19 @@ export class MarketSocket {
 
   close() {
     this.closed = true;
+    this.reconnect.stop();
     this.ws?.close();
   }
 
   private open() {
+    if (this.closed) return;
     const url = this.token ? `${WS_URL}?token=${encodeURIComponent(this.token)}` : WS_URL;
     const ws = new WebSocket(url);
     this.ws = ws;
     ws.onopen = () => this.channels.channels().forEach((channel) => this.send({ op: 'subscribe', channel }));
     ws.onmessage = (e) => this.channels.dispatch(String(e.data));
     ws.onclose = () => {
-      if (!this.closed) setTimeout(() => this.open(), 1000);
+      if (!this.closed) this.reconnect.schedule(() => this.open());
     };
   }
 

@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useErrorText } from '../components/errorText';
 import type { Schemas } from '../api/client';
 import { useDisplayName, useFund, useFunds } from '../hooks';
 import { useColors } from '../theme/theme';
@@ -19,6 +20,7 @@ export default function FundsScreen() {
 function FundList() {
   const c = useColors();
   const { t } = useTranslation();
+  const errText = useErrorText();
   const f = useFmt();
   const name = useDisplayName();
   const funds = useFunds();
@@ -26,7 +28,7 @@ function FundList() {
     <Screen footer={<TabBar />}>
       <Title>{t('funds.title')}</Title>
       <Caption>{t('funds.intro')}</Caption>
-      {!funds.data && <Caption color={funds.error ? c.negative : undefined}>{funds.error ? t('errors.NETWORK') : '…'}</Caption>}
+      {!funds.data && <Caption color={funds.error ? c.negative : undefined}>{funds.error ? errText(funds.error) : '…'}</Caption>}
       {funds.data?.length === 0 && <Caption>{t('funds.none')}</Caption>}
       {funds.data?.map((fd) => (
         <Pressable key={fd.instrument} testID={`fund-${fd.instrument}`} onPress={() => router.push({ pathname: '/funds', params: { id: fd.instrument } })}>
@@ -53,6 +55,7 @@ function premiumColor(bps: number | null | undefined, c: ReturnType<typeof useCo
 function FundCard({ id }: { id: string }) {
   const c = useColors();
   const { t } = useTranslation();
+  const errText = useErrorText();
   const f = useFmt();
   const name = useDisplayName();
   const q = useFund(id);
@@ -71,7 +74,7 @@ function FundCard({ id }: { id: string }) {
     return (
       <Screen footer={footer}>
         <Title>{name(id, f.lang)}</Title>
-        <Caption color={q.error ? c.negative : undefined}>{q.error ? t('errors.NETWORK') : '…'}</Caption>
+        <Caption color={q.error ? c.negative : undefined}>{q.error ? errText(q.error) : '…'}</Caption>
       </Screen>
     );
   }

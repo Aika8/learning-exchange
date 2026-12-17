@@ -10305,3 +10305,53 @@ Change only two values in each file. ru `review.summary`: «Заявок: {{orde
 what happened, not advice. The result is at the last price, fees included, even if you have not sold yet. R =
 result / planned risk.» The test reads the json files as the existing tests in `src/i18n/` do. Do not touch
 `SessionReview.tsx`, the mobile app or the backend.
+
+### AUTO-20261217-1 — Web order form: ignore a submit result that lands after the order was edited
+- status: todo
+- size: S
+- paths: `clients/web/src/components/OrderForm.tsx`, `clients/web/src/formEdit.ts`, `clients/web/src/formEdit.test.ts`
+- verify: `cd clients/web && npm ci && npx vitest run src/formEdit.test.ts && npx tsc -b`
+- expect: green; a new pure-helper test shows that a result from a submit made before the last edit is dropped, and the result of the latest submit is shown
+- source: issue#600#1
+- added: 2026-12-17
+- priority: bug
+
+Why: `clients/web/src/components/OrderForm.tsx:49-54` — since AUTO-20261216-13, an edit clears the message under the form. But if the user edits while a submit is still pending, `onSuccess`/`onError` sets the old order's result under the new, edited order, which is the confusion that task fixed, only in a narrower window. Found by AUTO-20261216-13, reviewer, 2026-12-17
+
+Keep an edit counter (or a submit token) in the form. Capture it when `place.mutate()` starts, and set the message in `onSuccess`/`onError` only if no edit happened since. Put the comparison in a small pure helper with a test. Do not change texts or the request.
+
+### AUTO-20261217-2 — Mobile «Спросить»: show the question's error through useErrorText
+- status: todo
+- size: S
+- paths: `clients/mobile/src/app/ask.tsx`, `clients/mobile/test/errors-usage.test.mjs`
+- verify: `cd clients/mobile && npm ci && npm test`
+- expect: green; `ask.tsx` no longer in the scan's exceptions for `errors.NETWORK`
+- source: docs/backlog/tech-debt/2026-12-16-LE-264-1.md#1
+- added: 2026-12-17
+- priority: bug
+
+Why: `clients/mobile/src/app/ask.tsx:53` — `{ask.error && … t('errors.NETWORK')}` says «Сервер недоступен» even when the server refused the question (e.g. UNAUTHORIZED, SERVER); found by LE-264, executor, 2026-12-16
+
+Add `const errText = useErrorText();` (from `../components/errorText`) and show `errText(ask.error)`. Then remove
+`app/ask.tsx` from the `except` set of the `errors.NETWORK` rule in `test/errors-usage.test.mjs` (that test fails
+if the exception stays once it is no longer needed).
+
+### AUTO-20261217-3 — Let the web stop form send a zero offset
+- status: todo
+- size: S
+- paths: `clients/web/src/stopForm.ts`, `clients/web/src/stopForm-zero.test.ts`
+- verify: `cd clients/web && npx vitest run src/stopForm-zero.test.ts`
+- expect: the new test (offset `0` for TRAILING_TP and TP_SL is valid and sent as `offset: 0`) failed before the fix
+- source: docs/backlog/tech-debt/2026-12-16-LE-273-1.md#1
+- added: 2026-12-17
+- priority: bug
+
+Why: `clients/web/src/stopForm.ts` parses every price field with `parseToMinor`, which returns null for `0`
+
+  (`clients/web/src/money.ts:25`, `minor > 0`); the contract allows `offset: 0` (`api/openapi.yaml`,
+  PlaceConditionalRequest, `minimum: 0`), so a take-profit that fires on the first pull-back cannot be placed from
+  the web. Found by LE-273, executor, 2026-12-16.
+
+Parse `offset` (and an explicit `0` for the TP_SL `limitPrice`, which the contract reads as market) so that `0` is a
+number, keeping `parseToMinor` itself unchanged for prices and quantities. Check how mobile's stop ticket treats it
+first, so the two clients agree.
