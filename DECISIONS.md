@@ -641,6 +641,11 @@ Build and CI
 
 ## Backlog run (December 2026)
 
+- LE-264 (mobile errors through `useErrorText`): `src/app/ask.tsx` also shows `t('errors.NETWORK')` for a refused
+  question, but it is outside the task's paths. The new scan `test/errors-usage.test.mjs` gives it a named, commented
+  exception (like `StopsList.tsx`'s template key) instead of touching the file; moving it to `useErrorText` is filed as
+  tech debt (2026-12-16-LE-264-1). `KNOWN` is read from `ru.json` (the fallback language), as the task says. Решено без
+  Айки — отменяется так: switch `ask.tsx` to `useErrorText()` and delete its entry from the scan's exceptions.
 - LE-250 (mobile home, asset scale): the task said the scale table `{ SPARK: 2, SILK: 0, AMBER: 0 }` was copied in
   `src/app/statement.tsx`; it is not — it already lives once in `src/statement.ts` (`SCALE` +
   `scaleOf`, unknown asset → 0), already used by the statement screen and `GenUi`. That file is outside the task's
@@ -1570,6 +1575,12 @@ Build and CI
   signatures. Not taken: changing `vite.config.ts` or the Makefile order (outside the task's paths), or copying
   mobile's code into the test. Решено без Айки — отменяется так: replace the two `nodeRequire` lines with plain
   imports once mobile's dependencies are always installed before the web tests.
+
+- AUTO-20261216-5 (web live socket): решено без Айки: the web socket is created in an effect
+  (`socketEffect` in `clients/web/src/api/socketEffect.ts`, held in `useState`), not in `useMemo`, so StrictMode's
+  second effect run in dev gets a fresh socket instead of keeping the one its cleanup closed. An empty token counts as
+  no token, as the old `token ? … : null` did. Отменяется так: restore the two lines in `App.tsx` and delete
+  `socketEffect.ts`.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 

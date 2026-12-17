@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useErrorText } from '../components/errorText';
 import type { Schemas } from '../api/client';
 import { formatR } from '../finance';
 import { useSessionReview } from '../hooks';
@@ -15,6 +16,7 @@ import { useFmt } from '../components/format';
 export default function ReviewScreen() {
   const c = useColors();
   const { t } = useTranslation();
+  const errText = useErrorText();
   const f = useFmt();
   const q = useSessionReview();
   const r = q.data;
@@ -39,7 +41,7 @@ export default function ReviewScreen() {
     <Screen footer={<TabBar />}>
       <Title>{t('review.title')}</Title>
       <Caption>{t('review.intro')}</Caption>
-      {!r && <Caption color={q.error ? c.negative : undefined}>{q.error ? t('errors.NETWORK') : '…'}</Caption>}
+      {!r && <Caption color={q.error ? c.negative : undefined}>{q.error ? errText(q.error) : '…'}</Caption>}
       {r && (
         <>
           <Card style={{ gap: 6 }}>

@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { getToken, setToken } from './api/client';
 import { MarketSocket } from './api/socket';
+import { socketEffect } from './api/socketEffect';
 import { useInstruments, useMarket } from './hooks';
 import { DEFAULT_INSTRUMENT } from './config';
 import { Login } from './components/Login';
@@ -22,8 +23,8 @@ export function App() {
   const { t } = useTranslation();
   const [token, setTok] = useState<string | null>(getToken());
   const qc = useQueryClient();
-  const socket = useMemo(() => (token ? new MarketSocket(token) : null), [token]);
-  useEffect(() => () => socket?.close(), [socket]);
+  const [socket, setSocket] = useState<MarketSocket | null>(null);
+  useEffect(() => socketEffect<MarketSocket>(token, (t) => new MarketSocket(t), setSocket), [token]);
   const [instrumentId, setInstrumentId] = useState(DEFAULT_INSTRUMENT);
   const { book, trades, clock } = useMarket(socket, instrumentId);
   const instruments = useInstruments().data ?? [];

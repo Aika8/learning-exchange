@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useErrorText } from '../components/errorText';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, call } from '../api/client';
+import { api, call } from '../api/client';
 import { refetchAccount, useInstrument, useLiveMarket, useMe } from '../hooks';
 import { bpsToPercent, fxQuote, spreadInfo } from '../finance';
 import { formatMinor, parseToMinor } from '../money';
@@ -19,6 +20,7 @@ const FX = 'AMBER-SPARK';
 export default function FxScreen() {
   const c = useColors();
   const { t, i18n } = useTranslation();
+  const errText = useErrorText();
   const qc = useQueryClient();
   const inst = useInstrument(FX).data;
   const { book } = useLiveMarket(FX);
@@ -49,7 +51,7 @@ export default function FxScreen() {
       setMsg({ ok: true, text: t('ticket.placed', { id: o.orderId, status: t(`status.${o.status}`) }) });
       refetchAccount(qc);
     },
-    onError: (e) => setMsg({ ok: false, text: t(`errors.${e instanceof ApiError ? e.code : 'NETWORK'}`, { defaultValue: t('errors.BAD_REQUEST') }) }),
+    onError: (e) => setMsg({ ok: false, text: errText(e) }),
   });
 
   const big = { fontSize: typo.numericLarge.size, lineHeight: typo.numericLarge.lineHeight, fontWeight: '600' as const, fontVariant: ['tabular-nums' as const] };

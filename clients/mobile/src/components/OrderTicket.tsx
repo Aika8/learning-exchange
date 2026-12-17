@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useErrorText } from './errorText';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { api, ApiError, call, type BookSnapshot, type Instrument, type Schemas } from '../api/client';
+import { api, call, type BookSnapshot, type Instrument, type Schemas } from '../api/client';
 import { feeOf } from '../finance';
 import { newIdempotencyKey } from '../m2b';
 import { formatMinor, parseToMinor } from '../money';
@@ -26,6 +27,7 @@ type Form = { type: 'LIMIT' | 'MARKET'; price: string; qty: string };
 export function OrderTicket({ side, instrument, book, onClose, plannedRisk }: { side: Side; instrument: Instrument; book: BookSnapshot | null; onClose: () => void; plannedRisk?: number | null }) {
   const c = useColors();
   const { t, i18n } = useTranslation();
+  const errText = useErrorText();
   const qc = useQueryClient();
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [why, setWhy] = useState('');
@@ -73,7 +75,7 @@ export function OrderTicket({ side, instrument, book, onClose, plannedRisk }: { 
       void qc.invalidateQueries({ queryKey: ['orders'] });
       void qc.invalidateQueries({ queryKey: ['session-review'] });
     },
-    onError: (e) => setResult({ ok: false, text: t(`errors.${e instanceof ApiError ? e.code : 'NETWORK'}`) }),
+    onError: (e) => setResult({ ok: false, text: errText(e) }),
   });
 
   const submit = handleSubmit((f) => {
