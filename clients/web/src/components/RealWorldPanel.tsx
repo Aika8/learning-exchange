@@ -7,6 +7,7 @@ import { usePaperPositions, useRealWorld } from '../hooks';
 import { formatMinor, parseToMinor } from '../money';
 import { bpsPercent } from '../m2a';
 import { useTime } from './M2bPanels';
+import { chosenSymbol, decisionsNewestFirst, paperShownPrice, realQuoteCurrencyOf, realScaleOf } from '../realView';
 
 function SourceBadge({ s }: { s: RealSource }) {
   const { t } = useTranslation();
@@ -31,10 +32,8 @@ export function RealWorldPanel() {
   const [side, setSide] = useState<'BUY' | 'SELL'>('BUY');
   const [qty, setQty] = useState('1');
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const sym = symbol || rw?.quotes[0]?.symbol || '';
+  const sym = chosenSymbol(symbol, rw);
   const qtyUnits = parseToMinor(qty, 0);
-  const scaleOf = (s: string) => rw?.quotes.find((q) => q.symbol === s)?.scale ?? 2;
-  const quoteOf = (s: string) => rw?.quotes.find((q) => q.symbol === s)?.quoteCurrency ?? '';
   const pct = (bps: number) => `${bpsPercent(bps, i18n.language)}%`;
   const onError = (e: Error) => setMessage({ ok: false, text: t(`errors.${e instanceof ApiError ? e.code : 'NETWORK'}`) });
   const refresh = () => void qc.invalidateQueries({ queryKey: ['paper'] });
@@ -96,9 +95,7 @@ export function RealWorldPanel() {
           </h3>
           <p className="hint">
             {t('real.history')}:{' '}
-            {rw.baseRate.history
-              .slice()
-              .reverse()
+            {decisionsNewestFirst(rw.baseRate.history)
               .map((d) => `${new Date(d.date).toLocaleDateString(i18n.language)} — ${pct(d.rateBps)}`)
               .join(' · ')}
             {rw.baseRate.upcoming.length > 0 && (
@@ -165,7 +162,7 @@ export function RealWorldPanel() {
             </tr>
           )}
           {papers.map((p) => {
-            const sc = scaleOf(p.symbol);
+            const sc = realScaleOf(rw, p.symbol);
             return (
               <tr key={p.paperId}>
                 <td>
@@ -175,9 +172,9 @@ export function RealWorldPanel() {
                 <td className={p.side === 'BUY' ? 'bid' : 'ask'}>{t(`side.${p.side}`)}</td>
                 <td>{p.qty}</td>
                 <td>{formatMinor(p.entryPrice, sc, i18n.language)}</td>
-                <td>{formatMinor(p.open ? p.currentPrice : (p.exitPrice ?? p.currentPrice), sc, i18n.language)}</td>
+                <td>{formatMinor(paperShownPrice(p), sc, i18n.language)}</td>
                 <td className={p.pnl < 0 ? 'error' : 'ok'}>
-                  {formatMinor(p.pnl, sc, i18n.language)} {quoteOf(p.symbol)}
+                  {formatMinor(p.pnl, sc, i18n.language)} {realQuoteCurrencyOf(rw, p.symbol)}
                 </td>
                 <td>
                   {time(p.quotedAt)} <span className="hint">{sourceLabel(t, p.source)}</span>
