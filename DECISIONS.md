@@ -641,6 +641,13 @@ Build and CI
 
 ## Backlog run (December 2026)
 
+- AUTO-20261217-3 (web stop form, zero offset): `0` is accepted for the offset (every kind that has one) and for the
+  TP_SL limit price (market stop leg) through a zero check in `clients/web/src/stopForm.ts`; `parseToMinor` stays
+  positive-only, and `0` is still refused for trigger, activation and the STOP_LIMIT limit price (the contract wants
+  them ≥ 1, or the backend reads 0 as market only for TP_SL). The offset stays a required field on the web (existing
+  test), unlike mobile, where an empty offset means 0; a typed `0` offset on mobile is still refused — filed as tech
+  debt (2026-12-17-AUTO-20261217-3-1). Решено без Айки — отменяется так: drop `allowsZero` and its zero check in
+  `stopForm.ts` and delete `stopForm-zero.test.ts`.
 - LE-264 (mobile errors through `useErrorText`): `src/app/ask.tsx` also shows `t('errors.NETWORK')` for a refused
   question, but it is outside the task's paths. The new scan `test/errors-usage.test.mjs` gives it a named, commented
   exception (like `StopsList.tsx`'s template key) instead of touching the file; moving it to `useErrorText` is filed as
