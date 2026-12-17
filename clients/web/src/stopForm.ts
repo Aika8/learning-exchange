@@ -17,10 +17,29 @@ export function isOptional(kind: ConditionalKind, field: ConditionalField): bool
   return field === 'protectiveSpread' || (kind === 'TP_SL' && field === 'limitPrice');
 }
 
+/**
+ * A field where `0` is a real value, not a missing price (contract: PlaceConditionalRequest, `minimum: 0`): the
+ * offset (fire on the first pull-back) and the TP_SL stop leg's limit price (0 = market).
+ */
+export function allowsZero(kind: ConditionalKind, field: ConditionalField): boolean {
+  return field === 'offset' || (kind === 'TP_SL' && field === 'limitPrice');
+}
+
+/** "0", "0.00", "0,0" at this scale: a zero amount `parseToMinor` (positive amounts only) turns away. */
+function isZeroAmount(text: string, scale: number): boolean {
+  const m = /^0+(?:\.(0*))?$/.exec(text.trim().replace(/\s/g, '').replace(',', '.'));
+  return m !== null && (m[1] ?? '').length <= scale;
+}
+
+function parseField(kind: ConditionalKind, field: ConditionalField, text: string, priceScale: number): number | null {
+  const minor = parseToMinor(text, priceScale);
+  return minor === null && allowsZero(kind, field) && isZeroAmount(text, priceScale) ? 0 : minor;
+}
+
 /** Every field of the kind, parsed at the instrument's price scale. */
 export function parseFields(kind: ConditionalKind, texts: FieldTexts, priceScale: number): ParsedFields {
   return Object.fromEntries(
-    fieldsFor(kind).map((f) => [f, texts[f]?.trim() ? parseToMinor(texts[f], priceScale) : undefined]),
+    fieldsFor(kind).map((f) => [f, texts[f]?.trim() ? parseField(kind, f, texts[f], priceScale) : undefined]),
   ) as ParsedFields;
 }
 
