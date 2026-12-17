@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, unwrap, type BookSnapshot, type Instrument, type MarginPosition } from '../api/client';
 import { useMarginPositions } from '../hooks';
 import { collateralPreview, equityPercent } from '../m2a';
+import { marginReferencePrice, positionsOf } from '../marginView';
 import { formatMinor, parseToMinor } from '../money';
 
 export function Margin({ instrument, book }: { instrument: Instrument; book: BookSnapshot | null }) {
@@ -13,11 +14,11 @@ export function Margin({ instrument, book }: { instrument: Instrument; book: Boo
   const [qty, setQty] = useState('100');
   const [leverage, setLeverage] = useState(instrument.maxLeverage);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const positions = (useMarginPositions().data ?? []).filter((p) => p.instrument === instrument.id);
+  const positions = positionsOf(useMarginPositions().data, instrument.id);
   const money = (v: number | null | undefined) => (v == null ? '—' : formatMinor(v, instrument.priceScale, i18n.language));
 
   const qtyUnits = parseToMinor(qty, instrument.qtyScale);
-  const ref = (side === 'BUY' ? book?.asks[0]?.price : book?.bids[0]?.price) ?? book?.lastPrice ?? null;
+  const ref = marginReferencePrice(book, side);
   const collateral = ref && qtyUnits ? collateralPreview(ref, qtyUnits, leverage) : null;
   const refresh = () => ['margin', 'me', 'statement'].forEach((k) => void qc.invalidateQueries({ queryKey: [k] }));
   const onError = (e: Error) => setMessage({ ok: false, text: t(`errors.${e instanceof ApiError ? e.code : 'NETWORK'}`) });
