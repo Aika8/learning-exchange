@@ -10335,3 +10335,23 @@ Why: `clients/mobile/src/app/ask.tsx:53` — `{ask.error && … t('errors.NETWOR
 Add `const errText = useErrorText();` (from `../components/errorText`) and show `errText(ask.error)`. Then remove
 `app/ask.tsx` from the `except` set of the `errors.NETWORK` rule in `test/errors-usage.test.mjs` (that test fails
 if the exception stays once it is no longer needed).
+
+### AUTO-20261217-3 — Let the web stop form send a zero offset
+- status: todo
+- size: S
+- paths: `clients/web/src/stopForm.ts`, `clients/web/src/stopForm-zero.test.ts`
+- verify: `cd clients/web && npx vitest run src/stopForm-zero.test.ts`
+- expect: the new test (offset `0` for TRAILING_TP and TP_SL is valid and sent as `offset: 0`) failed before the fix
+- source: docs/backlog/tech-debt/2026-12-16-LE-273-1.md#1
+- added: 2026-12-17
+- priority: bug
+
+Why: `clients/web/src/stopForm.ts` parses every price field with `parseToMinor`, which returns null for `0`
+
+  (`clients/web/src/money.ts:25`, `minor > 0`); the contract allows `offset: 0` (`api/openapi.yaml`,
+  PlaceConditionalRequest, `minimum: 0`), so a take-profit that fires on the first pull-back cannot be placed from
+  the web. Found by LE-273, executor, 2026-12-16.
+
+Parse `offset` (and an explicit `0` for the TP_SL `limitPrice`, which the contract reads as market) so that `0` is a
+number, keeping `parseToMinor` itself unchanged for prices and quantities. Check how mobile's stop ticket treats it
+first, so the two clients agree.

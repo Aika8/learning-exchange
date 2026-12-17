@@ -403,3 +403,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 ## 2026-12-17
 - accepted: AUTO-20261217-1 ← issue#600#1 «Web order form: ignore a submit result that lands after the order was edited»
 - accepted: AUTO-20261217-2 ← docs/backlog/tech-debt/2026-12-16-LE-264-1.md#1 «Mobile «Спросить»: show the question's error through useErrorText»
+- accepted: AUTO-20261217-3 ← docs/backlog/tech-debt/2026-12-16-LE-273-1.md#1 «Let the web stop form send a zero offset»
