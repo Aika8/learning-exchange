@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, unwrap, type ConditionalKind, type Instrument } from '../api/client';
+import { api, unwrap, type ConditionalKind, type Instrument } from '../api/client';
 import { fieldsFor, type ConditionalField } from '../m2a';
 import { parseToMinor } from '../money';
+import { useErrorText } from './errorText';
 import { conditionalBody, isOptional, isValid, parseFields } from '../stopForm';
 
 const KINDS: ConditionalKind[] = ['STOP_LIMIT', 'STOP_MARKET', 'TRAILING_TP', 'TP_SL'];
 
 export function StopForm({ instrument }: { instrument: Instrument }) {
   const { t } = useTranslation();
+  const errorText = useErrorText();
   const qc = useQueryClient();
   const [kind, setKind] = useState<ConditionalKind>('STOP_LIMIT');
   const [side, setSide] = useState<'BUY' | 'SELL'>('SELL');
@@ -36,7 +38,7 @@ export function StopForm({ instrument }: { instrument: Instrument }) {
       setMessage({ ok: true, text: t('stops.placed', { id: c.conditionalId, state: t(`cstate.${c.state}`) }) });
       void qc.invalidateQueries({ queryKey: ['conditional'] });
     },
-    onError: (e) => setMessage({ ok: false, text: t(`errors.${e instanceof ApiError ? e.code : 'NETWORK'}`) }),
+    onError: (e) => setMessage({ ok: false, text: errorText(e) }),
   });
 
   return (

@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, unwrap, type BookSnapshot, type Instrument, type MarginPosition } from '../api/client';
+import { api, unwrap, type BookSnapshot, type Instrument, type MarginPosition } from '../api/client';
 import { useMarginPositions } from '../hooks';
 import { collateralPreview, equityPercent } from '../m2a';
 import { formatMinor, parseToMinor } from '../money';
+import { useErrorText } from './errorText';
 
 export function Margin({ instrument, book }: { instrument: Instrument; book: BookSnapshot | null }) {
   const { t, i18n } = useTranslation();
+  const errorText = useErrorText();
   const qc = useQueryClient();
   const [side, setSide] = useState<'BUY' | 'SELL'>('BUY');
   const [qty, setQty] = useState('100');
@@ -20,7 +22,7 @@ export function Margin({ instrument, book }: { instrument: Instrument; book: Boo
   const ref = (side === 'BUY' ? book?.asks[0]?.price : book?.bids[0]?.price) ?? book?.lastPrice ?? null;
   const collateral = ref && qtyUnits ? collateralPreview(ref, qtyUnits, leverage) : null;
   const refresh = () => ['margin', 'me', 'statement'].forEach((k) => void qc.invalidateQueries({ queryKey: [k] }));
-  const onError = (e: Error) => setMessage({ ok: false, text: t(`errors.${e instanceof ApiError ? e.code : 'NETWORK'}`) });
+  const onError = (e: Error) => setMessage({ ok: false, text: errorText(e) });
 
   const open = useMutation({
     mutationFn: async () =>

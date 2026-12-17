@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { bankLabel, sourceLabel } from '../realLabels';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, unwrap, type RealSource } from '../api/client';
+import { api, unwrap, type RealSource } from '../api/client';
 import { usePaperPositions, useRealWorld } from '../hooks';
 import { formatMinor, parseToMinor } from '../money';
 import { bpsPercent } from '../m2a';
 import { useTime } from './M2bPanels';
+import { useErrorText } from './errorText';
 
 function SourceBadge({ s }: { s: RealSource }) {
   const { t } = useTranslation();
@@ -23,6 +24,7 @@ function SourceBadge({ s }: { s: RealSource }) {
 
 export function RealWorldPanel() {
   const { t, i18n } = useTranslation();
+  const errorText = useErrorText();
   const time = useTime();
   const qc = useQueryClient();
   const rw = useRealWorld().data;
@@ -36,7 +38,7 @@ export function RealWorldPanel() {
   const scaleOf = (s: string) => rw?.quotes.find((q) => q.symbol === s)?.scale ?? 2;
   const quoteOf = (s: string) => rw?.quotes.find((q) => q.symbol === s)?.quoteCurrency ?? '';
   const pct = (bps: number) => `${bpsPercent(bps, i18n.language)}%`;
-  const onError = (e: Error) => setMessage({ ok: false, text: t(`errors.${e instanceof ApiError ? e.code : 'NETWORK'}`) });
+  const onError = (e: Error) => setMessage({ ok: false, text: errorText(e) });
   const refresh = () => void qc.invalidateQueries({ queryKey: ['paper'] });
 
   const open = useMutation({

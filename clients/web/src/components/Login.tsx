@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, unwrap } from '../api/client';
+import { api, unwrap } from '../api/client';
+import { useErrorText } from './errorText';
 
 export function Login({ onLogin }: { onLogin: (token: string) => void }) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const errorText = useErrorText();
+  const [error, setError] = useState<unknown>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -14,7 +16,7 @@ export function Login({ onLogin }: { onLogin: (token: string) => void }) {
       const res = unwrap(await api.POST('/auth/dev-login', { body: { name } }));
       onLogin(res.token);
     } catch (err) {
-      setError(err instanceof ApiError ? err.code : 'NETWORK');
+      setError(err);
     }
   };
 
@@ -29,7 +31,7 @@ export function Login({ onLogin }: { onLogin: (token: string) => void }) {
         {t('login.submit')}
       </button>
       <p className="hint">{t('login.hint')}</p>
-      {error && <p className="error">{t(`errors.${error}`)}</p>}
+      {error != null && <p className="error">{errorText(error)}</p>}
     </form>
   );
 }

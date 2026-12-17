@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, unwrap, type Schemas } from '../api/client';
+import { useErrorText } from './errorText';
 
 /** M4: «Помощник» over my own facts (ADR-0013) and the achievements shared with the game. */
 export function M4Panels() {
   const { t, i18n } = useTranslation();
+  const errorText = useErrorText();
   const [q, setQ] = useState('');
   const ask = useMutation({
     mutationFn: async (question: string) =>
@@ -31,7 +33,7 @@ export function M4Panels() {
           <input data-testid="assistant-question" value={q} maxLength={500} onChange={(e) => setQ(e.target.value)} placeholder={t('assistant.placeholder')} />
           <button type="submit" disabled={ask.isPending || !q.trim()}>{t('assistant.ask')}</button>
         </form>
-        {ask.isError && <p className="error">{t('errors.NETWORK', 'Network error')}</p>}
+        {ask.isError && <p className="error">{errorText(ask.error)}</p>}
         {a && (
           <div className="answer">
             <p data-testid="assistant-answer">{a.answer}</p>
