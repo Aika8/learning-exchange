@@ -1571,6 +1571,12 @@ Build and CI
   mobile's code into the test. Решено без Айки — отменяется так: replace the two `nodeRequire` lines with plain
   imports once mobile's dependencies are always installed before the web tests.
 
+- AUTO-20261216-5 (web live socket): решено без Айки: the web socket is created in an effect
+  (`socketEffect` in `clients/web/src/api/socketEffect.ts`, held in `useState`), not in `useMemo`, so StrictMode's
+  second effect run in dev gets a fresh socket instead of keeping the one its cleanup closed. An empty token counts as
+  no token, as the old `token ? … : null` did. Отменяется так: restore the two lines in `App.tsx` and delete
+  `socketEffect.ts`.
+
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
 - Intent 01 amended: agents may change `backend/engine` and add tests (Aika: «нет пускай движок тоже правит»), with
