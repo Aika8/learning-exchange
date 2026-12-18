@@ -1581,6 +1581,11 @@ Build and CI
   second effect run in dev gets a fresh socket instead of keeping the one its cleanup closed. An empty token counts as
   no token, as the old `token ? … : null` did. Отменяется так: restore the two lines in `App.tsx` and delete
   `socketEffect.ts`.
+- LE-278: the mobile enum-label test (`clients/mobile/test/i18n-enums.test.mjs`) also checks `fundKindHint.` (the
+  funds screen translates `fd.kind` with it too) and skips `skind.TRADE` (`titleKey` titles a trade row buy / sell).
+  It also fails when the code gains a dynamic key prefix (`t(` with a template) that is in neither its enum table nor its
+  not-an-enum list, so a new enum prefix cannot slip past it. No labels were missing, so no copy drafts were added.
+  Решено без Айки — отменяется так: drop `fundKindHint` / the prefix-scan test from that file.
 
 ## Backlog run (December 2026) — decided on Aika's answers of 2026-11-26
 
