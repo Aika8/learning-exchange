@@ -44,7 +44,12 @@ export class MarketSocket {
     this.ws = ws;
     ws.onopen = () => this.handlers.forEach((_, channel) => this.send({ op: 'subscribe', channel }));
     ws.onmessage = (e) => {
-      const msg = JSON.parse(String(e.data)) as { channel: string; data?: unknown; error?: unknown };
+      let msg: { channel: string; data?: unknown; error?: unknown };
+      try {
+        msg = JSON.parse(String(e.data)) as typeof msg;
+      } catch {
+        return; // a frame that is not JSON is dropped; the socket keeps working
+      }
       if (msg.data !== undefined) this.handlers.get(msg.channel)?.forEach((h) => h(msg.data));
     };
     ws.onclose = () => {
