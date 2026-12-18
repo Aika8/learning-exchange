@@ -5,18 +5,17 @@ import { useStatement } from '../hooks';
 import { formatMinor } from '../money';
 import { bpsPercent } from '../m2a';
 import { SPARK_SCALE, assetScale } from '../assets';
-
-const PERIODS = { all: null, hour: 3_600_000, day: 86_400_000 } as const;
-type Period = keyof typeof PERIODS;
+import { PERIODS, type LineAmount, type Period, lineAmount, rangeFor } from '../statementView';
 
 export function StatementPanel({ clock }: { clock: Clock | null }) {
   const { t, i18n } = useTranslation();
   const [period, setPeriod] = useState<Period>('all');
   const [anchor, setAnchor] = useState<number | undefined>(undefined);
-  const span = PERIODS[period];
-  const from = span !== null && anchor !== undefined ? anchor - span : undefined;
+  const from = rangeFor(period, anchor);
   const st = useStatement(from, undefined).data;
   const money = (v: number | null | undefined) => (v == null ? '—' : formatMinor(v, SPARK_SCALE, i18n.language));
+  const priceQty = (a: LineAmount) =>
+    a.kind === 'priced' ? `${money(a.price)} × ${a.qty}` : a.kind === 'qty' ? a.qty : '—';
   const time = (ts: number) => new Date(ts).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'medium' });
   const choose = (p: Period) => {
     setPeriod(p);
@@ -92,7 +91,7 @@ export function StatementPanel({ clock }: { clock: Clock | null }) {
                     <td>
                       {l.instrument ?? '—'} {l.side ? t(`side.${l.side}`) : ''}
                     </td>
-                    <td>{l.price != null ? `${money(l.price)} × ${l.qty}` : l.qty ?? '—'}</td>
+                    <td>{priceQty(lineAmount(l))}</td>
                     <td>{money(l.mid)}</td>
                     <td className={l.amount < 0 ? 'error' : 'ok'}>
                       {formatMinor(l.amount, assetScale(l.asset), i18n.language)} {l.asset}
